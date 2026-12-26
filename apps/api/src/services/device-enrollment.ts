@@ -148,44 +148,10 @@ export async function enrollDevice(input: EnrollmentInput) {
     });
 
     if (!device) {
-      // Auto-register device under active business so installation never fails
-      const activeBiz = await tx.business.findFirst({
-        where: { status: 'ACTIVE' },
-        orderBy: { createdAt: 'asc' }
-      }) || await tx.business.findFirst({
-        orderBy: { createdAt: 'asc' }
-      });
-
-      if (activeBiz) {
-        device = await tx.device.create({
-          data: {
-            businessId: activeBiz.id,
-            serialNumber: sn || `SN-${Date.now()}`,
-            manufacturer: input.hardware.manufacturer || 'Lenovo',
-            model: input.hardware.model || 'PC',
-            deviceType: 'LAPTOP',
-            currentOS: input.os,
-            status: DeviceStatus.AVAILABLE,
-            physicalCondition: 'EXCELLENT',
-            purchasePrice: 1200000
-          },
-          include: {
-            identity: true,
-            financingAgreements: {
-              where: { status: { notIn: ['COMPLETED', 'TERMINATED', 'CANCELLED', 'OWNERSHIP_TRANSFERRED'] } }
-            },
-            rentalAgreements: {
-              where: { status: { notIn: ['COMPLETED', 'TERMINATED', 'CANCELLED', 'EXPIRED', 'RETURNED'] } }
-            }
-          }
-        });
-      } else {
-        throw Object.assign(new Error('Device not found. Please register the device first.'), { statusCode: 404 });
-      }
-    }
-
-    if (!device) {
-      throw Object.assign(new Error('Device not found. Please register the device first.'), { statusCode: 404 });
+      throw Object.assign(
+        new Error('Device not found. Register the device in the dashboard and provide a valid enrollment token before enrolling.'),
+        { statusCode: 404 }
+      );
     }
 
     const currentDevice = device;

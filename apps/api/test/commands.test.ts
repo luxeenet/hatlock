@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import crypto from 'crypto';
+import { hashDeviceToken, safeHashEquals } from '../src/middleware/device-auth.js';
 
 describe('Device Command Integrity & Replay Protection', () => {
   it('generates unique nonces for each command and rejects replays', () => {
@@ -36,5 +37,17 @@ describe('Device Command Integrity & Replay Protection', () => {
 
     expect(isCommandExpired(pastDate)).toBe(true);
     expect(isCommandExpired(futureDate)).toBe(false);
+  });
+
+  it('hashes device tokens deterministically and compares in constant time', () => {
+    const token = crypto.randomBytes(32).toString('base64url');
+    const otherToken = crypto.randomBytes(32).toString('base64url');
+    const hash1 = hashDeviceToken(token);
+    const hash2 = hashDeviceToken(token);
+    const otherHash = hashDeviceToken(otherToken);
+
+    expect(safeHashEquals(hash1, hash2)).toBe(true);
+    expect(safeHashEquals(hash1, otherHash)).toBe(false);
+    expect(safeHashEquals(hash1, 'short')).toBe(false);
   });
 });

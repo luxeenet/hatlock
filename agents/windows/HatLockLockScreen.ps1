@@ -29,6 +29,14 @@ if (Test-Path $RestrictionJsonPath) {
     } catch {}
 }
 
+# Escape dynamic text for safe WPF XAML embedding
+$escDeviceDetails = [System.Security.SecurityElement]::Escape([string]$deviceDetails)
+$escAgreementNumber = [System.Security.SecurityElement]::Escape([string]$agreementNumber)
+$escReason = [System.Security.SecurityElement]::Escape([string]$reason)
+$escOutstanding = [System.Security.SecurityElement]::Escape([string]$outstanding)
+$escInstructions = [System.Security.SecurityElement]::Escape([string]$instructions)
+$escSupport = [System.Security.SecurityElement]::Escape([string]$support)
+
 # Construct WPF XAML Window
 [xml]$xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -72,11 +80,11 @@ if (Test-Path $RestrictionJsonPath) {
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="MANAGED HARDWARE" FontSize="10" FontWeight="Bold" Foreground="#64748b"/>
-                                <TextBlock Text="$deviceDetails" FontSize="13" FontWeight="Bold" Foreground="#f1f5f9" Margin="0,2,0,0"/>
+                                <TextBlock Text="$escDeviceDetails" FontSize="13" FontWeight="Bold" Foreground="#f1f5f9" Margin="0,2,0,0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="AGREEMENT NUMBER" FontSize="10" FontWeight="Bold" Foreground="#64748b"/>
-                                <TextBlock Text="$agreementNumber" FontSize="13" FontWeight="Bold" Foreground="#38bdf8" Margin="0,2,0,0"/>
+                                <TextBlock Text="$escAgreementNumber" FontSize="13" FontWeight="Bold" Foreground="#38bdf8" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Grid>
 
@@ -84,19 +92,19 @@ if (Test-Path $RestrictionJsonPath) {
 
                         <!-- Reason -->
                         <TextBlock Text="REASON FOR RESTRICTION" FontSize="10" FontWeight="Bold" Foreground="#64748b" Margin="0,0,0,4"/>
-                        <TextBlock Text="$reason" FontSize="12.5" FontWeight="SemiBold" Foreground="#fca5a5" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                        <TextBlock Text="$escReason" FontSize="12.5" FontWeight="SemiBold" Foreground="#fca5a5" TextWrapping="Wrap" Margin="0,0,0,14"/>
 
                         <!-- Outstanding Amount -->
                         <TextBlock Text="OUTSTANDING BALANCE DUE" FontSize="10" FontWeight="Bold" Foreground="#64748b" Margin="0,0,0,4"/>
-                        <TextBlock Text="$outstanding" FontSize="18" FontWeight="ExtraBold" Foreground="#34d399" Margin="0,0,0,14"/>
+                        <TextBlock Text="$escOutstanding" FontSize="18" FontWeight="ExtraBold" Foreground="#34d399" Margin="0,0,0,14"/>
 
                         <!-- Payment instructions -->
                         <TextBlock Text="PAYMENT INSTRUCTIONS" FontSize="10" FontWeight="Bold" Foreground="#64748b" Margin="0,0,0,4"/>
-                        <TextBlock Text="$instructions" FontSize="12" Foreground="#e2e8f0" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                        <TextBlock Text="$escInstructions" FontSize="12" Foreground="#e2e8f0" TextWrapping="Wrap" Margin="0,0,0,14"/>
 
                         <!-- Support Contact -->
                         <TextBlock Text="LUXEENET FLEET SUPPORT" FontSize="10" FontWeight="Bold" Foreground="#64748b" Margin="0,0,0,4"/>
-                        <TextBlock Text="$support" FontSize="13" FontWeight="Bold" Foreground="#38bdf8"/>
+                        <TextBlock Text="$escSupport" FontSize="13" FontWeight="Bold" Foreground="#38bdf8"/>
                     </StackPanel>
                 </Border>
 

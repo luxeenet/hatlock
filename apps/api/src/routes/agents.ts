@@ -4,6 +4,7 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { requireDeviceAuth } from '../middleware/device-auth.js';
 
 const HeartbeatSchema = z.object({
   deviceId: z.string().uuid(),
@@ -33,6 +34,10 @@ export async function agentRoutes(server: FastifyInstance) {
     }
 
     const data = parse.data;
+
+    // Authenticate agent using its issued per-device credential
+    const authed = await requireDeviceAuth(request, reply, data.deviceId);
+    if (!authed) return;
 
     try {
       // Upsert device agent telemetry

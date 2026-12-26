@@ -169,12 +169,23 @@ while ($true) {
 
         $config = Get-Content -Path $ConfigPath -Raw | ConvertFrom-Json
         $deviceId = $config.deviceId
+        $deviceToken = $config.deviceToken
         $apiUrl = $config.apiUrl.TrimEnd('/')
         $publicKeySpki = $config.signingPublicKey
 
         if (-not $deviceId -or -not $apiUrl) {
             Start-Sleep -Seconds 10
             continue
+        }
+
+        if (-not $deviceToken) {
+            Write-AgentLog "Missing deviceToken in config.json. Re-run installer to provision device authentication token." "WARN"
+            Start-Sleep -Seconds 15
+            continue
+        }
+
+        $authHeaders = @{
+            Authorization = "Bearer $deviceToken"
         }
 
         # 1. Send Heartbeat Telemetry
@@ -187,7 +198,7 @@ while ($true) {
 
         $hbResponse = $null
         try {
-            $hbResponse = Invoke-RestMethod -Uri $heartbeatUrl -Method POST -Body $body -ContentType "application/json" -TimeoutSec 10
+            $hbResponse = Invoke-RestMethod -Uri $heartbeatUrl -Method POST -Headers $authHeaders -Body $body -ContentType "application/json" -TimeoutSec 10
         } catch {
             Write-AgentLog "Heartbeat transmission note: $_" "DEBUG"
         }
@@ -196,7 +207,7 @@ while ($true) {
         if ($hbResponse -and $hbResponse.hasPendingCommands) {
             $cmdUrl = "$apiUrl/api/v1/agent/commands/pending/$deviceId"
             try {
-                $cmdResponse = Invoke-RestMethod -Uri $cmdUrl -Method GET -TimeoutSec 10
+                $cmdResponse = Invoke-RestMethod -Uri $cmdUrl -Method GET -Headers $authHeaders -TimeoutSec 10
                 if ($cmdResponse -and $cmdResponse.commands) {
                     foreach ($cmd in $cmdResponse.commands) {
                         Write-AgentLog "Evaluating signed command: $($cmd.commandType) (ID: $($cmd.id))" "INFO"
@@ -236,7 +247,7 @@ while ($true) {
                                 success = $false
                                 failReason = "INVALID_ECDSA_SIGNATURE"
                             } | ConvertTo-Json
-                            Invoke-RestMethod -Uri $ackUrl -Method POST -Body $ackBody -ContentType "application/json" -TimeoutSec 10 | Out-Null
+                            Invoke-RestMethod -Uri $ackUrl -Method POST -Headers $authHeaders -Body $ackBody -ContentType "application/json" -TimeoutSec 10 | Out-Null
                             continue
                         }
 
@@ -266,7 +277,7 @@ while ($true) {
                                 deviceId = $deviceId
                                 success = $true
                             } | ConvertTo-Json
-                            Invoke-RestMethod -Uri $ackUrl -Method POST -Body $ackBody -ContentType "application/json" -TimeoutSec 10 | Out-Null
+                            Invoke-RestMethod -Uri $ackUrl -Method POST -Headers $authHeaders -Body $ackBody -ContentType "application/json" -TimeoutSec 10 | Out-Null
                         }
                         elseif ($cmd.commandType -eq "UNRESTRICT") {
                             # Transition out of restricted mode
@@ -285,7 +296,7 @@ while ($true) {
                                 deviceId = $deviceId
                                 success = $true
                             } | ConvertTo-Json
-                            Invoke-RestMethod -Uri $ackUrl -Method POST -Body $ackBody -ContentType "application/json" -TimeoutSec 10 | Out-Null
+                            Invoke-RestMethod -Uri $ackUrl -Method POST -Headers $authHeaders -Body $ackBody -ContentType "application/json" -TimeoutSec 10 | Out-Null
                         }
                     }
                 }
@@ -294,20 +305,8 @@ while ($true) {
             }
         }
 
-        # 3. Server Status Synchronization (Live Heartbeat State Check)
-        if ($hbResponse -and $null -ne $hbResponse.isRestricted) {
-            if ($hbResponse.isRestricted -eq $true -and -not (Test-Path $FlagPath)) {
-                Write-AgentLog "Server confirmed device RESTRICTED via heartbeat policy. Enforcing lock." "WARN"
-                Set-Content -Path $FlagPath -Value "RESTRICTED" -Force
-                Invoke-PhysicalWorkstationLock
-            }
-            elseif ($hbResponse.isRestricted -eq $false -and (Test-Path $FlagPath)) {
-                # Dashboard marks device restored
-                Write-AgentLog "Server confirmed device active. Clearing restriction flag." "INFO"
-                Remove-Item -Path $FlagPath -Force -ErrorAction SilentlyContinue
-                Remove-Item -Path $RestrictionJsonPath -Force -ErrorAction SilentlyContinue
-            }
-        }
+        # State changes are enforced strictly via ECDSA P-256 signed commands above.
+        # Unsigned heartbeat responses are intentionally NOT permitted to lock or unlock this device.
 
     } catch {
         Write-AgentLog "Watchdog loop exception: $_" "ERROR"

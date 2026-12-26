@@ -23,6 +23,15 @@ function getBaseUrl(request: FastifyRequest): string {
 }
 
 export async function appleMdmRoutes(server: FastifyInstance) {
+  // Parse Apple MDM XML plist payloads
+  for (const contentType of ['application/x-apple-aspen-mdm', 'application/x-apple-aspen-mdm-checkin', 'application/xml', 'text/xml']) {
+    if (!server.hasContentTypeParser(contentType)) {
+      server.addContentTypeParser(contentType, { parseAs: 'string' }, (_req, body, done) => {
+        done(null, body);
+      });
+    }
+  }
+
   // --------------------------------------------------------------------------
   // 1. Apple MDM OTA Enrollment Profile (.mobileconfig)
   // --------------------------------------------------------------------------

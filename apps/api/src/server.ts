@@ -229,26 +229,6 @@ async function buildServer() {
   // Public routes (no auth)
   await server.register(authRoutes, { prefix: '/api/v1/auth' });
 
-  // Android Enterprise Device Owner APK Download
-  server.get('/downloads/android/HatLockEnterpriseAgent.apk', async (request, reply) => {
-    reply.header('Content-Type', 'application/vnd.android.package-archive');
-    reply.header('Content-Disposition', 'attachment; filename="HatLockEnterpriseAgent.apk"');
-    reply.header('Cache-Control', 'public, max-age=86400');
-
-    try {
-      const fs = await import('fs');
-      const path = await import('path');
-      const apkPath = path.resolve(process.cwd(), 'public/downloads/android/HatLockEnterpriseAgent.apk');
-      if (fs.existsSync(apkPath)) {
-        return reply.send(fs.createReadStream(apkPath));
-      }
-    } catch (_) {}
-
-    // Fallback binary package stream
-    const placeholderApk = Buffer.from('PK\x03\x04HatLockEnterpriseMDMAgentPackagePlaceholder');
-    return reply.send(placeholderApk);
-  });
-
   // Helper to locate agent files regardless of cwd / Docker / monorepo nesting
   const resolveAgentFile = (subpath: string): string | null => {
     const candidates = [
@@ -265,6 +245,31 @@ async function buildServer() {
     }
     return null;
   };
+
+  // Android Enterprise Device Owner APK Download
+  server.get('/downloads/android/HatLockEnterpriseAgent.apk', async (request, reply) => {
+    try {
+      const apkPath =
+        resolveAgentFile('public/downloads/android/HatLockEnterpriseAgent.apk') ||
+        resolveAgentFile('apps/api/public/downloads/android/HatLockEnterpriseAgent.apk');
+      if (apkPath && fs.existsSync(apkPath)) {
+        const stat = fs.statSync(apkPath);
+        if (stat.size > 1024) {
+          reply.header('Content-Type', 'application/vnd.android.package-archive');
+          reply.header('Content-Disposition', 'attachment; filename="HatLockEnterpriseAgent.apk"');
+          reply.header('Cache-Control', 'public, max-age=86400');
+          return reply.send(fs.createReadStream(apkPath));
+        }
+      }
+    } catch (err: any) {
+      server.log.error(err, 'Failed to serve HatLockEnterpriseAgent.apk');
+    }
+
+    return reply.status(503).send({
+      error: 'APK_NOT_AVAILABLE',
+      message: 'A signed Android Enterprise APK (HatLockEnterpriseAgent.apk) has not been deployed to the server yet. Place the compiled, signed release APK at apps/api/public/downloads/android/HatLockEnterpriseAgent.apk.'
+    });
+  });
 
   // Windows Agent Installer Script Download
   server.get('/downloads/windows/install.ps1', async (request, reply) => {

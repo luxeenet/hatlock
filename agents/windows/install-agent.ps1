@@ -121,11 +121,15 @@ $enrollPayload = @{
 } | ConvertTo-Json -Depth 6
 
 $enrolledDeviceId = $DeviceId
+$deviceToken = ""
 try {
     $enrollUrl = "$($ApiUrl.TrimEnd('/'))/api/v1/agent/enroll"
     $enrollRes = Invoke-RestMethod -Uri $enrollUrl -Method POST -Body $enrollPayload -ContentType "application/json" -TimeoutSec 15
     if ($enrollRes -and $enrollRes.data -and $enrollRes.data.deviceId) {
         $enrolledDeviceId = $enrollRes.data.deviceId
+        if ($enrollRes.data.deviceToken) {
+            $deviceToken = $enrollRes.data.deviceToken
+        }
         Write-Host "  -> Device enrolled successfully! ID: $enrolledDeviceId" -ForegroundColor Green
     }
 } catch {
@@ -138,6 +142,7 @@ try {
 # 5. Write Hardened Configuration
 $configObj = @{
     deviceId = $enrolledDeviceId
+    deviceToken = $deviceToken
     serialNumber = $serialNumber
     apiUrl = $ApiUrl
     agentVersion = "2.4.0"

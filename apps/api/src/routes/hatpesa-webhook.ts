@@ -183,7 +183,7 @@ export async function hatpesaWebhookRoutes(server: FastifyInstance) {
         const result = await recordRentalPayment(
           transaction.rentalAgreementId,
           transaction.businessId,
-          amount,
+          settledAmount,
           transaction.id,
           'HATPESA_WEBHOOK'
         );
@@ -223,7 +223,7 @@ export async function hatpesaWebhookRoutes(server: FastifyInstance) {
       action: AuditAction.UPDATE,
       resource: 'PaymentTransaction',
       resourceId: transaction.id,
-      metadata: { event, reference, amount, verifiedAt: new Date() }
+      metadata: { event, reference, amount: settledAmount, verifiedAt: new Date() }
     });
 
     return reply.status(200).send({ received: true, processed: true });

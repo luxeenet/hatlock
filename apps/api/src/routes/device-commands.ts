@@ -5,6 +5,7 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { getPendingCommands, acknowledgeCommand } from '../services/device-commands.js';
 import { prisma } from '../lib/prisma.js';
+import { requireDeviceAuth } from '../middleware/device-auth.js';
 
 const AcknowledgeSchema = z.object({
   commandId: z.string().uuid(),
@@ -22,6 +23,10 @@ export async function deviceCommandRoutes(server: FastifyInstance) {
     }
   }, async (request: FastifyRequest<{ Params: { deviceId: string } }>, reply: FastifyReply) => {
     const { deviceId } = request.params;
+
+    // Authenticate agent using its issued per-device credential
+    const authed = await requireDeviceAuth(request, reply, deviceId);
+    if (!authed) return;
 
     // Verify device exists
     const device = await prisma.device.findUnique({
@@ -57,6 +62,10 @@ export async function deviceCommandRoutes(server: FastifyInstance) {
     }
 
     const { commandId, deviceId, success, failReason } = parse.data;
+
+    // Authenticate agent using its issued per-device credential
+    const authed = await requireDeviceAuth(request, reply, deviceId);
+    if (!authed) return;
 
     try {
       const updated = await acknowledgeCommand(commandId, deviceId, success, failReason);
