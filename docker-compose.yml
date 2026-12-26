@@ -56,8 +56,8 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-hatlock}:${POSTGRES_PASSWORD:-hatlock_dev_pass_2026}@postgres:5432/${POSTGRES_DB:-hatlock_db}?schema=public
       REDIS_URL: redis://redis:6379
-      API_BASE_URL: ${API_BASE_URL:-https://api.luxeenet.com}
-      CORS_ORIGINS: ${CORS_ORIGINS:-https://admin.luxeenet.com,https://portal.luxeenet.com}
+      API_BASE_URL: ${API_BASE_URL:-https://ido.luxeenet.com}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://ido.luxeenet.com,https://admin.luxeenet.com,https://portal.luxeenet.com}
     ports:
       - "127.0.0.1:3000:3000"
     healthcheck:
@@ -75,7 +75,7 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://api.luxeenet.com}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://ido.luxeenet.com}
     container_name: hatlock-web
     restart: unless-stopped
     depends_on:
@@ -83,7 +83,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3002
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://api.luxeenet.com}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://ido.luxeenet.com}
     ports:
       - "127.0.0.1:3002:3002"
 
@@ -95,7 +95,8 @@ services:
       context: .
       dockerfile: apps/customer-portal/Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://api.luxeenet.com}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://ido.luxeenet.com}
+        NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-/portal}
     container_name: hatlock-customer-portal
     restart: unless-stopped
     depends_on:
@@ -103,7 +104,8 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3001
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://api.luxeenet.com}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://ido.luxeenet.com}
+      NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-/portal}
     ports:
       - "127.0.0.1:3001:3001"
 

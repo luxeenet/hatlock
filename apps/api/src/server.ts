@@ -82,6 +82,7 @@ async function buildServer() {
 
   // CORS configuration — strict allowlist with credentials support
   const allowedOrigins = [
+    'https://ido.luxeenet.com',
     'https://admin.luxeenet.com',
     'https://portal.luxeenet.com',
     ...env.CORS_ORIGINS.split(',').map(s => s.trim()).filter(Boolean)

@@ -1,8 +1,10 @@
 // HatLock Customer Portal — Centralized API Client
 
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ||
-  (process.env.NODE_ENV === 'production' ? 'https://api.luxeenet.com' : 'http://localhost:3000');
+  (process.env.NODE_ENV === 'production' ? 'https://ido.luxeenet.com' : 'http://localhost:3000');
 
 export function getCustomerAuthHeader(): Record<string, string> {
   if (typeof window === 'undefined') return {};
@@ -145,8 +147,8 @@ export const customerApi = {
     if (res.status === 401) {
       localStorage.removeItem('hatlock_customer_token');
       localStorage.removeItem('hatlock_customer_profile');
-      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-        window.location.href = '/login?expired=1';
+      if (typeof window !== 'undefined' && window.location.pathname !== `${BASE_PATH}/login`) {
+        window.location.href = `${BASE_PATH}/login?expired=1`;
       }
       throw new Error('Customer session expired');
     }
@@ -235,7 +237,7 @@ export const customerApi = {
     localStorage.removeItem('hatlock_customer_token');
     localStorage.removeItem('hatlock_customer_profile');
     if (typeof window !== 'undefined') {
-      window.location.href = '/login';
+      window.location.href = `${BASE_PATH}/login`;
     }
   }
 };

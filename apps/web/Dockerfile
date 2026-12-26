@@ -23,7 +23,7 @@ COPY tsconfig.json ./
 RUN mkdir -p apps/web/public
 
 ENV NEXT_TELEMETRY_DISABLED=1
-ARG NEXT_PUBLIC_API_URL=https://api.luxeenet.com
+ARG NEXT_PUBLIC_API_URL=https://ido.luxeenet.com
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
 RUN cd packages/database && npx prisma generate
@@ -36,7 +36,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3002
 ENV NEXT_TELEMETRY_DISABLED=1
-ARG NEXT_PUBLIC_API_URL=https://api.luxeenet.com
+ARG NEXT_PUBLIC_API_URL=https://ido.luxeenet.com
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
 COPY package.json package-lock.json* ./

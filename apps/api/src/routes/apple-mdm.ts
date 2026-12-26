@@ -19,7 +19,7 @@ function getBaseUrl(request: FastifyRequest): string {
   if (host && !host.startsWith('localhost') && !host.startsWith('127.0.0.1')) {
     return `${proto}://${host}`;
   }
-  return env.API_BASE_URL || 'https://api.luxeenet.com';
+  return env.API_BASE_URL || 'https://ido.luxeenet.com';
 }
 
 export async function appleMdmRoutes(server: FastifyInstance) {
