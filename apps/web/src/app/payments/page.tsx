@@ -18,7 +18,7 @@ import {
   Lock,
   ChevronLeft,
   ChevronRight
-} from 'lucide-react';
+} from '../../components/SolarIcons';
 import {
   apiPayments,
   apiFinancing,

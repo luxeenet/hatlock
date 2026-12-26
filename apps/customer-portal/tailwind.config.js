@@ -3,9 +3,14 @@ module.exports = {
   content: ['./src/**/*.{js,ts,jsx,tsx,mdx}'],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+      },
       colors: {
-        brand: { 500: '#22c55e', 600: '#16a34a' },
-        navy: { 900: '#0f172a', 950: '#020617' }
+        brand: { 500: '#10b981', 600: '#059669' },
+        navy: { 800: '#181d27', 900: '#11151d', 950: '#0a0c10' }
       }
     }
   },

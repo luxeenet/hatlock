@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   ChevronLeft,
   ChevronRight
-} from 'lucide-react';
+} from '../../components/SolarIcons';
 import { apiReturns, apiRentals, DeviceReturn, RentalAgreement } from '../../lib/api';
 
 export default function ReturnsPage() {

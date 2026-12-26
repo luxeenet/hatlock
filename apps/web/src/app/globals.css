@@ -3,93 +3,103 @@
 @tailwind utilities;
 
 :root {
-  --background: #0b0f19;
-  --foreground: #f8fafc;
-  --surface-app: #0b0f19;
-  --surface-panel: #121927;
-  --surface-sunken: #080c14;
-  --surface-hover: #1e293b;
-  --border-color: rgba(51, 65, 85, 0.6);
-  --border-color-focus: rgba(34, 197, 94, 0.5);
-  --ink-primary: #f8fafc;
-  --ink-secondary: #94a3b8;
-  --ink-muted: #64748b;
-  --card-bg: #121927;
-  --card-border: rgba(51, 65, 85, 0.6);
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --background: #0a0c10;
+  --foreground: #f4f6f8;
+  --surface-app: #0a0c10;
+  --surface-panel: #11151d;
+  --surface-sunken: #07090d;
+  --surface-hover: #181d27;
+  --border-color: rgba(148, 163, 184, 0.12);
+  --border-color-focus: rgba(16, 185, 129, 0.5);
+  --ink-primary: #f4f6f8;
+  --ink-secondary: #9aa4b2;
+  --ink-muted: #697586;
+  --card-bg: #11151d;
+  --card-border: rgba(148, 163, 184, 0.12);
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
   font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom Scrollbar for Metis-inspired Dashboard */
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+table, td, th, .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+code, pre, .font-mono {
+  font-family: var(--font-mono);
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b0f19;
+  background: #0a0c10;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #1f2633;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #333f52;
 }
 
-/* Enterprise Card and Table Styling */
+/* Matte Obsidian Enterprise Panel */
 .metis-card {
   background: var(--surface-panel);
   border: 1px solid var(--border-color);
-  border-radius: 0.625rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), 0 1px 2px rgba(0, 0, 0, 0.15);
-  transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: border-color 0.15s ease;
 }
 
 .metis-card:hover {
-  border-color: rgba(71, 85, 105, 0.85);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.2);
+  border-color: rgba(148, 163, 184, 0.22);
 }
 
-/* Subtle Table Header */
 .metis-table-header {
-  background: rgba(15, 23, 42, 0.8);
+  background: rgba(15, 19, 27, 0.9);
   border-bottom: 1px solid var(--border-color);
   font-size: 0.6875rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #94a3b8;
+  color: #8b95a5;
 }
 
-/* Stats Icon tile */
 .stats-icon {
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.625rem;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-/* Glassmorphism panel styling */
 .glass-panel {
-  background: rgba(18, 25, 39, 0.85);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(51, 65, 85, 0.6);
+  background: rgba(17, 21, 29, 0.92);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(148, 163, 184, 0.14);
 }
 
 .glass-panel-hover:hover {
-  border-color: rgba(34, 197, 94, 0.4);
-  box-shadow: 0 0 20px rgba(34, 197, 94, 0.08);
+  border-color: rgba(148, 163, 184, 0.28);
 }

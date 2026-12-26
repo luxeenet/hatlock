@@ -2,12 +2,37 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { --background: #090d16; --foreground: #f8fafc; }
+:root {
+  --background: #0a0c10;
+  --foreground: #f4f6f8;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-.glass { background: rgba(15,23,42,0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.07); }
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+table, td, th, .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+code, pre, .font-mono {
+  font-family: var(--font-mono);
+}
+
+.glass {
+  background: #11151d;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}

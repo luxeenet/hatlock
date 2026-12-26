@@ -19,7 +19,6 @@ import {
   Camera,
   Copy,
   Check,
-  Sparkles,
   Clock,
   Laptop,
   MapPin,
@@ -29,7 +28,7 @@ import {
   EyeOff,
   ShieldAlert,
   Smartphone
-} from 'lucide-react';
+} from '../../components/SolarIcons';
 import { apiAuth, UserProfile } from '../../lib/api';
 
 function ProfileContent() {
@@ -48,8 +47,8 @@ function ProfileContent() {
   const [showNewPass, setShowNewPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
 
-  // Avatar theme picker
-  const [avatarTheme, setAvatarTheme] = useState<'sunset' | 'cyber' | 'royal' | 'gold'>('sunset');
+  // Avatar accent picker
+  const [avatarTheme, setAvatarTheme] = useState<'slate' | 'emerald' | 'blue' | 'amber'>('slate');
 
   // Form states
   const [formData, setFormData] = useState({
@@ -177,18 +176,17 @@ function ProfileContent() {
     }
   };
 
-  const getRingGradient = () => {
+  const getAccentBorder = () => {
     switch (avatarTheme) {
-      case 'sunset':
-        return 'from-amber-400 via-rose-500 to-indigo-500 hover:from-amber-300 hover:via-pink-500 hover:to-indigo-400';
-      case 'cyber':
-        return 'from-emerald-400 via-teal-400 to-cyan-500 hover:from-emerald-300 hover:via-cyan-300 hover:to-blue-400';
-      case 'royal':
-        return 'from-indigo-500 via-purple-500 to-pink-500 hover:from-indigo-400 hover:via-purple-400 hover:to-pink-400';
-      case 'gold':
-        return 'from-amber-300 via-yellow-500 to-amber-600 hover:from-yellow-200 hover:via-amber-400 hover:to-yellow-500';
+      case 'emerald':
+        return 'border-emerald-500/60 bg-emerald-950/40';
+      case 'blue':
+        return 'border-sky-500/60 bg-sky-950/40';
+      case 'amber':
+        return 'border-amber-500/60 bg-amber-950/40';
+      case 'slate':
       default:
-        return 'from-amber-400 via-rose-500 to-indigo-500';
+        return 'border-slate-700 bg-slate-800';
     }
   };
 
@@ -199,31 +197,19 @@ function ProfileContent() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-16">
-      {/* ----------------- INSTAGRAM-STYLE HERO HEADER ----------------- */}
-      <div className="relative rounded-3xl bg-gradient-to-br from-[#0e1424] via-[#121927] to-[#0b0f19] border border-slate-800 p-6 sm:p-8 overflow-hidden shadow-2xl">
-        {/* Decorative background glow mesh */}
-        <div className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-8">
-          {/* Instagram-style Circular Avatar Container */}
-          <div className="relative group shrink-0">
-            <div className={`p-[3.5px] rounded-full bg-gradient-to-tr ${getRingGradient()} transition-all duration-300 shadow-2xl cursor-pointer`}>
-              <div className="p-[3px] bg-[#0b0f19] rounded-full">
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-slate-800 via-slate-900 to-navy-950 flex items-center justify-center text-white font-extrabold text-3xl sm:text-4xl uppercase tracking-wider ring-1 ring-white/10 group-hover:scale-105 transition-transform select-none shadow-inner">
-                  {userInitials}
-                </div>
-              </div>
+      {/* Profile Summary Header */}
+      <div className="rounded-xl bg-[#11151d] border border-slate-800/80 p-6 sm:p-8">
+        <div className="flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-8">
+          {/* Clean Circular Avatar */}
+          <div className="relative shrink-0">
+            <div className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 ${getAccentBorder()} flex items-center justify-center text-white font-display font-semibold text-2xl sm:text-3xl uppercase tracking-wider select-none`}>
+              {userInitials}
             </div>
-
-            {/* Verified Badge */}
             <div
-              title="Verified Cryptographic Identity"
-              className="absolute bottom-1 right-1 p-1 bg-[#0b0f19] rounded-full shadow-lg"
+              title="Verified Account"
+              className="absolute bottom-0.5 right-0.5 w-6 h-6 rounded-full bg-[#11151d] flex items-center justify-center border border-slate-800"
             >
-              <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center text-[11px] text-navy-950 font-black ring-2 ring-emerald-400/50">
-                ✓
-              </div>
+              <Check className="w-3.5 h-3.5 text-emerald-400" />
             </div>
           </div>
 
@@ -271,7 +257,7 @@ function ProfileContent() {
               <div className="px-3.5 py-2 rounded-xl bg-slate-900/80 border border-slate-800 text-center md:text-left">
                 <div className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Tenancy Status</div>
                 <div className="text-xs font-bold text-emerald-400 flex items-center justify-center md:justify-start gap-1 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   Active Production
                 </div>
               </div>
@@ -376,42 +362,42 @@ function ProfileContent() {
       {/* ----------------- TAB 1: PERSONAL IDENTITY ----------------- */}
       {activeTab === 'profile' && (
         <div className="space-y-6">
-          {/* Avatar Ring Theme Customizer */}
-          <div className="metis-card p-5 rounded-2xl border border-slate-800/90 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          {/* Avatar Accent Selector */}
+          <div className="metis-card p-5 rounded-xl border border-slate-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <div className="text-sm font-bold text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-400" />
-                <span>Instagram Profile Ring Style</span>
+              <div className="text-sm font-semibold text-white flex items-center gap-2">
+                <BadgeCheck className="w-4 h-4 text-emerald-400" />
+                <span>Profile Avatar Accent</span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Personalize the vibrant gradient story ring rendered around your profile avatar across the dashboard.
+                Choose a subtle border accent for your account avatar.
               </p>
             </div>
 
-            <div className="flex items-center gap-2 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+            <div className="flex items-center gap-2 bg-[#0a0c10] p-1.5 rounded-lg border border-slate-800">
               <button
                 type="button"
-                onClick={() => setAvatarTheme('sunset')}
-                title="Sunset Vibe (Classic Instagram)"
-                className={`w-6 h-6 rounded-full bg-gradient-to-tr from-amber-400 via-rose-500 to-indigo-500 transition-transform ${avatarTheme === 'sunset' ? 'scale-125 ring-2 ring-white' : 'opacity-60 hover:opacity-100'}`}
+                onClick={() => setAvatarTheme('slate')}
+                title="Slate"
+                className={`w-6 h-6 rounded-full bg-slate-600 transition-opacity ${avatarTheme === 'slate' ? 'ring-2 ring-white opacity-100' : 'opacity-50 hover:opacity-100'}`}
               />
               <button
                 type="button"
-                onClick={() => setAvatarTheme('cyber')}
-                title="Cyber Emerald"
-                className={`w-6 h-6 rounded-full bg-gradient-to-tr from-emerald-400 via-teal-400 to-cyan-500 transition-transform ${avatarTheme === 'cyber' ? 'scale-125 ring-2 ring-white' : 'opacity-60 hover:opacity-100'}`}
+                onClick={() => setAvatarTheme('emerald')}
+                title="Emerald"
+                className={`w-6 h-6 rounded-full bg-emerald-600 transition-opacity ${avatarTheme === 'emerald' ? 'ring-2 ring-white opacity-100' : 'opacity-50 hover:opacity-100'}`}
               />
               <button
                 type="button"
-                onClick={() => setAvatarTheme('royal')}
-                title="Royal Amethyst"
-                className={`w-6 h-6 rounded-full bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 transition-transform ${avatarTheme === 'royal' ? 'scale-125 ring-2 ring-white' : 'opacity-60 hover:opacity-100'}`}
+                onClick={() => setAvatarTheme('blue')}
+                title="Blue"
+                className={`w-6 h-6 rounded-full bg-sky-600 transition-opacity ${avatarTheme === 'blue' ? 'ring-2 ring-white opacity-100' : 'opacity-50 hover:opacity-100'}`}
               />
               <button
                 type="button"
-                onClick={() => setAvatarTheme('gold')}
-                title="Imperial Gold"
-                className={`w-6 h-6 rounded-full bg-gradient-to-tr from-amber-300 via-yellow-500 to-amber-600 transition-transform ${avatarTheme === 'gold' ? 'scale-125 ring-2 ring-white' : 'opacity-60 hover:opacity-100'}`}
+                onClick={() => setAvatarTheme('amber')}
+                title="Amber"
+                className={`w-6 h-6 rounded-full bg-amber-600 transition-opacity ${avatarTheme === 'amber' ? 'ring-2 ring-white opacity-100' : 'opacity-50 hover:opacity-100'}`}
               />
             </div>
           </div>
@@ -641,7 +627,7 @@ function ProfileContent() {
 
             <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse" />
+                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                 <div>
                   <div className="text-xs font-bold text-white">Current Session (Browser)</div>
                   <div className="text-[11px] text-slate-400 font-mono mt-0.5">
@@ -703,7 +689,7 @@ function ProfileContent() {
             <div className="p-4 rounded-xl bg-slate-950 border border-slate-800/80">
               <label className="block text-[11px] uppercase font-bold text-slate-400 mb-1">Subscription Plan</label>
               <div className="text-sm font-semibold text-indigo-400 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-indigo-400" />
+                <BadgeCheck className="w-4 h-4 text-emerald-400" />
                 <span>Enterprise Fleet Tier &bull; Unlimited Devices</span>
               </div>
             </div>

@@ -12,7 +12,7 @@ import {
   X,
   CheckCircle2,
   AlertCircle
-} from 'lucide-react';
+} from '../../components/SolarIcons';
 import { apiEmployees, apiBranches, Employee, Branch } from '../../lib/api';
 
 export default function EmployeesPage() {

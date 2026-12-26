@@ -12,7 +12,7 @@ import {
   AlertCircle,
   Sliders,
   X
-} from 'lucide-react';
+} from '../../components/SolarIcons';
 import { apiSuperAdmin, TenantBusiness } from '../../lib/api';
 
 export default function SuperAdminPage() {

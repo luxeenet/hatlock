@@ -9,7 +9,7 @@ import {
   ArrowRight,
   AlertCircle,
   CheckCircle2
-} from 'lucide-react';
+} from '../../components/SolarIcons';
 import { API_BASE } from '../../lib/api';
 
 function LoginForm() {
@@ -74,35 +74,28 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen bg-navy-950 flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden">
-      {/* Background glow effects */}
-      <div className="absolute top-1/4 -left-32 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Main card */}
-      <div className="w-full max-w-md z-10">
-        {/* Header Branding */}
+    <div className="min-h-screen bg-navy-950 flex flex-col justify-center items-center px-4 py-12">
+      <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 mb-4 shadow-lg shadow-emerald-500/10">
-            <ShieldCheck className="w-8 h-8" />
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 mb-4">
+            <ShieldCheck className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center justify-center gap-2">
+          <h1 className="font-display text-2xl font-semibold text-white tracking-tight flex items-center justify-center gap-2">
             HatLock
-            <span className="text-xs uppercase font-semibold tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <span className="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/70">
               PRO
             </span>
           </h1>
           <p className="text-sm text-slate-400 mt-1.5">
-            Enterprise Device Financing & Remote Fleet Security
+            Device financing &amp; fleet management
           </p>
         </div>
 
-        {/* Card Form */}
-        <div className="bg-[#121927] border border-slate-800/90 rounded-xl p-6 sm:p-8 shadow-2xl">
+        <div className="bg-[#11151d] border border-slate-800/80 rounded-xl p-6 sm:p-8 shadow-xl">
           <div className="mb-6">
-            <h2 className="text-lg font-semibold text-white">Sign In to Workspace</h2>
+            <h2 className="font-display text-lg font-semibold text-white">Sign in to HatLock</h2>
             <p className="text-xs text-slate-400 mt-1">
-              Enter your verified credentials to access your administrative dashboard.
+              Use your work email and password to access your workspace.
             </p>
           </div>
 

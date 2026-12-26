@@ -14,7 +14,7 @@ import {
   Eye,
   ChevronLeft,
   ChevronRight
-} from 'lucide-react';
+} from '../../components/SolarIcons';
 import { apiRentals, apiCustomers, apiDevices, RentalAgreement, Customer, Device } from '../../lib/api';
 
 export default function RentalsPage() {

@@ -12,7 +12,7 @@ import {
   Phone,
   Laptop,
   Users
-} from 'lucide-react';
+} from '../../components/SolarIcons';
 import { apiBranches, Branch } from '../../lib/api';
 
 export default function BranchesPage() {

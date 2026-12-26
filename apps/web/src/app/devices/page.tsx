@@ -36,7 +36,7 @@ import {
   ExternalLink,
   Zap,
   Terminal
-} from 'lucide-react';
+} from '../../components/SolarIcons';
 import { apiDevices, Device, apiMdm, AndroidProvisioningProfile, API_BASE } from '../../lib/api';
 
 export default function DevicesPage() {
@@ -566,7 +566,7 @@ export default function DevicesPage() {
                             <span className="text-slate-600">•</span>
                             {device.agentInfo?.isOnline ? (
                               <span className="flex items-center gap-1 text-emerald-400 font-medium" title={`Agent v${device.agentInfo.agentVersion || '2.4.0'} active`}>
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                                 Agent Online
                               </span>
                             ) : (
@@ -1131,7 +1131,7 @@ export default function DevicesPage() {
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <Key className="w-5 h-5 text-cyan-400" />
-                <h3 className="text-base font-bold text-white">Dispatch Cryptographic Command</h3>
+                <h3 className="text-base font-semibold text-white">Device Access Control</h3>
               </div>
               <button
                 onClick={() => setCommandModalOpen(false)}
@@ -1147,7 +1147,7 @@ export default function DevicesPage() {
                   <span className="text-slate-400">Target Hardware:</span>
                   {selectedDevice.agentInfo?.isOnline ? (
                     <span className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
                       Agent Connected
                     </span>
                   ) : (
@@ -1238,7 +1238,7 @@ export default function DevicesPage() {
 
               {selectedDevice.agentInfo?.isOnline && (
                 <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-xs flex items-center gap-2 text-emerald-300">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   <span>Physical hardware agent is <strong>ONLINE</strong>. Lock command will be enforced immediately on the machine.</span>
                 </div>
               )}
@@ -1300,7 +1300,7 @@ export default function DevicesPage() {
                       : 'bg-emerald-500 hover:bg-emerald-400'
                   }`}
                 >
-                  {executingCommand ? 'Signing ECDSA P-256...' : `Sign & Send ${commandType}`}
+                  {executingCommand ? 'Sending command...' : commandType === 'RESTRICT' ? 'Lock Device' : 'Restore Access'}
                 </button>
               </div>
             </div>
@@ -1450,7 +1450,7 @@ export default function DevicesPage() {
                             className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-bold text-xs flex items-center gap-1.5 transition-colors disabled:opacity-60"
                           >
                             <Zap className="w-3.5 h-3.5" />
-                            <span>{activatingProtection ? 'Activating...' : directActivated ? '✓ Enrolled' : '1-Click Activate'}</span>
+                            <span>{activatingProtection ? 'Activating...' : directActivated ? 'Enrolled' : '1-Click Activate'}</span>
                           </button>
                         </div>
                       </div>

@@ -20,6 +20,7 @@ import {
   UserPlus,
   Lock,
   User,
+  BadgeCheck,
   Check,
   Trash2,
   AlertTriangle,
@@ -30,7 +31,7 @@ import {
   Search,
   Maximize2,
   Minimize2
-} from 'lucide-react';
+} from './SolarIcons';
 
 interface UserInfo {
   id?: string;
@@ -260,20 +261,20 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   }
 
   const primaryNavLinks = [
-    { href: '/', label: 'Overview', icon: BarChart3, color: 'text-emerald-400' },
-    { href: '/devices', label: 'Device Inventory', icon: Laptop, color: 'text-cyan-400' },
-    { href: '/customers', label: 'Customers', icon: Users, color: 'text-amber-400' },
-    { href: '/financing', label: 'Hire Purchase', icon: FileText, color: 'text-indigo-400' },
-    { href: '/rentals', label: 'Rentals', icon: Repeat, color: 'text-purple-400' },
-    { href: '/payments', label: 'Payments (HatPesa)', icon: CreditCard, color: 'text-emerald-400' },
-    { href: '/returns', label: 'Returns & Inspection', icon: RotateCcw, color: 'text-rose-400' },
+    { href: '/', label: 'Overview', icon: BarChart3 },
+    { href: '/devices', label: 'Devices', icon: Laptop },
+    { href: '/customers', label: 'Customers', icon: Users },
+    { href: '/financing', label: 'Hire Purchase', icon: FileText },
+    { href: '/rentals', label: 'Rentals', icon: Repeat },
+    { href: '/payments', label: 'Payments', icon: CreditCard },
+    { href: '/returns', label: 'Returns', icon: RotateCcw },
   ];
 
   const organizationNavLinks = [
-    { href: '/employees', label: 'Team & Employees', icon: UserPlus, color: 'text-blue-400' },
-    { href: '/branches', label: 'Branch Locations', icon: Building, color: 'text-teal-400' },
-    { href: '/audit-logs', label: 'Security & Audit Logs', icon: Lock, color: 'text-orange-400' },
-    { href: '/profile', label: 'Profile & Settings', icon: User, color: 'text-emerald-400' },
+    { href: '/employees', label: 'Team', icon: UserPlus },
+    { href: '/branches', label: 'Branches', icon: Building },
+    { href: '/audit-logs', label: 'Audit Logs', icon: Lock },
+    { href: '/profile', label: 'Settings', icon: User },
   ];
 
   const searchableRoutes = [
@@ -310,22 +311,22 @@ export default function DashboardShell({ children }: { children: React.ReactNode
 
       {/* Sidebar (Responsive drawer on mobile, fixed left on lg+) */}
       <aside
-        className={`w-64 border-r border-slate-800/90 bg-[#0f172a] flex flex-col fixed inset-y-0 z-50 transition-transform duration-300 ease-in-out lg:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`w-64 border-r border-slate-800/80 bg-[#0d1117] flex flex-col fixed inset-y-0 z-50 transition-transform duration-300 ease-in-out lg:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
       >
-        <div className="p-4 sm:p-5 border-b border-slate-800/90 flex items-center justify-between bg-[#0b0f19]/60">
+        <div className="px-5 h-16 border-b border-slate-800/80 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-sm">
-              <ShieldCheck className="w-5 h-5" />
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+              <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
-              <div className="font-bold text-base tracking-tight text-white flex items-center gap-1.5">
+              <div className="font-display font-semibold text-sm tracking-tight text-white flex items-center gap-1.5 leading-none">
                 HatLock
-                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <span className="text-[9.5px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/70">
                   PRO
                 </span>
               </div>
-              <div className="text-[11px] font-medium text-slate-400">by Luxeenet</div>
+              <div className="text-[11px] text-slate-500 mt-0.5 leading-none">by Luxeenet</div>
             </div>
           </div>
           {/* Close button for mobile */}
@@ -351,19 +352,19 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                 key={item.href}
                 href={item.href}
                 onClick={() => setIsMobileMenuOpen(false)}
-                className={`flex items-center gap-3 py-2 px-3 transition-all ${isActive
-                    ? 'bg-slate-800/70 text-white font-medium border-l-2 border-emerald-400 rounded-r-lg shadow-sm'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 rounded-lg'
+                className={`group flex items-center gap-3 py-2 px-3 rounded-lg transition-colors ${isActive
+                    ? 'bg-white/[0.06] text-white font-medium'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.03]'
                   }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-400' : item.color}`} />
+                <Icon className={`w-4 h-4 shrink-0 transition-colors ${isActive ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
                 <span className="truncate">{item.label}</span>
               </Link>
             );
           })}
 
           <div className="pt-3 mt-3 border-t border-slate-800/80">
-            <div className="px-3 pb-2 text-[10.5px] font-bold text-slate-400 uppercase tracking-widest">
+            <div className="px-3 pb-2 text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">
               Organization
             </div>
             {organizationNavLinks.map((item) => {
@@ -374,12 +375,12 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                   key={item.href}
                   href={item.href}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center gap-3 py-2 px-3 transition-all ${isActive
-                      ? 'bg-slate-800/70 text-white font-medium border-l-2 border-emerald-400 rounded-r-lg shadow-sm'
-                      : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 rounded-lg'
+                  className={`group flex items-center gap-3 py-2 px-3 rounded-lg transition-colors ${isActive
+                      ? 'bg-white/[0.06] text-white font-medium'
+                      : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.03]'
                     }`}
                 >
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-400' : item.color}`} />
+                  <Icon className={`w-4 h-4 shrink-0 transition-colors ${isActive ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
                   <span className="truncate">{item.label}</span>
                 </Link>
               );
@@ -407,30 +408,25 @@ export default function DashboardShell({ children }: { children: React.ReactNode
           )}
         </nav>
 
-        {/* Bottom user badge with Instagram-style avatar and direct link to profile */}
-        <div className="p-3 border-t border-slate-800/90 bg-[#0b0f19]/70">
+        {/* Bottom user profile row */}
+        <div className="p-3 border-t border-slate-800/80 bg-[#0a0c10]/60">
           <div className="flex items-center justify-between">
             <Link
               href="/profile"
               onClick={() => setIsMobileMenuOpen(false)}
               title="Manage Profile & Settings"
-              className="flex items-center gap-2.5 truncate hover:bg-slate-800/60 p-1.5 rounded-xl transition-all flex-1 mr-1 group"
+              className="flex items-center gap-2.5 truncate hover:bg-white/[0.04] p-1.5 rounded-lg transition-colors flex-1 mr-1 group"
             >
-              {/* Instagram-style Story Gradient Ring */}
-              <div className="p-[2px] rounded-full bg-gradient-to-tr from-amber-400 via-rose-500 to-indigo-500 group-hover:from-emerald-400 group-hover:via-teal-400 group-hover:to-cyan-400 shrink-0 transition-all shadow-sm">
-                <div className="p-[1.5px] bg-[#0b0f19] rounded-full">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-slate-800 to-slate-900 text-white font-bold text-xs flex items-center justify-center uppercase tracking-wider group-hover:scale-105 transition-transform">
-                    {user?.email ? user.email.slice(0, 2).toUpperCase() : 'AD'}
-                  </div>
-                </div>
+              <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700/80 text-slate-100 font-semibold text-xs flex items-center justify-center uppercase shrink-0">
+                {user?.email ? user.email.slice(0, 2).toUpperCase() : 'AD'}
               </div>
               <div className="truncate text-left min-w-0">
-                <div className="text-xs font-semibold text-white truncate flex items-center gap-1">
-                  <span>{user?.email ? user.email.split('@')[0] : 'Luxeenet'}</span>
-                  <span className="text-[10px] text-cyan-400">✓</span>
+                <div className="text-xs font-medium text-white truncate flex items-center gap-1">
+                  <span className="truncate">{user?.email ? user.email.split('@')[0] : 'Luxeenet'}</span>
+                  <BadgeCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 </div>
-                <div className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
-                  <span>{user?.role?.replace('_', ' ') || 'SUPER ADMIN'}</span>
+                <div className="text-[10.5px] text-slate-400 truncate">
+                  {user?.role?.replace('_', ' ') || 'SUPER ADMIN'}
                 </div>
               </div>
             </Link>
@@ -552,9 +548,9 @@ export default function DashboardShell({ children }: { children: React.ReactNode
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="hidden sm:flex items-center gap-2 text-xs font-medium px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              Hardware Watchdog Active
+            <div className="hidden sm:flex items-center gap-2 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              System Online
             </div>
 
             {/* Fullscreen Toggle */}
@@ -584,7 +580,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-navy-950 font-bold text-[10px] flex items-center justify-center animate-pulse">
+                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 text-[#0a0c10] font-semibold text-[10px] flex items-center justify-center tabular-nums">
                     {unreadCount}
                   </span>
                 )}
@@ -696,7 +692,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
               )}
             </div>
 
-            {/* Instagram-style Professional Circular Profile Icon & Dropdown */}
+            {/* Executive Circular Profile Menu */}
             <div className="relative" ref={profileDropdownRef}>
               <button
                 type="button"
@@ -705,38 +701,28 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                 title="Account & Profile Settings"
                 aria-label="User Profile Menu"
               >
-                {/* Instagram-style Story Gradient Ring */}
-                <div className="p-[2px] rounded-full bg-gradient-to-tr from-amber-400 via-rose-500 to-indigo-500 group-hover:from-emerald-400 group-hover:via-teal-400 group-hover:to-cyan-400 transition-all duration-300 shadow-md group-hover:shadow-emerald-500/20 active:scale-95 cursor-pointer">
-                  <div className="p-[1.5px] bg-[#0b0f19] rounded-full">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-slate-800 via-slate-900 to-navy-950 text-white font-bold text-xs flex items-center justify-center uppercase tracking-wider overflow-hidden ring-1 ring-white/10 group-hover:scale-105 transition-transform">
-                      {user?.email ? user.email.slice(0, 2).toUpperCase() : 'AD'}
-                    </div>
-                  </div>
+                <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700/80 hover:border-slate-500 text-slate-100 font-semibold text-xs flex items-center justify-center uppercase transition-colors">
+                  {user?.email ? user.email.slice(0, 2).toUpperCase() : 'AD'}
                 </div>
-                {/* Live Online Status Dot */}
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0b0f19] absolute bottom-0 right-0 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-[#0a0c10] absolute bottom-0 right-0" />
               </button>
 
               {/* Profile Dropdown Menu */}
               {isProfileMenuOpen && (
-                <div className="absolute right-0 mt-3 w-64 rounded-2xl bg-[#121927] border border-slate-700 shadow-2xl z-50 overflow-hidden divide-y divide-slate-800/80 animate-fade-in">
-                  <div className="p-3.5 bg-[#0b0f19]/90 flex items-center gap-3">
-                    <div className="p-[2px] rounded-full bg-gradient-to-tr from-amber-400 via-rose-500 to-indigo-500 shrink-0">
-                      <div className="p-[1.5px] bg-[#0b0f19] rounded-full">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-slate-800 to-slate-900 text-white font-bold text-sm flex items-center justify-center">
-                          {user?.email ? user.email.slice(0, 2).toUpperCase() : 'AD'}
-                        </div>
-                      </div>
+                <div className="absolute right-0 mt-3 w-64 rounded-xl bg-[#11151d] border border-slate-800 shadow-2xl z-50 overflow-hidden divide-y divide-slate-800/80">
+                  <div className="p-3.5 bg-[#0a0c10]/80 flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 text-slate-100 font-semibold text-xs flex items-center justify-center uppercase shrink-0">
+                      {user?.email ? user.email.slice(0, 2).toUpperCase() : 'AD'}
                     </div>
                     <div className="truncate">
-                      <div className="text-xs font-bold text-white truncate flex items-center gap-1">
-                        <span>{user?.email ? user.email.split('@')[0] : 'Administrator'}</span>
-                        <span className="text-[10px] text-cyan-400">✓</span>
+                      <div className="text-xs font-semibold text-white truncate flex items-center gap-1">
+                        <span className="truncate">{user?.email ? user.email.split('@')[0] : 'Administrator'}</span>
+                        <BadgeCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                       </div>
-                      <div className="text-[10.5px] text-slate-400 truncate font-mono">
+                      <div className="text-[11px] text-slate-400 truncate font-mono">
                         {user?.email || 'admin@luxeenet.com'}
                       </div>
-                      <span className="inline-block mt-1 px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase tracking-wider">
+                      <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-slate-800 text-slate-300 border border-slate-700/70 uppercase tracking-wider">
                         {user?.role?.replace('_', ' ') || 'SUPER ADMIN'}
                       </span>
                     </div>

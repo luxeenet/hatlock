@@ -453,7 +453,7 @@ h2{color:#f87171;margin-bottom:8px;}</style>
           <div class="device-serial">S/N: ${escapeHtml(device.serialNumber)}</div>
         </div>
         <span id="statusBadge" class="pill ${isAlreadyActive ? 'pill-active' : 'pill-pending'}">
-          ${isAlreadyActive ? '● Active & Protected' : '● Ready to Enroll'}
+          ${isAlreadyActive ? 'Active &amp; Protected' : 'Ready to Enroll'}
         </span>
       </div>
 
@@ -539,11 +539,11 @@ h2{color:#f87171;margin-bottom:8px;}</style>
 
         if (res.ok) {
           badge.className = 'pill pill-active';
-          badge.innerText = '● Active & Protected';
+          badge.innerText = 'Active & Protected';
           statusBox.className = 'status-box status-success';
           statusBox.style.display = 'block';
-          statusBox.innerHTML = '&#10003; Protection Activated! Device is now secured in HatLock.';
-          btn.innerText = '&#10003; Device Activated';
+          statusBox.innerText = 'Protection activated. Device is now secured in HatLock.';
+          btn.innerText = 'Device Activated';
         } else {
           throw new Error('Server returned ' + res.status);
         }

@@ -26,7 +26,7 @@ import {
   RefreshCw,
   User,
   ShieldAlert
-} from 'lucide-react';
+} from '../components/SolarIcons';
 
 export default function CustomerDashboard() {
   const router = useRouter();

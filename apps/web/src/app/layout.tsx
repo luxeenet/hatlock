@@ -1,9 +1,19 @@
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/plus-jakarta-sans/500.css';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/600.css';
 import './globals.css';
 import DashboardShell from '../components/DashboardShell';
 
 export const metadata = {
-  title: 'HatLock by Luxeenet | Laptop Financing & Protection SaaS',
-  description: 'Smart Device Financing. Secure Payments. Controlled Access.'
+  title: 'HatLock | Device Financing & Fleet Management',
+  description: 'Manage financed devices, payment schedules, and remote access controls.'
 };
 
 export default function RootLayout({
@@ -13,7 +23,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body className="min-h-screen bg-navy-950 text-slate-100">
+      <body className="min-h-screen bg-navy-950 text-slate-100 antialiased">
         <DashboardShell>{children}</DashboardShell>
       </body>
     </html>

@@ -22,7 +22,7 @@ import {
   Shield,
   Activity,
   Plus
-} from 'lucide-react';
+} from '../components/SolarIcons';
 import Link from 'next/link';
 import { apiDashboard, apiDevices, apiPayments, apiFinancing, apiRentals, Device, PaymentTransaction } from '../lib/api';
 
@@ -93,36 +93,32 @@ export default function DashboardOverview() {
   return (
     <div className="space-y-6 sm:space-y-8 max-w-7xl mx-auto">
       {/* Top Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 rounded-xl bg-[#121927] border border-slate-800/90 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 rounded-xl bg-[#11151d] border border-slate-800/80">
         <div>
-          <div className="flex items-center gap-2 text-emerald-400 font-semibold text-xs tracking-wider uppercase">
-            <ShieldCheck className="w-4 h-4" />
-            HatLock Enterprise SaaS &bull; Luxeenet
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white mt-1">Operational Fleet Dashboard</h1>
-          <p className="text-slate-400 text-xs sm:text-sm mt-0.5">
-            Real-time telemetry, automated payment enforcement, and cryptographic device authorization.
+          <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-white">Overview</h1>
+          <p className="text-slate-400 text-xs sm:text-sm mt-1">
+            Monitor financed devices, active agreements, and recent payments.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <button
             onClick={loadDashboardData}
-            title="Refresh Live Metrics"
-            className="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 hover:text-white border border-slate-700/80 transition-colors shadow-sm"
+            title="Refresh metrics"
+            className="p-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <Link
             href="/devices"
-            className="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm transition-colors flex items-center gap-2 shadow-sm active:scale-95"
+            className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs sm:text-sm transition-colors flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
-            Enroll Device
+            Add Device
           </Link>
           <Link
             href="/financing"
-            className="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-200 font-medium text-xs sm:text-sm transition-colors border border-slate-700/80 shadow-sm active:scale-95"
+            className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 font-medium text-xs sm:text-sm transition-colors border border-slate-800"
           >
             New Agreement
           </Link>

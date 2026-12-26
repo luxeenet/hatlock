@@ -18,7 +18,7 @@ import {
   ChevronLeft,
   ChevronRight,
   DollarSign
-} from 'lucide-react';
+} from '../../components/SolarIcons';
 import { apiFinancing, apiCustomers, apiDevices, FinancingAgreement, Customer, Device } from '../../lib/api';
 
 export default function FinancingPage() {

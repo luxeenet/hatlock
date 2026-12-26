@@ -21,7 +21,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye
-} from 'lucide-react';
+} from '../../components/SolarIcons';
 import { apiCustomers, Customer } from '../../lib/api';
 
 export default function CustomersPage() {

@@ -10,7 +10,7 @@ import {
   Clock,
   User,
   FileCode
-} from 'lucide-react';
+} from '../../components/SolarIcons';
 import { apiAudit, AuditLogItem } from '../../lib/api';
 
 export default function AuditLogsPage() {
