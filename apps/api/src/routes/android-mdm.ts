@@ -37,6 +37,16 @@ const AndroidHeartbeatSchema = z.object({
   isRestricted: z.boolean().optional()
 });
 
+// Real SHA-256 signing certificate digest for apps/api/public/downloads/android/HatLockEnterpriseAgent.apk
+// Computed via apksigner verify --print-certs (matches build-apk.ps1 output)
+const ANDROID_APK_SIGNATURE_SHA256_HEX =
+  process.env.ANDROID_APK_SIGNATURE_SHA256_HEX ||
+  '6c86f20d11027a0bf285ea7c046b8800e56578a09fef8305838b4dcce63c23d1';
+
+export function getAndroidApkSignatureChecksum(): string {
+  return Buffer.from(ANDROID_APK_SIGNATURE_SHA256_HEX, 'hex').toString('base64url');
+}
+
 function getBaseUrl(request: FastifyRequest): string {
   const forwardedHost = request.headers['x-forwarded-host'];
   const host = (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost) || request.headers.host;
@@ -87,7 +97,7 @@ export async function androidMdmRoutes(server: FastifyInstance) {
       'HATLOCK-FINANCED';
 
     // RFC-compliant URL-safe Base64 SHA-256 signature checksum (without padding '=')
-    const checksumBase64Url = Buffer.from('4b4923e1074a3f87a8b3834927b2b005e839e94bc1721b0632a4bf74b01140ec', 'hex').toString('base64url');
+    const checksumBase64Url = getAndroidApkSignatureChecksum();
 
     // Standard Android Enterprise Device Owner Provisioning Bundle
     const provisioningPayload = {
@@ -519,7 +529,7 @@ h2{color:#f87171;margin-bottom:8px;}</style>
       device.rentalAgreements[0]?.agreementNumber ||
       'HATLOCK-FINANCED';
 
-    const checksumBase64Url = Buffer.from('4b4923e1074a3f87a8b3834927b2b005e839e94bc1721b0632a4bf74b01140ec', 'hex').toString('base64url');
+    const checksumBase64Url = getAndroidApkSignatureChecksum();
 
     const provisioningPayload = {
       'android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME': 'com.luxeenet.hatlock.mdm/.HatLockDeviceAdminReceiver',

@@ -19,6 +19,7 @@ RUN npm ci
 # Copy source trees
 COPY packages/ ./packages/
 COPY apps/api/ ./apps/api/
+COPY agents/ ./agents/
 COPY tsconfig.json ./
 
 # Generate Prisma client and build packages
@@ -56,6 +57,8 @@ COPY --from=builder /app/packages/shared ./packages/shared
 COPY --from=builder /app/packages/hatpesa ./packages/hatpesa
 COPY --from=builder /app/packages/sonicpesa ./packages/sonicpesa
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
+COPY --from=builder /app/apps/api/public ./apps/api/public
+COPY --from=builder /app/agents ./agents
 
 # Copy generated Prisma Client directly from builder stage
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
