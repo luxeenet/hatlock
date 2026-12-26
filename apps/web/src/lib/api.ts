@@ -597,12 +597,26 @@ export const apiMdm = {
       method: 'POST',
       body: JSON.stringify({
         ...data,
-        osVersion: '14.0',
-        agentVersion: '1.0.0',
+        osVersion: '15.0',
+        agentVersion: '2.0.0',
         hardwareKeystoreSupported: true,
-        screenLockActive: true
+        screenLockActive: true,
+        clientType: 'WEB_PORTAL'
       })
-    })
+    }),
+  generateAndroidOfflineUnlockCode: (deviceId: string, duration: '24H' | '3D' | '7D' | '30D' | 'PERMANENT') =>
+    request<{ deviceId: string; code: string; duration: string; durationHours: number; counter: number; issuedAt: string }>(
+      `/mdm/android/offline-unlock-code/${deviceId}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ duration })
+      }
+    ),
+  releaseAndroidDevice: (deviceId: string) =>
+    request<{ status: string; deviceId: string; message: string }>(
+      `/mdm/android/release/${deviceId}`,
+      { method: 'POST' }
+    )
 };
 
 // ----------------------------------------------------------------------------

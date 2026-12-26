@@ -46,5 +46,6 @@ redis_data/
 # Android Signing Keys (never commit private keystores)
 *.jks
 *.keystore
+*.idsig
 
 

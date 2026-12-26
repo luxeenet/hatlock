@@ -1,14 +1,18 @@
 // Android Enterprise Management & Device Owner Provisioning Route
 // HatLock by Luxeenet — Official Android Enterprise Capabilities
 
+import * as crypto from 'crypto';
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { env } from '../lib/env.js';
-import { DeviceOS, DeviceStatus, CommandType, CommandStatus } from '@prisma/client';
+import { DeviceOS, DeviceStatus, CommandStatus, ProtectionLevel, AuditAction } from '@prisma/client';
 import { logger } from '../lib/logger.js';
 import { auditLog } from '../services/audit.js';
-import { AuditAction } from '@prisma/client';
+import { acknowledgeCommand } from '../services/device-commands.js';
+import { buildSignedAndroidPolicy, extractSpkiBase64 } from '../services/android-policy.js';
+import { getOrCreateOfflineUnlockCredential, issueOfflineUnlockCode } from '../services/offline-unlock.js';
+import { extractDeviceToken, hashDeviceToken, requireDeviceAuth, safeHashEquals, verifyDeviceToken } from '../middleware/device-auth.js';
 import QRCode from 'qrcode';
 
 const AndroidEnrollSchema = z.object({
@@ -20,11 +24,15 @@ const AndroidEnrollSchema = z.object({
   manufacturer: z.string().min(1),
   model: z.string().min(1),
   osVersion: z.string().default('14.0'),
-  agentVersion: z.string().default('1.0.0'),
+  agentVersion: z.string().default('2.0.0'),
   hardwareKeystoreSupported: z.boolean().default(true),
   devicePublicKey: z.string().optional(),
   screenLockActive: z.boolean().default(false),
-  playIntegrityVerdict: z.string().optional() // MEETS_STRONG_INTEGRITY, MEETS_DEVICE_INTEGRITY
+  playIntegrityVerdict: z.string().optional(), // MEETS_STRONG_INTEGRITY, MEETS_DEVICE_INTEGRITY
+  provisioningToken: z.string().optional(),
+  clientType: z.enum(['ANDROID_DPC', 'WEB_PORTAL']).default('WEB_PORTAL'),
+  isDeviceOwner: z.boolean().optional(),
+  securityPatchLevel: z.string().optional()
 });
 
 const AndroidHeartbeatSchema = z.object({
@@ -34,8 +42,69 @@ const AndroidHeartbeatSchema = z.object({
   screenLockEnabled: z.boolean().default(true),
   tamperDetected: z.boolean().default(false),
   tamperReason: z.string().optional(),
-  isRestricted: z.boolean().optional()
+  isRestricted: z.boolean().optional(),
+  agentVersion: z.string().optional(),
+  osVersion: z.string().optional(),
+  isDeviceOwner: z.boolean().optional(),
+  simOperator: z.string().optional(),
+  rootDetected: z.boolean().optional(),
+  adbEnabled: z.boolean().optional(),
+  clockTampered: z.boolean().optional(),
+  offlineLockActive: z.boolean().optional()
 });
+
+const AndroidAckSchema = z.object({
+  commandId: z.string().uuid(),
+  deviceId: z.string().uuid(),
+  success: z.boolean(),
+  failReason: z.string().optional()
+});
+
+const OfflineUnlockCodeSchema = z.object({
+  duration: z.enum(['24H', '3D', '7D', '30D', 'PERMANENT']).default('24H')
+});
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function computeProvisioningToken(deviceId: string): string {
+  return crypto
+    .createHmac('sha256', env.ENCRYPTION_KEY)
+    .update(`android-provision:${deviceId}`, 'utf8')
+    .digest('hex')
+    .slice(0, 32);
+}
+
+async function hasActiveDeviceToken(deviceId: string): Promise<boolean> {
+  const count = await prisma.deviceCredential.count({
+    where: {
+      deviceId,
+      credentialType: 'DEVICE_TOKEN',
+      revokedAt: null,
+      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }]
+    }
+  });
+  return count > 0;
+}
+
+async function issueFreshDeviceToken(deviceId: string): Promise<string> {
+  const tokenBytes = crypto.randomBytes(48).toString('base64url');
+  const tokenHash = hashDeviceToken(tokenBytes);
+  await prisma.deviceCredential.create({
+    data: {
+      deviceId,
+      credentialType: 'DEVICE_TOKEN',
+      credentialHash: tokenHash
+    }
+  });
+  return tokenBytes;
+}
 
 // Real SHA-256 signing certificate digest for apps/api/public/downloads/android/HatLockEnterpriseAgent.apk
 // Computed via apksigner verify --print-certs (matches build-apk.ps1 output)
@@ -115,9 +184,11 @@ export async function androidMdmRoutes(server: FastifyInstance) {
         businessName: device.business?.name || 'HatLock Financed Device',
         businessContact: device.business?.phone || '+255700000000',
         agreementNumber,
+        provisioningToken: computeProvisioningToken(device.id),
+        signingPublicKey: extractSpkiBase64(env.COMMAND_SIGNING_PUBLIC_KEY),
         enforceFactoryResetProtection: true,
         enforceKioskRestrictionsOnLock: true,
-        heartbeatIntervalSeconds: 300
+        heartbeatIntervalSeconds: 30
       }
     };
 
@@ -378,8 +449,8 @@ h2{color:#f87171;margin-bottom:8px;}</style>
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:flex-start;">
         <div>
-          <div class="device-title">${device.manufacturer} ${device.model}</div>
-          <div class="device-serial">S/N: ${device.serialNumber}</div>
+          <div class="device-title">${escapeHtml(device.manufacturer)} ${escapeHtml(device.model)}</div>
+          <div class="device-serial">S/N: ${escapeHtml(device.serialNumber)}</div>
         </div>
         <span id="statusBadge" class="pill ${isAlreadyActive ? 'pill-active' : 'pill-pending'}">
           ${isAlreadyActive ? '● Active & Protected' : '● Ready to Enroll'}
@@ -388,11 +459,11 @@ h2{color:#f87171;margin-bottom:8px;}</style>
 
       <div class="info-row">
         <span class="info-label">Organization</span>
-        <span class="info-value">${device.business?.name || 'Luxeenet Fleet'}</span>
+        <span class="info-value">${escapeHtml(device.business?.name || 'Luxeenet Fleet')}</span>
       </div>
       <div class="info-row">
         <span class="info-label">Agreement</span>
-        <span class="info-value">${agreementNumber}</span>
+        <span class="info-value">${escapeHtml(agreementNumber)}</span>
       </div>
       <div class="info-row">
         <span class="info-label">Protection Mode</span>
@@ -453,14 +524,16 @@ h2{color:#f87171;margin-bottom:8px;}</style>
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            deviceId: '${device.id}',
-            serialNumber: '${device.serialNumber}',
-            manufacturer: '${device.manufacturer}',
-            model: '${device.model}',
-            osVersion: '14.0',
-            agentVersion: '1.0.0',
+            deviceId: ${JSON.stringify(device.id)},
+            serialNumber: ${JSON.stringify(device.serialNumber)},
+            manufacturer: ${JSON.stringify(device.manufacturer)},
+            model: ${JSON.stringify(device.model)},
+            osVersion: '15.0',
+            agentVersion: '2.0.0',
             hardwareKeystoreSupported: true,
-            screenLockActive: true
+            screenLockActive: true,
+            clientType: 'WEB_PORTAL',
+            provisioningToken: ${JSON.stringify(computeProvisioningToken(device.id))}
           })
         });
 
@@ -546,9 +619,11 @@ h2{color:#f87171;margin-bottom:8px;}</style>
         businessName: device.business?.name || 'HatLock Financed Device',
         businessContact: device.business?.phone || '+255700000000',
         agreementNumber,
+        provisioningToken: computeProvisioningToken(device.id),
+        signingPublicKey: extractSpkiBase64(env.COMMAND_SIGNING_PUBLIC_KEY),
         enforceFactoryResetProtection: true,
         enforceKioskRestrictionsOnLock: true,
-        heartbeatIntervalSeconds: 300
+        heartbeatIntervalSeconds: 30
       }
     };
 
@@ -591,9 +666,50 @@ h2{color:#f87171;margin-bottom:8px;}</style>
       return reply.status(404).send({ error: 'DEVICE_NOT_FOUND', message: 'Register device in system before enrolling' });
     }
 
+    // Authorize enrollment: required when device already has an active DEVICE_TOKEN
+    // OR when requesting sensitive DPC credentials (deviceToken + offlineUnlockSecret)
+    const alreadyProvisioned = await hasActiveDeviceToken(device.id);
+    const expectedProvisioningToken = computeProvisioningToken(device.id);
+    const validProvisioningToken = Boolean(
+      data.provisioningToken && safeHashEquals(data.provisioningToken, expectedProvisioningToken)
+    );
+
+    let validBearerDeviceToken = false;
+    const submittedDeviceToken = extractDeviceToken(request);
+    if (submittedDeviceToken) {
+      validBearerDeviceToken = await verifyDeviceToken(device.id, submittedDeviceToken);
+    }
+
+    let validAdminJwt = false;
+    if (!validProvisioningToken && !validBearerDeviceToken && request.headers.authorization?.startsWith('Bearer ')) {
+      try {
+        const jwtPayload: any = await request.jwtVerify();
+        if (jwtPayload && (jwtPayload.tokenType === 'user' || jwtPayload.role === 'SUPER_ADMIN' || jwtPayload.businessId === device.businessId)) {
+          validAdminJwt = true;
+        }
+      } catch {
+        validAdminJwt = false;
+      }
+    }
+
+    if (alreadyProvisioned && !validProvisioningToken && !validBearerDeviceToken && !validAdminJwt) {
+      return reply.status(401).send({
+        error: 'ENROLLMENT_AUTH_REQUIRED',
+        message: 'This device is already enrolled. Re-enrollment requires a valid provisioning token, device token, or administrator session.'
+      });
+    }
+
+    if (data.clientType === 'ANDROID_DPC' && !validProvisioningToken && !validBearerDeviceToken && !validAdminJwt && alreadyProvisioned) {
+      return reply.status(401).send({
+        error: 'ENROLLMENT_AUTH_REQUIRED',
+        message: 'Valid provisioning token required to obtain DPC credentials.'
+      });
+    }
+
     // Evaluate hardware confidence score
     let confidenceScore = 0.8;
     if (data.hardwareKeystoreSupported) confidenceScore += 0.1;
+    if (data.isDeviceOwner) confidenceScore += 0.05;
     if (data.playIntegrityVerdict === 'MEETS_STRONG_INTEGRITY') confidenceScore += 0.1;
 
     // Update Device Model with Android OS & platform details
@@ -601,8 +717,8 @@ h2{color:#f87171;margin-bottom:8px;}</style>
       where: { id: device.id },
       data: {
         currentOS: DeviceOS.ANDROID,
-        platform: 'Android Enterprise (Device Owner)',
-        enrollmentType: 'ANDROID_DEVICE_OWNER',
+        platform: data.isDeviceOwner ? 'Android Enterprise (Device Owner)' : 'Android Enterprise',
+        enrollmentType: data.isDeviceOwner ? 'ANDROID_DEVICE_OWNER' : 'ANDROID_STANDARD',
         confidenceScore: Math.min(1.0, confidenceScore),
         complianceStatus: 'COMPLIANT',
         status: device.status === DeviceStatus.PENDING_ENROLLMENT ? DeviceStatus.ACTIVE : device.status
@@ -624,13 +740,33 @@ h2{color:#f87171;margin-bottom:8px;}</style>
         systemUUID: data.androidId || data.serialNumber
       },
       update: {
-        imei1: data.imei1,
-        imei2: data.imei2,
-        androidId: data.androidId,
-        devicePublicKey: data.devicePublicKey,
-        playIntegrityVerdict: data.playIntegrityVerdict,
+        ...(data.imei1 ? { imei1: data.imei1 } : {}),
+        ...(data.imei2 ? { imei2: data.imei2 } : {}),
+        ...(data.androidId ? { androidId: data.androidId } : {}),
+        ...(data.devicePublicKey ? { devicePublicKey: data.devicePublicKey } : {}),
+        ...(data.playIntegrityVerdict ? { playIntegrityVerdict: data.playIntegrityVerdict } : {}),
         screenLockEnabled: data.screenLockActive,
         encryptionStatus: 'FILE_ENCRYPTED_HARDWARE'
+      }
+    });
+
+    // Upsert DeviceAgent so dashboard shows accurate live connectivity & version
+    await prisma.deviceAgent.upsert({
+      where: { deviceId: device.id },
+      create: {
+        deviceId: device.id,
+        os: DeviceOS.ANDROID,
+        agentVersion: data.agentVersion,
+        lastSeenAt: new Date(),
+        isOnline: true,
+        protectionLevel: data.isDeviceOwner ? ProtectionLevel.ADVANCED : ProtectionLevel.STANDARD
+      },
+      update: {
+        os: DeviceOS.ANDROID,
+        agentVersion: data.agentVersion,
+        lastSeenAt: new Date(),
+        isOnline: true,
+        protectionLevel: data.isDeviceOwner ? ProtectionLevel.ADVANCED : ProtectionLevel.STANDARD
       }
     });
 
@@ -642,7 +778,7 @@ h2{color:#f87171;margin-bottom:8px;}</style>
         osVersion: data.osVersion,
         agentVersion: data.agentVersion,
         ipAddress: request.ip,
-        notes: `Android Enterprise enrollment. Keystore backed: ${data.hardwareKeystoreSupported}`
+        notes: `Android Enterprise enrollment (${data.clientType}, DO=${Boolean(data.isDeviceOwner)}). Keystore backed: ${data.hardwareKeystoreSupported}`
       }
     });
 
@@ -652,69 +788,92 @@ h2{color:#f87171;margin-bottom:8px;}</style>
       action: AuditAction.CREATE,
       resource: 'Device',
       resourceId: device.id,
-      metadata: { platform: 'ANDROID_ENTERPRISE', imei1: data.imei1, integrity: data.playIntegrityVerdict }
+      metadata: {
+        platform: 'ANDROID_ENTERPRISE',
+        clientType: data.clientType,
+        isDeviceOwner: Boolean(data.isDeviceOwner),
+        imei1: data.imei1,
+        integrity: data.playIntegrityVerdict,
+        securityPatchLevel: data.securityPatchLevel
+      }
     });
+
+    // Only issue DPC credentials & offline unlock secret to ANDROID_DPC clients
+    if (data.clientType === 'ANDROID_DPC') {
+      const deviceToken = await issueFreshDeviceToken(device.id);
+      const offlineCred = await getOrCreateOfflineUnlockCredential(device.id);
+      const signedPolicy = await buildSignedAndroidPolicy(device.id);
+
+      return reply.send({
+        status: 'ENROLLED',
+        deviceId: device.id,
+        protectionLevel: data.isDeviceOwner ? 'ANDROID_DEVICE_OWNER' : 'ANDROID_STANDARD',
+        deviceToken,
+        offlineUnlockSecret: offlineCred.secretHex,
+        signingPublicKeySpki: signedPolicy?.signingPublicKeySpki || extractSpkiBase64(env.COMMAND_SIGNING_PUBLIC_KEY),
+        signedPolicy: signedPolicy ? {
+          policyJson: signedPolicy.policyJson,
+          signature: signedPolicy.signature,
+          policy: signedPolicy.policy
+        } : null,
+        policySyncUrl: `/api/v1/mdm/android/policy/${device.id}`
+      });
+    }
 
     return reply.send({
       status: 'ENROLLED',
       deviceId: device.id,
-      protectionLevel: 'ANDROID_DEVICE_OWNER',
+      protectionLevel: data.isDeviceOwner ? 'ANDROID_DEVICE_OWNER' : 'ANDROID_DEVICE_ADMIN',
       policySyncUrl: `/api/v1/mdm/android/policy/${device.id}`
     });
   });
 
   // --------------------------------------------------------------------------
-  // 3. Android Enterprise Policy Synchronization
+  // 3. Android Enterprise Policy Synchronization (ECDSA P-256 Signed Lease)
   // --------------------------------------------------------------------------
   server.get('/policy/:deviceId', {
     schema: {
       tags: ['Android Enterprise'],
-      summary: 'Get active Android Enterprise management policy'
+      summary: 'Get cryptographically signed Android Enterprise management policy'
     }
   }, async (request: FastifyRequest<{ Params: { deviceId: string } }>, reply: FastifyReply) => {
     const { deviceId } = request.params;
 
-    const device = await prisma.device.findUnique({
+    const deviceExists = await prisma.device.findUnique({
       where: { id: deviceId },
-      include: {
-        business: { select: { name: true, phone: true } },
-        restrictions: { where: { isActive: true } },
-        financingAgreements: {
-          where: { status: { in: ['ACTIVE', 'PAYMENT_DUE', 'GRACE_PERIOD', 'RESTRICTED'] } }
-        },
-        rentalAgreements: {
-          where: { status: { in: ['ACTIVE', 'PAYMENT_DUE', 'GRACE_PERIOD', 'RESTRICTED'] } }
-        }
-      }
+      select: { id: true }
     });
 
-    if (!device) {
+    if (!deviceExists) {
       return reply.status(404).send({ error: 'DEVICE_NOT_FOUND' });
     }
 
-    const isRestricted = device.status === DeviceStatus.RESTRICTED || device.restrictions.length > 0;
-    const businessPhone = device.business?.phone || '+255 700 000 000';
+    // Enforce deviceToken auth whenever the device has an active DEVICE_TOKEN credential
+    if (await hasActiveDeviceToken(deviceId)) {
+      const authed = await requireDeviceAuth(request, reply, deviceId);
+      if (!authed) return;
+    }
+
+    const signed = await buildSignedAndroidPolicy(deviceId);
+    if (!signed) {
+      return reply.status(404).send({ error: 'DEVICE_NOT_FOUND' });
+    }
 
     return reply.send({
-      deviceId: device.id,
-      version: Date.now(),
-      isRestricted,
+      deviceId: signed.policy.deviceId,
+      version: signed.policy.serverTimeEpochMs,
+      isRestricted: signed.policy.isRestricted,
       policies: {
-        // Core Anti-Tamper & Security Rules
-        disallowFactoryReset: true,
-        disallowSafeBoot: true,
-        disallowUsbFileTransfer: isRestricted,
-        disallowCamera: isRestricted,
-        disallowInstallUnknownSources: true,
-        keyguardDisabledFeatures: isRestricted ? ['DISABLE_FINGERPRINT', 'DISABLE_FACE', 'DISABLE_UNREDACTED_NOTIFICATIONS'] : [],
-        // Lock screen and Payment Information
-        lockScreenInfo: isRestricted
-          ? `DEVICE LOCKED FOR PAYMENT. Contact ${device.business?.name} at ${businessPhone} to unlock.`
-          : `Managed device: ${device.business?.name}`,
-        // Kiosk mode enforcement when restricted
-        kioskModeEnabled: isRestricted,
-        kioskPackage: isRestricted ? 'com.luxeenet.hatlock.mdm.lockscreen' : null
-      }
+        ...signed.policy.policies,
+        keyguardDisabledFeatures: signed.policy.isRestricted
+          ? ['DISABLE_FINGERPRINT', 'DISABLE_FACE', 'DISABLE_UNREDACTED_NOTIFICATIONS']
+          : [],
+        lockScreenInfo: signed.policy.lockScreenInfo
+      },
+      policy: signed.policy,
+      policyJson: signed.policyJson,
+      signature: signed.signature,
+      signingPublicKeySpki: signed.signingPublicKeySpki
     });
   });
 
@@ -743,26 +902,73 @@ h2{color:#f87171;margin-bottom:8px;}</style>
       return reply.status(404).send({ error: 'DEVICE_NOT_FOUND' });
     }
 
-    // Record heartbeat
-    await prisma.deviceHeartbeat.create({
-      data: {
+    // Enforce deviceToken auth whenever the device has an active DEVICE_TOKEN credential
+    if (await hasActiveDeviceToken(device.id)) {
+      const authed = await requireDeviceAuth(request, reply, device.id);
+      if (!authed) return;
+    }
+
+    const agentVersion = data.agentVersion || '2.0.0';
+
+    // Update DeviceAgent so dashboard accurately reflects live online status
+    await prisma.deviceAgent.upsert({
+      where: { deviceId: device.id },
+      create: {
         deviceId: device.id,
-        agentVersion: '1.0.0',
         os: DeviceOS.ANDROID,
-        batteryPercent: data.batteryLevel,
-        ipAddress: request.ip,
-        isRestricted: data.isRestricted ?? false
+        agentVersion,
+        lastSeenAt: new Date(),
+        isOnline: true,
+        protectionLevel: data.isDeviceOwner ? ProtectionLevel.ADVANCED : ProtectionLevel.STANDARD
+      },
+      update: {
+        os: DeviceOS.ANDROID,
+        agentVersion,
+        lastSeenAt: new Date(),
+        isOnline: true,
+        ...(data.isDeviceOwner !== undefined
+          ? { protectionLevel: data.isDeviceOwner ? ProtectionLevel.ADVANCED : ProtectionLevel.STANDARD }
+          : {})
       }
     });
 
-    // Check for tamper event
-    if (data.tamperDetected) {
-      logger.warn({ deviceId: device.id, reason: data.tamperReason }, 'Android tamper event detected');
+    // Record heartbeat telemetry
+    await prisma.deviceHeartbeat.create({
+      data: {
+        deviceId: device.id,
+        agentVersion,
+        os: DeviceOS.ANDROID,
+        osVersion: data.osVersion,
+        batteryPercent: data.batteryLevel,
+        ipAddress: request.ip,
+        isRestricted: data.isRestricted ?? false,
+        networkJson: data.simOperator ? { simOperator: data.simOperator } : undefined
+      }
+    });
+
+    // Aggregate tamper indicators (Watu-grade anti-tamper telemetry)
+    const tamperSignals: string[] = [];
+    if (data.tamperDetected && data.tamperReason) tamperSignals.push(data.tamperReason);
+    if (data.rootDetected) tamperSignals.push('ROOT_DETECTED');
+    if (data.adbEnabled) tamperSignals.push('ADB_DEBUGGING_ENABLED');
+    if (data.clockTampered) tamperSignals.push('CLOCK_ROLLBACK_DETECTED');
+
+    if (data.tamperDetected || tamperSignals.length > 0) {
+      const reason = tamperSignals.join(', ') || 'TAMPER_DETECTED';
+      logger.warn({ deviceId: device.id, reason }, 'Android tamper event detected');
       await prisma.deviceEvent.create({
         data: {
           deviceId: device.id,
           eventType: 'ANDROID_TAMPER_DETECTED',
-          details: { reason: data.tamperReason, timestamp: new Date() }
+          details: {
+            reason,
+            rootDetected: Boolean(data.rootDetected),
+            adbEnabled: Boolean(data.adbEnabled),
+            clockTampered: Boolean(data.clockTampered),
+            simOperator: data.simOperator,
+            offlineLockActive: Boolean(data.offlineLockActive),
+            timestamp: new Date().toISOString()
+          }
         }
       });
       await prisma.device.update({
@@ -775,21 +981,194 @@ h2{color:#f87171;margin-bottom:8px;}</style>
     const pendingCommands = await prisma.deviceCommand.findMany({
       where: {
         deviceId: device.id,
-        status: CommandStatus.PENDING
+        status: CommandStatus.PENDING,
+        expiresAt: { gt: new Date() }
       },
       orderBy: { issuedAt: 'asc' }
     });
+
+    const signedPolicy = await buildSignedAndroidPolicy(device.id);
 
     return reply.send({
       status: 'ACKNOWLEDGED',
       deviceId: device.id,
       deviceStatus: device.status,
+      signedPolicy: signedPolicy ? {
+        policyJson: signedPolicy.policyJson,
+        signature: signedPolicy.signature,
+        policy: signedPolicy.policy
+      } : null,
       pendingCommands: pendingCommands.map(c => ({
         id: c.id,
         type: c.commandType,
         payload: c.payload,
         signature: c.signature
       }))
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // 5. Android Command Execution Acknowledgment
+  // --------------------------------------------------------------------------
+  server.post('/acknowledge', {
+    schema: {
+      tags: ['Android Enterprise'],
+      summary: 'Acknowledge execution of a device command from Android DPC'
+    }
+  }, async (request: FastifyRequest, reply: FastifyReply) => {
+    const parse = AndroidAckSchema.safeParse(request.body);
+    if (!parse.success) {
+      return reply.status(400).send({ error: 'VALIDATION_ERROR', details: parse.error.flatten() });
+    }
+
+    const { commandId, deviceId, success, failReason } = parse.data;
+    const authed = await requireDeviceAuth(request, reply, deviceId);
+    if (!authed) return;
+
+    try {
+      const updated = await acknowledgeCommand(commandId, deviceId, success, failReason);
+      return reply.send({ status: 'SUCCESS', command: updated });
+    } catch (err: any) {
+      server.log.error(err, 'Android command acknowledgment failed');
+      return reply.status(err.statusCode || 500).send({
+        error: 'COMMAND_ACK_FAILED',
+        message: err.message
+      });
+    }
+  });
+
+  // --------------------------------------------------------------------------
+  // 6. Generate Offline 12-Digit Unlock Voucher Code (Staff Authenticated)
+  // --------------------------------------------------------------------------
+  server.post<{ Params: { deviceId: string } }>('/offline-unlock-code/:deviceId', {
+    preHandler: [server.authenticate],
+    schema: {
+      tags: ['Android Enterprise'],
+      summary: 'Generate a single-use cryptographic offline unlock voucher code for a device'
+    }
+  }, async (request, reply: FastifyReply) => {
+    const { deviceId } = request.params;
+    const parse = OfflineUnlockCodeSchema.safeParse(request.body || {});
+    if (!parse.success) {
+      return reply.status(400).send({ error: 'VALIDATION_ERROR', details: parse.error.flatten() });
+    }
+
+    const user = (request as any).user;
+    const businessId = (request as any).businessId;
+    const device = await prisma.device.findUnique({ where: { id: deviceId } });
+
+    if (!device) {
+      return reply.status(404).send({ error: 'DEVICE_NOT_FOUND' });
+    }
+
+    if (user?.role !== 'SUPER_ADMIN' && device.businessId !== businessId) {
+      return reply.status(403).send({ error: 'FORBIDDEN', message: 'Device does not belong to your business' });
+    }
+
+    try {
+      const voucher = await issueOfflineUnlockCode(device.id, parse.data.duration);
+
+      await prisma.deviceEvent.create({
+        data: {
+          deviceId: device.id,
+          eventType: 'OFFLINE_UNLOCK_CODE_ISSUED',
+          details: {
+            duration: voucher.duration,
+            durationHours: voucher.durationHours,
+            counter: voucher.counter,
+            issuedBy: user?.sub || 'OPERATOR',
+            issuedAt: voucher.issuedAt
+          }
+        }
+      });
+
+      await auditLog({
+        businessId: device.businessId,
+        actorId: user?.sub || 'OPERATOR',
+        action: AuditAction.UNRESTRICT,
+        resource: 'Device',
+        resourceId: device.id,
+        metadata: { type: 'OFFLINE_UNLOCK_CODE', duration: voucher.duration, counter: voucher.counter }
+      });
+
+      return reply.send({
+        deviceId: device.id,
+        ...voucher
+      });
+    } catch (err: any) {
+      return reply.status(err.statusCode || 500).send({
+        error: 'OFFLINE_CODE_FAILED',
+        message: err.message
+      });
+    }
+  });
+
+  // --------------------------------------------------------------------------
+  // 7. Release Device Ownership / Clear Device Owner (Staff Authenticated)
+  // --------------------------------------------------------------------------
+  server.post<{ Params: { deviceId: string } }>('/release/:deviceId', {
+    preHandler: [server.authenticate],
+    schema: {
+      tags: ['Android Enterprise'],
+      summary: 'Release Android device ownership and signal DPC to clear Device Owner'
+    }
+  }, async (request, reply: FastifyReply) => {
+    const { deviceId } = request.params;
+    const user = (request as any).user;
+    const businessId = (request as any).businessId;
+
+    const device = await prisma.device.findUnique({ where: { id: deviceId } });
+    if (!device) {
+      return reply.status(404).send({ error: 'DEVICE_NOT_FOUND' });
+    }
+
+    if (user?.role !== 'SUPER_ADMIN' && device.businessId !== businessId) {
+      return reply.status(403).send({ error: 'FORBIDDEN', message: 'Device does not belong to your business' });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.device.update({
+        where: { id: device.id },
+        data: {
+          status: DeviceStatus.CUSTOMER_OWNED,
+          complianceStatus: 'RELEASED'
+        }
+      });
+
+      await tx.deviceRestriction.updateMany({
+        where: { deviceId: device.id, isActive: true },
+        data: {
+          isActive: false,
+          liftedAt: new Date(),
+          auditNotes: 'Ownership released by administrator'
+        }
+      });
+
+      await tx.deviceEvent.create({
+        data: {
+          deviceId: device.id,
+          eventType: 'DEVICE_OWNERSHIP_RELEASED',
+          details: {
+            releasedBy: user?.sub || 'OPERATOR',
+            releasedAt: new Date().toISOString()
+          }
+        }
+      });
+    });
+
+    await auditLog({
+      businessId: device.businessId,
+      actorId: user?.sub || 'OPERATOR',
+      action: AuditAction.UPDATE,
+      resource: 'Device',
+      resourceId: device.id,
+      metadata: { action: 'DEVICE_OWNERSHIP_RELEASED', platform: 'ANDROID_ENTERPRISE' }
+    });
+
+    return reply.send({
+      status: 'RELEASED',
+      deviceId: device.id,
+      message: 'Device marked CUSTOMER_OWNED. On next sync, the Android DPC will clear all restrictions and relinquish Device Owner.'
     });
   });
 }

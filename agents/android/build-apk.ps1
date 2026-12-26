@@ -1,5 +1,6 @@
 ﻿# ==============================================================================
-# HatLock Enterprise Android DPC — Reproducible Signed APK Builder
+# HatLock Enterprise Android DPC v2.0.0 — Reproducible Signed APK Builder
+# Targets Android 8.0 (API 26) through Android 15/16 (targetSdk 35, compileSdk 36)
 # Uses Android SDK CLI tools (aapt2, javac, d8, zipalign, apksigner)
 # Outputs: apps/api/public/downloads/android/HatLockEnterpriseAgent.apk
 # ==============================================================================
@@ -10,8 +11,16 @@ $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = (Resolve-Path "$ScriptDir\..\..").Path
 
 $SdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA\Android\Sdk" }
-$BuildToolsDir = Join-Path $SdkRoot "build-tools\34.0.0"
-$PlatformJar = Join-Path $SdkRoot "platforms\android-34\android.jar"
+$BuildToolsDir = if (Test-Path (Join-Path $SdkRoot "build-tools\36.0.0")) {
+    Join-Path $SdkRoot "build-tools\36.0.0"
+} else {
+    Join-Path $SdkRoot "build-tools\34.0.0"
+}
+$PlatformJar = if (Test-Path (Join-Path $SdkRoot "platforms\android-36\android.jar")) {
+    Join-Path $SdkRoot "platforms\android-36\android.jar"
+} else {
+    Join-Path $SdkRoot "platforms\android-35\android.jar"
+}
 
 $JavaHome = if ($env:JAVA_HOME) { $env:JAVA_HOME } else { "C:\Program Files\Java\jdk-17" }
 $Javac = Join-Path $JavaHome "bin\javac.exe"
@@ -40,7 +49,29 @@ $FinalApk = Join-Path $OutApkDir "HatLockEnterpriseAgent.apk"
 if (Test-Path $BuildDir) { Remove-Item -Recurse -Force $BuildDir }
 New-Item -ItemType Directory -Force -Path $CompiledResDir, $GenDir, $ClassesDir, $DexDir, $OutApkDir | Out-Null
 
-# 1. Release Keystore (create once locally, never commit private keystore)
+# 0. Pin ECDSA P-256 signing public key into generated BuildConfig.java
+$DefaultSpki = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEek9hvtZIr5RREFhTlL9zLBokaR1kgSU4OHJEtpgzGQdpMTLJn5RdULUazzSmK3HJqnZ9UP77caWxhdxr6Aw39g=="
+$EnvFile = Join-Path $RepoRoot "apps\api\.env"
+if (Test-Path $EnvFile) {
+    $line = (Get-Content $EnvFile | Select-String '^COMMAND_SIGNING_PUBLIC_KEY=' | Select-Object -First 1).Line
+    if ($line) {
+        $extracted = $line.Split('=', 2)[1].Trim('"').Replace('\n', '').Replace('-----BEGIN PUBLIC KEY-----', '').Replace('-----END PUBLIC KEY-----', '').Trim()
+        if ($extracted.Length -gt 40) { $DefaultSpki = $extracted }
+    }
+}
+$BuildConfigDir = Join-Path $GenDir "com\luxeenet\hatlock\mdm"
+New-Item -ItemType Directory -Force -Path $BuildConfigDir | Out-Null
+$BuildConfigJava = @"
+package com.luxeenet.hatlock.mdm;
+
+public final class BuildConfig {
+    public static final String DEFAULT_SIGNING_PUBLIC_KEY_SPKI = "$DefaultSpki";
+    private BuildConfig() {}
+}
+"@
+[System.IO.File]::WriteAllText((Join-Path $BuildConfigDir "BuildConfig.java"), $BuildConfigJava, [System.Text.UTF8Encoding]::new($false))
+
+# 1. Release Keystore (reuse existing key so QR checksum & OTA updates stay compatible)
 $KeystorePath = if ($env:HATLOCK_KEYSTORE_PATH) { $env:HATLOCK_KEYSTORE_PATH } else { Join-Path $ScriptDir "hatlock-release.jks" }
 $KeystorePass = if ($env:HATLOCK_KEYSTORE_PASS) { $env:HATLOCK_KEYSTORE_PASS } else { "HatLockProd2026!" }
 $KeyAlias = if ($env:HATLOCK_KEY_ALIAS) { $env:HATLOCK_KEY_ALIAS } else { "hatlock" }
@@ -62,13 +93,13 @@ if (-not (Test-Path $KeystorePath)) {
 }
 
 # 2. Compile Android resources
-Write-Host "[2/7] Compiling Android resources with aapt2..." -ForegroundColor Cyan
+Write-Host "[2/7] Compiling Android resources with aapt2 ($BuildToolsDir)..." -ForegroundColor Cyan
 $ResZip = Join-Path $BuildDir "resources.zip"
 & $Aapt2 compile --dir "$ScriptDir\src\main\res" -o $ResZip
 if ($LASTEXITCODE -ne 0) { throw "aapt2 compile failed" }
 
-# 3. Link manifest + resources & generate R.java
-Write-Host "[3/7] Linking manifest and generating R.java..." -ForegroundColor Cyan
+# 3. Link manifest + resources & generate R.java (targetSdk 35 for Android 15/16)
+Write-Host "[3/7] Linking manifest (minSdk=26, targetSdk=35, versionCode=2, versionName=2.0.0)..." -ForegroundColor Cyan
 $UnalignedApk = Join-Path $BuildDir "unsigned-unaligned.apk"
 & $Aapt2 link `
     -o $UnalignedApk `
@@ -77,13 +108,13 @@ $UnalignedApk = Join-Path $BuildDir "unsigned-unaligned.apk"
     --java $GenDir `
     --auto-add-overlay `
     --min-sdk-version 26 `
-    --target-sdk-version 34 `
-    --version-code 1 `
-    --version-name "1.0.0" `
+    --target-sdk-version 35 `
+    --version-code 2 `
+    --version-name "2.0.0" `
     $ResZip
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
-# 4. Compile Java source files (bytecode target 8 for d8)
+# 4. Compile Java source files (bytecode target 8 for d8 compatibility)
 Write-Host "[4/7] Compiling Java sources..." -ForegroundColor Cyan
 $JavaFiles = @(
     (Get-ChildItem -Path $GenDir -Filter "*.java" -Recurse | Select-Object -ExpandProperty FullName),
@@ -95,7 +126,6 @@ if ($LASTEXITCODE -ne 0) { throw "javac compilation failed" }
 
 # 5. Dex bytecode with d8
 Write-Host "[5/7] Converting bytecode to classes.dex with d8..." -ForegroundColor Cyan
-$ClassFiles = Get-ChildItem -Path $ClassesDir -Filter "*.class" -Recurse | Select-Object -ExpandProperty FullName
 $DexJar = Join-Path $BuildDir "classes.jar"
 & $Jar cf $DexJar -C $ClassesDir .
 if ($LASTEXITCODE -ne 0) { throw "jar creation failed" }
@@ -103,7 +133,7 @@ if ($LASTEXITCODE -ne 0) { throw "jar creation failed" }
 & cmd /c "`"$D8`" --min-api 26 --lib `"$PlatformJar`" --output `"$DexDir`" `"$DexJar`""
 if ($LASTEXITCODE -ne 0) { throw "d8 dexing failed" }
 
-# Add classes.dex to APK (using jar uf which preserves zip structure cleanly)
+# 6. Add classes.dex to APK and zipalign
 Write-Host "[6/7] Packaging classes.dex and aligning APK..." -ForegroundColor Cyan
 Copy-Item -Path $UnalignedApk -Destination (Join-Path $BuildDir "with-dex.zip") -Force
 & $Jar uf (Join-Path $BuildDir "with-dex.zip") -C $DexDir classes.dex
@@ -113,7 +143,7 @@ $AlignedApk = Join-Path $BuildDir "unsigned-aligned.apk"
 & $ZipAlign -f -p 4 (Join-Path $BuildDir "with-dex.zip") $AlignedApk
 if ($LASTEXITCODE -ne 0) { throw "zipalign failed" }
 
-# 7. Sign APK with v1, v2, and v3 schemes
+# 7. Sign APK with v1, v2, and v3 schemes (Android 8 through 16)
 Write-Host "[7/7] Signing APK with apksigner..." -ForegroundColor Cyan
 & cmd /c "`"$ApkSigner`" sign --ks `"$KeystorePath`" --ks-pass `"pass:$KeystorePass`" --key-pass `"pass:$KeystorePass`" --ks-key-alias `"$KeyAlias`" --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out `"$FinalApk`" `"$AlignedApk`""
 if ($LASTEXITCODE -ne 0) { throw "apksigner failed" }
@@ -134,7 +164,7 @@ $Base64UrlChecksum = [Convert]::ToBase64String([byte[]]$Bytes).TrimEnd('=').Repl
 
 $ApkSize = (Get-Item $FinalApk).Length
 Write-Host ""
-Write-Host "SUCCESS! Signed Android Enterprise DPC APK built:" -ForegroundColor Green
+Write-Host "SUCCESS! Signed Android Enterprise DPC v2.0.0 APK built:" -ForegroundColor Green
 Write-Host "  Path     : $FinalApk" -ForegroundColor White
 Write-Host "  Size     : $ApkSize bytes" -ForegroundColor White
 Write-Host "  SHA-256  : $HexDigest" -ForegroundColor Cyan

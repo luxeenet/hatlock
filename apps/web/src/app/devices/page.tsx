@@ -101,6 +101,45 @@ export default function DevicesPage() {
   const [activatingProtection, setActivatingProtection] = useState(false);
   const [directActivated, setDirectActivated] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
+  const [offlineDuration, setOfflineDuration] = useState<'24H' | '3D' | '7D' | '30D' | 'PERMANENT'>('24H');
+  const [generatingOfflineCode, setGeneratingOfflineCode] = useState(false);
+  const [offlineVoucher, setOfflineVoucher] = useState<{ code: string; duration: string; counter: number } | null>(null);
+  const [copiedOfflineCode, setCopiedOfflineCode] = useState(false);
+  const [releasingAndroid, setReleasingAndroid] = useState(false);
+
+  const handleGenerateOfflineCode = async (deviceId: string) => {
+    setGeneratingOfflineCode(true);
+    setError(null);
+    try {
+      const res = await apiMdm.generateAndroidOfflineUnlockCode(deviceId, offlineDuration);
+      setOfflineVoucher({ code: res.code, duration: res.duration, counter: res.counter });
+      setActionSuccess(`Generated offline unlock voucher #${res.counter} (${res.duration}).`);
+    } catch (err: any) {
+      setError(err.message || 'Failed to generate offline unlock code.');
+    } finally {
+      setGeneratingOfflineCode(false);
+    }
+  };
+
+  const handleReleaseAndroidOwnership = async (device: Device) => {
+    const confirmed = window.confirm(
+      `Release ownership for ${device.manufacturer} ${device.model}? On its next sync, the Android DPC will clear all restrictions and relinquish Device Owner permanently.`
+    );
+    if (!confirmed) return;
+
+    setReleasingAndroid(true);
+    setError(null);
+    try {
+      await apiMdm.releaseAndroidDevice(device.id);
+      setActionSuccess(`Ownership released for ${device.manufacturer} ${device.model}.`);
+      setProvisioningDevice(null);
+      await loadDevices();
+    } catch (err: any) {
+      setError(err.message || 'Failed to release device ownership.');
+    } finally {
+      setReleasingAndroid(false);
+    }
+  };
 
   const handleInstantActivate = async () => {
     if (!provisioningDevice) return;
@@ -125,6 +164,7 @@ export default function DevicesPage() {
 
   // Fetch Android Enterprise QR code & provisioning profile on modal open
   useEffect(() => {
+    setOfflineVoucher(null);
     if (!provisioningDevice || provisioningDevice.currentOS !== 'ANDROID') {
       setProvisioningProfile(null);
       return;
@@ -1455,6 +1495,78 @@ export default function DevicesPage() {
                       </div>
                     </div>
                   )}
+
+                  {/* Offline Unlock Voucher Generator (Watu / PayGo Feature) */}
+                  <div className="p-3 bg-cyan-500/10 border border-cyan-500/25 rounded-xl space-y-2">
+                    <div className="flex items-center gap-1.5 font-semibold text-cyan-300 text-xs">
+                      <Key className="w-3.5 h-3.5" />
+                      <span>Offline 12-Digit Unlock Voucher</span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 leading-relaxed">
+                      Generate a single-use cryptographic code for a borrower whose phone has no internet connection.
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={offlineDuration}
+                        onChange={e => setOfflineDuration(e.target.value as any)}
+                        className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500"
+                      >
+                        <option value="24H">24 Hours</option>
+                        <option value="3D">3 Days</option>
+                        <option value="7D">7 Days</option>
+                        <option value="30D">30 Days</option>
+                        <option value="PERMANENT">Permanent Release</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => handleGenerateOfflineCode(provisioningDevice.id)}
+                        disabled={generatingOfflineCode}
+                        className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-navy-950 font-bold text-xs transition-colors disabled:opacity-60"
+                      >
+                        {generatingOfflineCode ? 'Generating...' : 'Generate Code'}
+                      </button>
+                    </div>
+                    {offlineVoucher && (
+                      <div className="flex items-center justify-between gap-2 bg-slate-950 border border-cyan-500/40 rounded-lg px-3 py-2">
+                        <div>
+                          <div className="font-mono text-sm font-bold tracking-widest text-cyan-300 select-all">
+                            {offlineVoucher.code}
+                          </div>
+                          <div className="text-[10px] text-slate-400">
+                            Voucher #{offlineVoucher.counter} &bull; {offlineVoucher.duration} &bull; Single-use
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(offlineVoucher.code);
+                            setCopiedOfflineCode(true);
+                            setTimeout(() => setCopiedOfflineCode(false), 2500);
+                          }}
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          title="Copy unlock code"
+                        >
+                          {copiedOfflineCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Release Device Ownership (Clear Device Owner) */}
+                  <div className="p-3 bg-rose-500/5 border border-rose-500/20 rounded-xl flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-rose-300 text-xs">Release Ownership</div>
+                      <div className="text-[10.5px] text-slate-400">Marks device CUSTOMER_OWNED and clears Device Owner on next sync.</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleReleaseAndroidOwnership(provisioningDevice)}
+                      disabled={releasingAndroid}
+                      className="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-semibold text-xs whitespace-nowrap disabled:opacity-60"
+                    >
+                      {releasingAndroid ? 'Releasing...' : 'Release Device'}
+                    </button>
+                  </div>
                 </div>
               )}
 

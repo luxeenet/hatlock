@@ -96,7 +96,21 @@ export async function deviceRoutes(server: FastifyInstance) {
       orderBy: { createdAt: 'desc' }
     });
 
-    return reply.send({ devices });
+    const ONLINE_WINDOW_MS = 5 * 60 * 1000;
+    const now = Date.now();
+    return reply.send({
+      devices: devices.map((d) => ({
+        ...d,
+        agentInfo: d.agentInfo
+          ? {
+              ...d.agentInfo,
+              isOnline: Boolean(
+                d.agentInfo.lastSeenAt && now - new Date(d.agentInfo.lastSeenAt).getTime() < ONLINE_WINDOW_MS
+              )
+            }
+          : null
+      }))
+    });
   });
 
   // Register device into inventory
@@ -208,7 +222,20 @@ export async function deviceRoutes(server: FastifyInstance) {
       return reply.status(404).send({ error: 'DEVICE_NOT_FOUND', message: 'Device not found' });
     }
 
-    return reply.send({ device });
+    const ONLINE_WINDOW_MS = 5 * 60 * 1000;
+    const normalizedDevice = {
+      ...device,
+      agentInfo: device.agentInfo
+        ? {
+            ...device.agentInfo,
+            isOnline: Boolean(
+              device.agentInfo.lastSeenAt && Date.now() - new Date(device.agentInfo.lastSeenAt).getTime() < ONLINE_WINDOW_MS
+            )
+          }
+        : null
+    };
+
+    return reply.send({ device: normalizedDevice });
   });
 
   // Manual device restriction or restoration command from dashboard
