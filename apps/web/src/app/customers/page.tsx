@@ -22,7 +22,7 @@ import {
   ChevronRight,
   Eye
 } from '../../components/SolarIcons';
-import { apiCustomers, Customer } from '../../lib/api';
+import { apiCustomers, apiFieldAgents, Customer, FieldAgent } from '../../lib/api';
 
 export default function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -38,6 +38,7 @@ export default function CustomersPage() {
   // Add Modal State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [agents, setAgents] = useState<FieldAgent[]>([]);
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -46,7 +47,8 @@ export default function CustomersPage() {
     idNumber: '',
     address: '',
     city: 'Dar es Salaam',
-    notes: ''
+    notes: '',
+    fieldAgentId: ''
   });
 
   // Edit Modal State
@@ -86,6 +88,7 @@ export default function CustomersPage() {
 
   useEffect(() => {
     loadCustomers();
+    apiFieldAgents.list({ status: 'ACTIVE' }).then(r => setAgents(r.agents || [])).catch(() => {});
   }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -103,7 +106,10 @@ export default function CustomersPage() {
         throw new Error('Please fill in all required KYC fields.');
       }
 
-      const res = await apiCustomers.create(formData);
+      const res = await apiCustomers.create({
+        ...formData,
+        fieldAgentId: formData.fieldAgentId || null
+      });
       setSuccess(`Customer ${res.customer.firstName} ${res.customer.lastName} registered.`);
       setIsAddModalOpen(false);
       setFormData({
@@ -114,7 +120,8 @@ export default function CustomersPage() {
         idNumber: '',
         address: '',
         city: 'Dar es Salaam',
-        notes: ''
+        notes: '',
+        fieldAgentId: ''
       });
       await loadCustomers();
       setTimeout(() => setSuccess(null), 4000);
@@ -486,6 +493,22 @@ export default function CustomersPage() {
                     className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#344054] mb-1">Attributed Agent (Optional)</label>
+                <select
+                  value={formData.fieldAgentId}
+                  onChange={e => setFormData({ ...formData, fieldAgentId: e.target.value })}
+                  className="input-compact"
+                >
+                  <option value="">None — Direct Walk-in</option>
+                  {agents.map(a => (
+                    <option key={a.id} value={a.id}>
+                      {a.agentCode} · {a.firstName} {a.lastName}{a.territory ? ` (${a.territory})` : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>

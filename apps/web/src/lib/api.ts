@@ -97,6 +97,7 @@ export const apiCustomers = {
     city?: string;
     country?: string;
     notes?: string;
+    fieldAgentId?: string | null;
   }) => request<{ customer: Customer }>('/customers', {
     method: 'POST',
     body: JSON.stringify(data)
@@ -290,6 +291,7 @@ export const apiFinancing = {
     instalmentCount: number;
     startDate: string;
     gracePeriodDays?: number;
+    fieldAgentId?: string | null;
   }) => request<{ agreement: FinancingAgreement }>('/financing', {
     method: 'POST',
     body: JSON.stringify(data)
@@ -337,6 +339,7 @@ export const apiRentals = {
     startDate: string;
     securityDepositTZS?: number;
     notes?: string;
+    fieldAgentId?: string | null;
   }) => request<{ rental: RentalAgreement }>('/rentals', {
     method: 'POST',
     body: JSON.stringify(data)
@@ -690,6 +693,199 @@ export const apiBranches = {
     request<{ status: string; id: string }>(`/branches/${branchId}`, {
       method: 'DELETE'
     })
+};
+
+// ----------------------------------------------------------------------------
+// Organization & Field Agents (Watu-style network & commissions)
+// ----------------------------------------------------------------------------
+export type FieldAgentType = 'FIELD_OFFICER' | 'DEALER_SHOP' | 'SALES_REP' | 'RECOVERY_AGENT';
+export type FieldAgentStatus = 'ACTIVE' | 'PENDING_KYC' | 'SUSPENDED' | 'TERMINATED';
+export type CommissionType = 'FIXED' | 'PERCENTAGE';
+export type CommissionStatus = 'PENDING' | 'APPROVED' | 'PAID' | 'CLAWBACK';
+
+export interface FieldAgent {
+  id: string;
+  agentCode: string;
+  agentType: FieldAgentType;
+  status: FieldAgentStatus;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email?: string;
+  nationalId?: string;
+  shopName?: string;
+  territory?: string;
+  commissionType: CommissionType;
+  commissionRate: number;
+  monthlyTargetUnits: number;
+  payoutPhone?: string;
+  notes?: string;
+  createdAt: string;
+  branch?: { id: string; name: string } | null;
+  hasLoginAccount?: boolean;
+  loginEmail?: string | null;
+  customerCount: number;
+  totalDeals: number;
+  thisMonthDeals: number;
+  targetProgressPercent: number;
+  totalFinancedVolumeTZS: number;
+  portfolioHealth: {
+    totalDeals: number;
+    healthyCount: number;
+    atRiskCount: number;
+    healthPercent: number;
+    defaultRatePercent: number;
+  };
+  pendingCommissionTZS: number;
+  approvedCommissionTZS: number;
+  payableCommissionTZS: number;
+  paidCommissionTZS: number;
+}
+
+export interface FieldAgentSummary {
+  totalAgents: number;
+  activeAgents: number;
+  dealerShops: number;
+  monthlyDeals: number;
+  overallHealthPercent: number;
+  overallAtRiskDeals: number;
+  totalPayableCommissionTZS: number;
+  totalPaidCommissionTZS: number;
+}
+
+export interface AgentCommissionItem {
+  id: string;
+  fieldAgentId: string;
+  agent?: {
+    id: string;
+    agentCode: string;
+    firstName: string;
+    lastName: string;
+    agentType: FieldAgentType;
+    payoutPhone?: string;
+    phone: string;
+  };
+  entryType: string;
+  dealAmountTZS: number;
+  commissionAmountTZS: number;
+  status: CommissionStatus;
+  paymentReference?: string | null;
+  financingAgreementId?: string | null;
+  rentalAgreementId?: string | null;
+  deviceId?: string | null;
+  notes?: string;
+  approvedAt?: string | null;
+  paidAt?: string | null;
+  createdAt: string;
+}
+
+export const apiFieldAgents = {
+  list: (params?: { type?: string; status?: string; branchId?: string; search?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.type && params.type !== 'ALL') q.set('type', params.type);
+    if (params?.status && params.status !== 'ALL') q.set('status', params.status);
+    if (params?.branchId && params.branchId !== 'ALL') q.set('branchId', params.branchId);
+    if (params?.search) q.set('search', params.search);
+    return request<{ agents: FieldAgent[]; summary: FieldAgentSummary }>(`/field-agents?${q.toString()}`);
+  },
+  get: (agentId: string) => request<{ agent: any }>(`/field-agents/${agentId}`),
+  create: (data: {
+    agentCode?: string;
+    agentType: FieldAgentType;
+    status?: FieldAgentStatus;
+    firstName: string;
+    lastName: string;
+    phone: string;
+    email?: string | null;
+    nationalId?: string | null;
+    shopName?: string | null;
+    territory?: string | null;
+    branchId?: string | null;
+    commissionType: CommissionType;
+    commissionRate: number;
+    monthlyTargetUnits: number;
+    payoutPhone?: string | null;
+    notes?: string | null;
+    createLoginAccount?: boolean;
+    password?: string;
+  }) => request<{ agent: FieldAgent }>('/field-agents', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  update: (agentId: string, data: Partial<{
+    agentCode: string;
+    agentType: FieldAgentType;
+    status: FieldAgentStatus;
+    firstName: string;
+    lastName: string;
+    phone: string;
+    email: string | null;
+    nationalId: string | null;
+    shopName: string | null;
+    territory: string | null;
+    branchId: string | null;
+    commissionType: CommissionType;
+    commissionRate: number;
+    monthlyTargetUnits: number;
+    payoutPhone: string | null;
+    notes: string | null;
+  }>) => request<{ agent: FieldAgent }>(`/field-agents/${agentId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data)
+  }),
+  deactivate: (agentId: string) =>
+    request<{ status: string; id: string }>(`/field-agents/${agentId}`, {
+      method: 'DELETE'
+    }),
+  listCommissions: (params?: { fieldAgentId?: string; status?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.fieldAgentId && params.fieldAgentId !== 'ALL') q.set('fieldAgentId', params.fieldAgentId);
+    if (params?.status && params.status !== 'ALL') q.set('status', params.status);
+    return request<{
+      commissions: AgentCommissionItem[];
+      totals: { pendingTZS: number; approvedTZS: number; paidTZS: number };
+    }>(`/field-agents/commissions/ledger?${q.toString()}`);
+  },
+  addCommission: (agentId: string, data: { entryType: 'BONUS' | 'CLAWBACK' | 'ADJUSTMENT'; amountTZS: number; notes?: string }) =>
+    request<{ commission: AgentCommissionItem }>(`/field-agents/${agentId}/commissions`, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    }),
+  updateCommissionStatus: (
+    commissionId: string,
+    data: { status: 'APPROVED' | 'PAID' | 'CLAWBACK'; paymentReference?: string | null; notes?: string | null }
+  ) => request<{ commission: AgentCommissionItem }>(`/field-agents/commissions/${commissionId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify(data)
+  }),
+  quickOnboard: (
+    agentId: string,
+    data: {
+      customerId?: string | null;
+      newCustomer?: {
+        firstName: string;
+        lastName: string;
+        phone: string;
+        email?: string;
+        idNumber: string;
+        address?: string;
+        city?: string;
+      };
+      deviceId: string;
+      totalAmountTZS: number;
+      downPaymentTZS: number;
+      paymentFrequency: string;
+      instalmentCount: number;
+      startDate?: string;
+      gracePeriodDays?: number;
+    }
+  ) => request<{ customer: any; agreement: any; commission: AgentCommissionItem | null }>(
+    `/field-agents/${agentId}/quick-onboard`,
+    {
+      method: 'POST',
+      body: JSON.stringify(data)
+    }
+  )
 };
 
 // ----------------------------------------------------------------------------

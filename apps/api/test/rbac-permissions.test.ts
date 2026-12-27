@@ -11,8 +11,8 @@ import {
 } from '../src/services/permissions.js';
 
 describe('Granular RBAC Permission Engine', () => {
-  it('defines unique permission keys across all 11 modules', () => {
-    expect(PERMISSION_GROUPS.length).toBe(11);
+  it('defines unique permission keys across all 12 modules', () => {
+    expect(PERMISSION_GROUPS.length).toBe(12);
     const uniqueKeys = new Set(PERMISSION_CATALOG.map((p) => p.key));
     expect(uniqueKeys.size).toBe(PERMISSION_CATALOG.length);
 

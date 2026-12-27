@@ -26,6 +26,7 @@ export const PERMISSION_GROUPS: Array<{ id: string; label: string; description: 
   { id: 'returns', label: 'Returns & Inspection', description: 'Hardware collection workflows and deposit reconciliation.' },
   { id: 'branches', label: 'Branches', description: 'Store locations, offices, and regional inventory allocation.' },
   { id: 'employees', label: 'Team & Field Agents', description: 'Staff accounts, agent assignments, and activation status.' },
+  { id: 'agents', label: 'Organization Agents', description: 'Field officers, dealer shops, territories, and commission payouts.' },
   { id: 'roles', label: 'Roles & Permissions', description: 'Custom role templates and granular access matrices.' },
   { id: 'audit', label: 'Audit Logs', description: 'Read-only access to security and compliance audit trails.' },
   { id: 'settings', label: 'Workspace Settings', description: 'Business profile, contact details, and tax credentials.' }
@@ -76,6 +77,11 @@ export const PERMISSION_CATALOG: PermissionDefinition[] = [
   // Employees
   { key: 'employees:read', resource: 'employees', action: 'read', group: 'employees', label: 'View Team', description: 'View staff directory, agents, and branch assignments.' },
   { key: 'employees:manage', resource: 'employees', action: 'manage', group: 'employees', label: 'Manage Team', description: 'Add, edit, suspend staff and assign custom roles.' },
+
+  // Organization & Field Agents
+  { key: 'agents:read', resource: 'agents', action: 'read', group: 'agents', label: 'View Agents', description: 'View field officers, dealer shops, territories, and performance.' },
+  { key: 'agents:manage', resource: 'agents', action: 'manage', group: 'agents', label: 'Manage Agents', description: 'Register, edit, suspend agents and set targets or commission rates.' },
+  { key: 'agents:commissions', resource: 'agents', action: 'commissions', group: 'agents', label: 'Approve & Pay Commissions', description: 'Approve commissions, mark payouts paid, and record bonuses or clawbacks.' },
 
   // Roles
   { key: 'roles:read', resource: 'roles', action: 'read', group: 'roles', label: 'View Roles', description: 'Inspect custom roles and permission matrices.' },
@@ -134,7 +140,8 @@ export const DEFAULT_TENANT_ROLE_TEMPLATES: RoleTemplate[] = [
           'settings:manage',
           'payments:payout',
           'payments:configure',
-          'devices:release'
+          'devices:release',
+          'agents:commissions'
         ].includes(k)
     )
   },
@@ -179,6 +186,7 @@ export const DEFAULT_TENANT_ROLE_TEMPLATES: RoleTemplate[] = [
       'returns:read',
       'branches:read',
       'employees:read',
+      'agents:read',
       'roles:read',
       'audit:read',
       'settings:read'

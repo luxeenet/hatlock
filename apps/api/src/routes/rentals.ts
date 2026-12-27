@@ -5,9 +5,10 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
-import { PaymentFrequency, DeviceStatus, RentalStatus } from '@prisma/client';
+import { PaymentFrequency, DeviceStatus, RentalStatus, CommissionStatus } from '@prisma/client';
 import { calculateInstalmentDates, generateAgreementNumber } from '../services/financing.js';
 import { generateRentalContractPdf } from '../services/pdf.js';
+import { calculateAgentCommission } from '../services/field-agents.js';
 
 const CreateRentalSchema = z.object({
   customerId: z.string().uuid(),
@@ -19,7 +20,8 @@ const CreateRentalSchema = z.object({
   startDate: z.string().datetime(),
   securityDepositTZS: z.number().min(0).default(0),
   gracePeriodDays: z.number().int().min(0).default(2),
-  notes: z.string().optional()
+  notes: z.string().optional(),
+  fieldAgentId: z.string().uuid().optional().nullable()
 });
 
 export async function rentalRoutes(server: FastifyInstance) {
@@ -89,6 +91,13 @@ export async function rentalRoutes(server: FastifyInstance) {
     const endDate = instalmentDates[instalmentDates.length - 1];
     const totalRentalAmount = data.rentalRatePerPeriodTZS * data.durationPeriods;
 
+    const agent = data.fieldAgentId
+      ? await prisma.fieldAgent.findFirst({
+          where: { id: data.fieldAgentId, businessId },
+          select: { id: true, branchId: true, commissionType: true, commissionRate: true }
+        })
+      : null;
+
     const agreement = await prisma.$transaction(async (tx) => {
       const created = await tx.rentalAgreement.create({
         data: {
@@ -96,7 +105,8 @@ export async function rentalRoutes(server: FastifyInstance) {
           businessId,
           customerId: data.customerId,
           deviceId: data.deviceId,
-          branchId: data.branchId || device.branchId,
+          branchId: data.branchId || agent?.branchId || device.branchId,
+          fieldAgentId: agent?.id || null,
           rentalPriceTZS: data.rentalRatePerPeriodTZS,
           totalExpectedTZS: totalRentalAmount,
           nextPaymentDate: instalmentDates[0] || startDate,
@@ -135,6 +145,30 @@ export async function rentalRoutes(server: FastifyInstance) {
         where: { id: device.id },
         data: { status: DeviceStatus.ACTIVE }
       });
+
+      // Auto-accrue agent commission if originated by an agent
+      if (agent) {
+        const commAmt = calculateAgentCommission(
+          agent.commissionType,
+          Number(agent.commissionRate || 0),
+          totalRentalAmount
+        );
+        if (commAmt > 0) {
+          await tx.agentCommission.create({
+            data: {
+              businessId,
+              fieldAgentId: agent.id,
+              rentalAgreementId: created.id,
+              deviceId: device.id,
+              entryType: 'SALE',
+              dealAmountTZS: totalRentalAmount,
+              commissionAmountTZS: commAmt,
+              status: CommissionStatus.PENDING,
+              notes: `Auto-accrued from rental ${agreementNumber}`
+            }
+          });
+        }
+      }
 
       return created;
     });

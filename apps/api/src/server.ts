@@ -26,6 +26,7 @@ import { authRoutes } from './routes/auth.js';
 import { businessRoutes } from './routes/businesses.js';
 import { branchRoutes } from './routes/branches.js';
 import { employeeRoutes } from './routes/employees.js';
+import { fieldAgentRoutes } from './routes/field-agents.js';
 import { roleRoutes } from './routes/roles.js';
 import { customerRoutes } from './routes/customers.js';
 import { deviceRoutes } from './routes/devices.js';
@@ -403,6 +404,7 @@ async function buildServer() {
   await server.register(businessRoutes, { prefix: '/api/v1/businesses' });
   await server.register(branchRoutes, { prefix: '/api/v1/branches' });
   await server.register(employeeRoutes, { prefix: '/api/v1/employees' });
+  await server.register(fieldAgentRoutes, { prefix: '/api/v1/field-agents' });
   await server.register(roleRoutes, { prefix: '/api/v1/roles' });
   await server.register(customerRoutes, { prefix: '/api/v1/customers' });
   await server.register(deviceRoutes, { prefix: '/api/v1/devices' });

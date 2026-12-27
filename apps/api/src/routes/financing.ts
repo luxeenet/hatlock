@@ -4,9 +4,10 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
-import { PaymentFrequency, DeviceStatus, HirePurchaseStatus } from '@prisma/client';
+import { PaymentFrequency, DeviceStatus, HirePurchaseStatus, CommissionStatus } from '@prisma/client';
 import { calculateInstalmentDates, generateAgreementNumber } from '../services/financing.js';
 import { generateOwnershipCertificate } from '../services/pdf.js';
+import { calculateAgentCommission } from '../services/field-agents.js';
 
 const CreateFinancingSchema = z.object({
   customerId: z.string().uuid(),
@@ -19,7 +20,8 @@ const CreateFinancingSchema = z.object({
   startDate: z.string().datetime(),
   gracePeriodDays: z.number().int().min(0).default(3),
   financingChargeRate: z.number().min(0).default(0),
-  lateFeeAmountTZS: z.number().min(0).default(0)
+  lateFeeAmountTZS: z.number().min(0).default(0),
+  fieldAgentId: z.string().uuid().optional().nullable()
 });
 
 export async function financingRoutes(server: FastifyInstance) {
@@ -89,6 +91,13 @@ export async function financingRoutes(server: FastifyInstance) {
     const startDate = new Date(data.startDate);
     const instalmentDates = calculateInstalmentDates(startDate, data.paymentFrequency as PaymentFrequency, data.instalmentCount);
 
+    const agent = data.fieldAgentId
+      ? await prisma.fieldAgent.findFirst({
+          where: { id: data.fieldAgentId, businessId },
+          select: { id: true, branchId: true, commissionType: true, commissionRate: true }
+        })
+      : null;
+
     const agreement = await prisma.$transaction(async (tx) => {
       // 1. Create schedule container
       const schedule = await tx.paymentSchedule.create({
@@ -102,7 +111,8 @@ export async function financingRoutes(server: FastifyInstance) {
           businessId,
           customerId: data.customerId,
           deviceId: data.deviceId,
-          branchId: data.branchId || device.branchId,
+          branchId: data.branchId || agent?.branchId || device.branchId,
+          fieldAgentId: agent?.id || null,
           purchasePriceTZS: data.totalAmountTZS,
           depositAmountTZS: data.downPaymentTZS,
           financedBalanceTZS: principalToFinance,
@@ -148,6 +158,30 @@ export async function financingRoutes(server: FastifyInstance) {
           currentAgreementType: 'HIRE_PURCHASE'
         }
       });
+
+      // 5. Auto-accrue agent commission if deal was originated by an agent
+      if (agent) {
+        const commAmt = calculateAgentCommission(
+          agent.commissionType,
+          Number(agent.commissionRate || 0),
+          data.totalAmountTZS
+        );
+        if (commAmt > 0) {
+          await tx.agentCommission.create({
+            data: {
+              businessId,
+              fieldAgentId: agent.id,
+              financingAgreementId: created.id,
+              deviceId: device.id,
+              entryType: 'SALE',
+              dealAmountTZS: data.totalAmountTZS,
+              commissionAmountTZS: commAmt,
+              status: CommissionStatus.PENDING,
+              notes: `Auto-accrued from HP agreement ${agreementNumber}`
+            }
+          });
+        }
+      }
 
       return created;
     });

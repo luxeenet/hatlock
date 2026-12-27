@@ -14,7 +14,8 @@ const CustomerCreateSchema = z.object({
   address: z.string().optional(),
   city: z.string().optional(),
   country: z.string().default('KE'),
-  notes: z.string().optional()
+  notes: z.string().optional(),
+  fieldAgentId: z.string().uuid().optional().nullable()
 });
 
 export async function customerRoutes(server: FastifyInstance) {
@@ -89,12 +90,22 @@ export async function customerRoutes(server: FastifyInstance) {
       return reply.status(400).send({ error: 'VALIDATION_ERROR', details: parse.error.flatten() });
     }
 
-    const { idNumber, notes, country, ...rest } = parse.data;
+    const { idNumber, notes, country, fieldAgentId, ...rest } = parse.data;
+    let verifiedAgentId: string | null = null;
+    if (fieldAgentId) {
+      const ag = await prisma.fieldAgent.findFirst({
+        where: { id: fieldAgentId, businessId: targetBusinessId },
+        select: { id: true }
+      });
+      if (ag) verifiedAgentId = ag.id;
+    }
+
     const customer = await prisma.customer.create({
       data: {
         ...rest,
         nationalId: idNumber,
-        businessId: targetBusinessId
+        businessId: targetBusinessId,
+        fieldAgentId: verifiedAgentId
       }
     });
 

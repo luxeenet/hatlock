@@ -15,7 +15,7 @@ import {
   ChevronLeft,
   ChevronRight
 } from '../../components/SolarIcons';
-import { apiRentals, apiCustomers, apiDevices, RentalAgreement, Customer, Device } from '../../lib/api';
+import { apiRentals, apiCustomers, apiDevices, apiFieldAgents, RentalAgreement, Customer, Device, FieldAgent } from '../../lib/api';
 
 export default function RentalsPage() {
   const [rentals, setRentals] = useState<RentalAgreement[]>([]);
@@ -31,6 +31,7 @@ export default function RentalsPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [devices, setDevices] = useState<Device[]>([]);
+  const [agents, setAgents] = useState<FieldAgent[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   // View Details Modal
@@ -47,7 +48,8 @@ export default function RentalsPage() {
     durationPeriods: 3,
     securityDepositTZS: 300000,
     startDate: new Date().toISOString().split('T')[0],
-    notes: ''
+    notes: '',
+    fieldAgentId: ''
   });
 
   const loadRentals = async () => {
@@ -67,9 +69,14 @@ export default function RentalsPage() {
 
   const loadDependencies = async () => {
     try {
-      const [cRes, dRes] = await Promise.all([apiCustomers.list(), apiDevices.list({ status: 'AVAILABLE' })]);
+      const [cRes, dRes, aRes] = await Promise.all([
+        apiCustomers.list(),
+        apiDevices.list({ status: 'AVAILABLE' }),
+        apiFieldAgents.list({ status: 'ACTIVE' }).catch(() => ({ agents: [] }))
+      ]);
       setCustomers(cRes.customers || []);
       setDevices(dRes.devices || []);
+      setAgents(aRes.agents || []);
       if (cRes.customers?.length > 0 && !formData.customerId) {
         setFormData(prev => ({ ...prev, customerId: cRes.customers[0].id }));
       }
@@ -115,6 +122,7 @@ export default function RentalsPage() {
 
       const res = await apiRentals.create({
         ...formData,
+        fieldAgentId: formData.fieldAgentId || null,
         startDate: new Date(formData.startDate).toISOString(),
         rentalRatePerPeriodTZS: Number(formData.rentalRatePerPeriodTZS),
         durationPeriods: Number(formData.durationPeriods),
@@ -556,6 +564,22 @@ export default function RentalsPage() {
                   onChange={e => setFormData({ ...formData, startDate: e.target.value })}
                   className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                 />
+              </div>
+
+              <div>
+                <label className="block font-medium text-[#344054] mb-1">Attributed Agent (Optional — auto-accrues commission)</label>
+                <select
+                  value={formData.fieldAgentId}
+                  onChange={e => setFormData({ ...formData, fieldAgentId: e.target.value })}
+                  className="input-compact"
+                >
+                  <option value="">None — Direct Lease</option>
+                  {agents.map(a => (
+                    <option key={a.id} value={a.id}>
+                      {a.agentCode} · {a.firstName} {a.lastName}{a.territory ? ` (${a.territory})` : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-3">

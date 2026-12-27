@@ -30,6 +30,32 @@ enum BusinessStatus {
   TERMINATED
 }
 
+enum FieldAgentType {
+  FIELD_OFFICER
+  DEALER_SHOP
+  SALES_REP
+  RECOVERY_AGENT
+}
+
+enum FieldAgentStatus {
+  ACTIVE
+  PENDING_KYC
+  SUSPENDED
+  TERMINATED
+}
+
+enum CommissionType {
+  FIXED
+  PERCENTAGE
+}
+
+enum CommissionStatus {
+  PENDING
+  APPROVED
+  PAID
+  CLAWBACK
+}
+
 enum SubscriptionPlan {
   STARTER
   BUSINESS
@@ -348,6 +374,8 @@ model Business {
   // Relations
   branches            Branch[]
   employees           Employee[]
+  fieldAgents         FieldAgent[]
+  agentCommissions    AgentCommission[]
   customers           Customer[]
   devices             Device[]
   financingAgreements FinancingAgreement[]
@@ -375,6 +403,7 @@ model Branch {
 
   business              Business              @relation(fields: [businessId], references: [id], onDelete: Restrict)
   employees             Employee[]
+  fieldAgents           FieldAgent[]
   devices               Device[]
   financingAgreements   FinancingAgreement[]
   rentalAgreements      RentalAgreement[]
@@ -398,9 +427,77 @@ model Employee {
   business    Business  @relation(fields: [businessId], references: [id], onDelete: Restrict)
   branch      Branch?   @relation(fields: [branchId], references: [id])
   roles       EmployeeRole[]
+  fieldAgent  FieldAgent?
 
   @@index([businessId])
   @@index([branchId])
+}
+
+// ============================================================
+// ORGANIZATION & FIELD AGENTS (Watu-style network)
+// ============================================================
+
+model FieldAgent {
+  id                  String            @id @default(uuid())
+  businessId          String
+  branchId            String?
+  employeeId          String?           @unique
+  agentCode           String
+  agentType           FieldAgentType    @default(FIELD_OFFICER)
+  status              FieldAgentStatus  @default(ACTIVE)
+  firstName           String
+  lastName            String
+  phone               String
+  email               String?
+  nationalId          String?
+  shopName            String?
+  territory           String?
+  commissionType      CommissionType    @default(FIXED)
+  commissionRate      Decimal           @db.Decimal(14, 2) @default(15000)
+  monthlyTargetUnits  Int               @default(15)
+  payoutPhone         String?
+  notes               String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  business            Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  branch              Branch?           @relation(fields: [branchId], references: [id])
+  employee            Employee?         @relation(fields: [employeeId], references: [id])
+  customers           Customer[]
+  financingAgreements FinancingAgreement[]
+  rentalAgreements    RentalAgreement[]
+  commissions         AgentCommission[]
+
+  @@unique([businessId, agentCode])
+  @@index([businessId, status])
+  @@index([businessId, agentType])
+  @@index([branchId])
+}
+
+model AgentCommission {
+  id                    String            @id @default(uuid())
+  businessId            String
+  fieldAgentId          String
+  financingAgreementId  String?
+  rentalAgreementId     String?
+  deviceId              String?
+  entryType             String            @default("SALE") // SALE, BONUS, CLAWBACK, ADJUSTMENT
+  dealAmountTZS         Decimal           @db.Decimal(14, 2) @default(0)
+  commissionAmountTZS   Decimal           @db.Decimal(14, 2)
+  status                CommissionStatus  @default(PENDING)
+  paymentReference      String?
+  approvedBy            String?
+  approvedAt            DateTime?
+  paidAt                DateTime?
+  notes                 String?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  business              Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  fieldAgent            FieldAgent        @relation(fields: [fieldAgentId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status])
+  @@index([fieldAgentId, createdAt])
 }
 
 model Role {
@@ -513,6 +610,7 @@ model Customer {
   id                  String    @id @default(uuid())
   userId              String?   @unique  // null until they create a portal account
   businessId          String
+  fieldAgentId        String?
   firstName           String
   lastName            String
   email               String?
@@ -529,6 +627,7 @@ model Customer {
 
   user                User?             @relation(fields: [userId], references: [id])
   business            Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  fieldAgent          FieldAgent?       @relation(fields: [fieldAgentId], references: [id])
   verification        CustomerVerification?
   documents           CustomerDocument[]
   financingAgreements FinancingAgreement[]
@@ -832,6 +931,7 @@ model FinancingAgreement {
   agreementNumber         String              @unique  // e.g., HP-2024-000001
   businessId              String
   branchId                String?
+  fieldAgentId            String?
   customerId              String
   deviceId                String
   status                  HirePurchaseStatus  @default(DRAFT)
@@ -879,6 +979,7 @@ model FinancingAgreement {
 
   business                Business            @relation(fields: [businessId], references: [id], onDelete: Restrict)
   branch                  Branch?             @relation(fields: [branchId], references: [id])
+  fieldAgent              FieldAgent?         @relation(fields: [fieldAgentId], references: [id])
   customer                Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
   device                  Device              @relation(fields: [deviceId], references: [id], onDelete: Restrict)
 
@@ -903,6 +1004,7 @@ model RentalAgreement {
   agreementNumber         String          @unique  // e.g., RT-2024-000001
   businessId              String
   branchId                String?
+  fieldAgentId            String?
   customerId              String
   deviceId                String
   status                  RentalStatus    @default(DRAFT)
@@ -955,6 +1057,7 @@ model RentalAgreement {
 
   business                Business        @relation(fields: [businessId], references: [id], onDelete: Restrict)
   branch                  Branch?         @relation(fields: [branchId], references: [id])
+  fieldAgent              FieldAgent?     @relation(fields: [fieldAgentId], references: [id])
   customer                Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
   device                  Device          @relation(fields: [deviceId], references: [id], onDelete: Restrict)
   parentRental            RentalAgreement? @relation("RentalRenewals", fields: [parentRentalId], references: [id])

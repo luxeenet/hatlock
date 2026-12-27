@@ -15,6 +15,7 @@ import {
   Bell,
   LogOut,
   Building,
+  UserCheck,
   UserPlus,
   Lock,
   User,
@@ -54,6 +55,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/rentals': 'Rentals',
   '/payments': 'Payments',
   '/returns': 'Returns',
+  '/agents': 'Agents',
   '/employees': 'Team & Roles',
   '/branches': 'Branches',
   '/audit-logs': 'Audit Logs',
@@ -244,6 +246,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   ];
 
   const orgNav = [
+    { href: '/agents', label: 'Agents', icon: UserCheck },
     { href: '/employees', label: 'Team & Roles', icon: UserPlus },
     { href: '/branches', label: 'Branches', icon: Building },
     { href: '/audit-logs', label: 'Audit Logs', icon: Lock },
@@ -258,6 +261,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     { href: '/rentals', title: 'Equipment Rentals', category: 'Core', icon: Repeat, keywords: 'leases deposits' },
     { href: '/payments', title: 'Payments & Gateways', category: 'Core', icon: CreditCard, keywords: 'transactions hatpesa sonicpesa ledger payout' },
     { href: '/returns', title: 'Returns & Inspection', category: 'Core', icon: RotateCcw, keywords: 'refund grading deposit' },
+    { href: '/agents', title: 'Field Agents & Dealer Network', category: 'Org', icon: UserCheck, keywords: 'watu field officer dealer shop commission sales rep onboarding' },
     { href: '/employees', title: 'Team, Agents & Roles', category: 'Org', icon: UserPlus, keywords: 'staff agents permissions rbac workspace' },
     { href: '/branches', title: 'Branches', category: 'Org', icon: Building, keywords: 'offices stores locations' },
     { href: '/audit-logs', title: 'Audit Logs', category: 'Org', icon: Lock, keywords: 'security compliance trail' },
