@@ -46,7 +46,6 @@ async function bootstrap() {
       data: {
         businessId: business.id,
         name: 'Main Headquarters',
-        code: 'HQ-001',
         address: 'Samora Avenue, Dar es Salaam',
         phone: '+255700000000',
         isActive: true
