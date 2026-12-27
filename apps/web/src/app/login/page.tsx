@@ -11,6 +11,7 @@ import {
   Users
 } from '../../components/SolarIcons';
 import { API_BASE } from '../../lib/api';
+import { ThemeSwitcherPopover } from '../../components/ThemeSwitcher';
 
 function LoginForm() {
   const router = useRouter();
@@ -73,20 +74,26 @@ function LoginForm() {
     <div className="min-h-screen grid lg:grid-cols-2 bg-white">
       {/* Left: Crisp Minimal Sign-In */}
       <div className="flex flex-col justify-between p-6 sm:p-10 lg:p-14">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-[#101828] flex items-center justify-center shrink-0">
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M8 1.5L13.5 4V8.5C13.5 11.7 11.1 13.9 8 14.8C4.9 13.9 2.5 11.7 2.5 8.5V4L8 1.5Z" stroke="white" strokeWidth="1.5" strokeLinejoin="round" />
-              <circle cx="8" cy="7.5" r="1.5" fill="#10B981" />
-              <path d="M8 9V11.2" stroke="#10B981" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div
+              className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+              style={{ backgroundColor: 'var(--brand-mark-bg)' }}
+            >
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 1.5L13.5 4V8.5C13.5 11.7 11.1 13.9 8 14.8C4.9 13.9 2.5 11.7 2.5 8.5V4L8 1.5Z" stroke="var(--brand-mark-stroke)" strokeWidth="1.5" strokeLinejoin="round" />
+                <circle cx="8" cy="7.5" r="1.5" fill="var(--brand-mark-accent)" />
+                <path d="M8 9V11.2" stroke="var(--brand-mark-accent)" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </div>
+            <span className="font-display font-semibold text-[15px] text-[#101828] tracking-[-0.02em]">
+              HatLock
+            </span>
+            <span className="text-[10px] font-semibold tracking-wider px-1.5 py-0.5 rounded bg-[#F2F4F7] text-[#475467] border border-[#EAECF0]">
+              PRO
+            </span>
           </div>
-          <span className="font-display font-semibold text-[15px] text-[#101828] tracking-[-0.02em]">
-            HatLock
-          </span>
-          <span className="text-[10px] font-semibold tracking-wider px-1.5 py-0.5 rounded bg-[#F2F4F7] text-[#475467] border border-[#EAECF0]">
-            PRO
-          </span>
+          <ThemeSwitcherPopover align="right" />
         </div>
 
         <div className="w-full max-w-[360px] mx-auto py-12">
@@ -166,7 +173,7 @@ function LoginForm() {
 
       {/* Right: Architectural Editorial Showcase Panel */}
       <div
-        className="hidden lg:flex flex-col justify-between p-14 bg-[#0C111D] text-white relative overflow-hidden"
+        className="theme-lock-dark hidden lg:flex flex-col justify-between p-14 bg-[#0C111D] text-white relative overflow-hidden"
         style={{
           backgroundImage:
             'radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)',

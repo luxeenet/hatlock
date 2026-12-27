@@ -147,8 +147,8 @@ export function CollectionsAreaChart({ payments }: { payments: PaymentTransactio
         >
           <defs>
             <linearGradient id="hatlock-emerald-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#059669" stopOpacity="0.14" />
-              <stop offset="100%" stopColor="#059669" stopOpacity="0" />
+              <stop offset="0%" style={{ stopColor: 'var(--chart-accent)', stopOpacity: 0.18 }} />
+              <stop offset="100%" style={{ stopColor: 'var(--chart-accent)', stopOpacity: 0 }} />
             </linearGradient>
           </defs>
 
@@ -163,7 +163,7 @@ export function CollectionsAreaChart({ payments }: { payments: PaymentTransactio
                   y1={y}
                   x2={width - padRight}
                   y2={y}
-                  stroke="#EAECF0"
+                  stroke="var(--chart-grid)"
                   strokeDasharray={lvl === 0 ? undefined : '3 3'}
                   strokeWidth="1"
                 />
@@ -171,7 +171,7 @@ export function CollectionsAreaChart({ payments }: { payments: PaymentTransactio
                   x={padLeft - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  fill="#98A2B3"
+                  fill="var(--ink-subtle)"
                   fontSize="10"
                   fontFamily="Inter, sans-serif"
                 >
@@ -193,8 +193,8 @@ export function CollectionsAreaChart({ payments }: { payments: PaymentTransactio
                 width={8}
                 height={barH}
                 rx={2}
-                fill="#059669"
-                fillOpacity="0.06"
+                style={{ fill: 'var(--chart-accent)' }}
+                fillOpacity="0.08"
               />
             );
           })}
@@ -205,7 +205,7 @@ export function CollectionsAreaChart({ payments }: { payments: PaymentTransactio
             <path
               d={linePath}
               fill="none"
-              stroke="#059669"
+              stroke="var(--chart-accent)"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -221,7 +221,7 @@ export function CollectionsAreaChart({ payments }: { payments: PaymentTransactio
                 x={pt.x}
                 y={height - 8}
                 textAnchor="middle"
-                fill="#98A2B3"
+                fill="var(--ink-subtle)"
                 fontSize="10"
                 fontFamily="Inter, sans-serif"
               >
@@ -238,11 +238,11 @@ export function CollectionsAreaChart({ payments }: { payments: PaymentTransactio
                 y1={padTop}
                 x2={hovered.x}
                 y2={padTop + plotH}
-                stroke="#D0D5DD"
+                stroke="var(--border-strong)"
                 strokeDasharray="3 3"
                 strokeWidth="1"
               />
-              <circle cx={hovered.x} cy={hovered.y} r="5" fill="#FFFFFF" stroke="#059669" strokeWidth="2.5" />
+              <circle cx={hovered.x} cy={hovered.y} r="5" fill="var(--bg-surface)" stroke="var(--chart-accent)" strokeWidth="2.5" />
             </g>
           )}
 
@@ -267,15 +267,17 @@ export function CollectionsAreaChart({ payments }: { payments: PaymentTransactio
         {/* Tooltip */}
         {hovered && (
           <div
-            className="pointer-events-none absolute top-1 z-10 px-2.5 py-1.5 rounded-lg bg-[#101828] text-white text-[11px] shadow-dropdown whitespace-nowrap"
+            className="pointer-events-none absolute top-1 z-10 px-2.5 py-1.5 rounded-lg text-[11px] shadow-dropdown whitespace-nowrap"
             style={{
+              backgroundColor: 'var(--chart-tooltip-bg)',
+              color: 'var(--chart-tooltip-fg)',
               left: `${Math.min(72, Math.max(8, (hovered.x / width) * 100))}%`
             }}
           >
-            <div className="text-[#98A2B3] font-medium">{hovered.fullDate}</div>
+            <div className="font-medium" style={{ color: 'var(--chart-tooltip-muted)' }}>{hovered.fullDate}</div>
             <div className="font-semibold tabular-nums mt-0.5">
               TZS {hovered.amount.toLocaleString()}
-              <span className="font-normal text-[#D0D5DD] ml-1.5">({hovered.count})</span>
+              <span className="font-normal opacity-75 ml-1.5">({hovered.count})</span>
             </div>
           </div>
         )}
@@ -353,7 +355,7 @@ export function FleetDonutChart({
                 cy="64"
                 r={radius}
                 fill="none"
-                stroke="#F2F4F7"
+                stroke="var(--chart-track)"
                 strokeWidth={stroke}
               />
               {arcs.map((a) => (

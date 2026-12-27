@@ -80,7 +80,9 @@ export const MapPin = (props: SolarIconProps) => <SolarIcon name="map-point-bold
 export const Maximize2 = (props: SolarIconProps) => <SolarIcon name="maximize-square-minimalistic-linear" {...props} />;
 export const Minimize2 = (props: SolarIconProps) => <SolarIcon name="minimize-square-minimalistic-linear" {...props} />;
 export const Menu = (props: SolarIconProps) => <SolarIcon name="hamburger-menu-linear" {...props} />;
+export const Moon = (props: SolarIconProps) => <SolarIcon name="moon-stars-bold-duotone" {...props} />;
 export const PackageCheck = (props: SolarIconProps) => <SolarIcon name="box-minimalistic-bold-duotone" {...props} />;
+export const Palette = (props: SolarIconProps) => <SolarIcon name="palette-round-bold-duotone" {...props} />;
 export const Phone = (props: SolarIconProps) => <SolarIcon name="phone-bold-duotone" {...props} />;
 export const Plus = (props: SolarIconProps) => <SolarIcon name="add-circle-linear" {...props} />;
 export const QrCode = (props: SolarIconProps) => <SolarIcon name="qr-code-bold-duotone" {...props} />;
@@ -95,6 +97,7 @@ export const ShieldAlert = (props: SolarIconProps) => <SolarIcon name="shield-wa
 export const ShieldCheck = (props: SolarIconProps) => <SolarIcon name="shield-check-bold-duotone" {...props} />;
 export const Sliders = (props: SolarIconProps) => <SolarIcon name="tuning-2-bold-duotone" {...props} />;
 export const Smartphone = (props: SolarIconProps) => <SolarIcon name="smartphone-2-bold-duotone" {...props} />;
+export const Sun = (props: SolarIconProps) => <SolarIcon name="sun-2-bold-duotone" {...props} />;
 export const Tablet = (props: SolarIconProps) => <SolarIcon name="tablet-bold-duotone" {...props} />;
 export const Terminal = (props: SolarIconProps) => <SolarIcon name="programming-bold-duotone" {...props} />;
 export const Trash2 = (props: SolarIconProps) => <SolarIcon name="trash-bin-minimalistic-linear" {...props} />;

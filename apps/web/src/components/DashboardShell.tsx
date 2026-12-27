@@ -29,6 +29,7 @@ import {
   Minimize2
 } from './SolarIcons';
 import { apiAudit, apiAuth } from '../lib/api';
+import { ThemeSwitcherPopover } from './ThemeSwitcher';
 
 interface UserInfo {
   id?: string;
@@ -300,11 +301,14 @@ export default function DashboardShell({ children }: { children: React.ReactNode
         {/* Brand Header */}
         <div className="px-4 h-[52px] border-b border-[#EAECF0] flex items-center justify-between shrink-0">
           <Link href="/" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-[#101828] flex items-center justify-center shrink-0">
+            <div
+              className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+              style={{ backgroundColor: 'var(--brand-mark-bg)' }}
+            >
               <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M8 1.5L13.5 4V8.5C13.5 11.7 11.1 13.9 8 14.8C4.9 13.9 2.5 11.7 2.5 8.5V4L8 1.5Z" stroke="white" strokeWidth="1.5" strokeLinejoin="round" />
-                <circle cx="8" cy="7.5" r="1.5" fill="#10B981" />
-                <path d="M8 9V11.2" stroke="#10B981" strokeWidth="1.5" strokeLinecap="round" />
+                <path d="M8 1.5L13.5 4V8.5C13.5 11.7 11.1 13.9 8 14.8C4.9 13.9 2.5 11.7 2.5 8.5V4L8 1.5Z" stroke="var(--brand-mark-stroke)" strokeWidth="1.5" strokeLinejoin="round" />
+                <circle cx="8" cy="7.5" r="1.5" fill="var(--brand-mark-accent)" />
+                <path d="M8 9V11.2" stroke="var(--brand-mark-accent)" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
             </div>
             <div className="min-w-0 flex items-center gap-1.5">
@@ -526,6 +530,8 @@ export default function DashboardShell({ children }: { children: React.ReactNode
               )}
             </div>
 
+            <ThemeSwitcherPopover align="right" />
+
             <button
               type="button"
               onClick={toggleFullscreen}
@@ -611,7 +617,11 @@ export default function DashboardShell({ children }: { children: React.ReactNode
               <button
                 type="button"
                 onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                className="w-8 h-8 rounded-full bg-[#101828] text-white text-[11px] font-semibold flex items-center justify-center hover:bg-[#1D2939] transition-colors"
+                className="w-8 h-8 rounded-full text-[11px] font-semibold flex items-center justify-center transition-colors"
+                style={{
+                  backgroundColor: 'var(--btn-primary-bg)',
+                  color: 'var(--btn-primary-fg)'
+                }}
                 aria-label="Account menu"
               >
                 {initials}

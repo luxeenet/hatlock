@@ -26,6 +26,7 @@ import {
   Sliders
 } from '../../components/SolarIcons';
 import { apiAuth, apiBusiness, UserProfile, BusinessProfile } from '../../lib/api';
+import { ThemeGalleryGrid } from '../../components/ThemeSwitcher';
 
 function ProfileContent() {
   const searchParams = useSearchParams();
@@ -349,6 +350,8 @@ function ProfileContent() {
       {/* TAB 1: PERSONAL DETAILS */}
       {activeTab === 'profile' && (
         <div className="space-y-4">
+          <ThemeGalleryGrid />
+
           <div className="metis-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="text-xs font-semibold text-[#101828]">Avatar Accent</div>
