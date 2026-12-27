@@ -16,6 +16,9 @@ main() {
   local INSTALL_DIR="${INSTALL_DIR:-/opt/hatlock}"
   local REPO_URL="${REPO_URL:-https://github.com/luxeenet/hatlock.git}"
   local BRANCH="${BRANCH:-main}"
+  local API_HOST_PORT="${API_HOST_PORT:-3000}"
+  local WEB_HOST_PORT="${WEB_HOST_PORT:-3002}"
+  local PORTAL_HOST_PORT="${PORTAL_HOST_PORT:-3003}"
 
   echo "======================================================================"
   echo " HatLock PRO — Automated Production Deployment"
@@ -218,7 +221,7 @@ server {
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 
     location ~ ^/(api|downloads|webhooks|docs)(/|$) {
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:${API_HOST_PORT};
         proxy_http_version 1.1;
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection 'upgrade';
@@ -233,7 +236,7 @@ server {
     }
 
     location = /health {
-        proxy_pass http://127.0.0.1:3000/health;
+        proxy_pass http://127.0.0.1:${API_HOST_PORT}/health;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header X-Real-IP \$remote_addr;
@@ -246,7 +249,7 @@ server {
     }
 
     location /portal/ {
-        proxy_pass http://127.0.0.1:3001;
+        proxy_pass http://127.0.0.1:${PORTAL_HOST_PORT};
         proxy_http_version 1.1;
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection 'upgrade';
@@ -260,7 +263,7 @@ server {
     }
 
     location / {
-        proxy_pass http://127.0.0.1:3002;
+        proxy_pass http://127.0.0.1:${WEB_HOST_PORT};
         proxy_http_version 1.1;
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection 'upgrade';
@@ -298,7 +301,7 @@ EOF
   echo "[6/6] Verifying local container health..."
   local API_HEALTH="FAILED"
   for i in $(seq 1 20); do
-    if curl -fsS http://127.0.0.1:3000/health >/dev/null 2>&1; then
+    if curl -fsS http://127.0.0.1:${API_HOST_PORT}/health >/dev/null 2>&1; then
       API_HEALTH="OK"
       break
     fi
@@ -306,9 +309,9 @@ EOF
   done
 
   local WEB_CODE PORTAL_CODE APK_CODE PROTO
-  WEB_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3002/login || true)"
-  PORTAL_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/portal/login || true)"
-  APK_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/downloads/android/HatLockEnterpriseAgent.apk || true)"
+  WEB_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${WEB_HOST_PORT}/login || true)"
+  PORTAL_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${PORTAL_HOST_PORT}/portal/login || true)"
+  APK_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${API_HOST_PORT}/downloads/android/HatLockEnterpriseAgent.apk || true)"
 
   PROTO="http"
   if [ "${SSL_OK}" -eq 1 ]; then
