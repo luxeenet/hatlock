@@ -43,7 +43,11 @@ main() {
 
   if ! command -v docker >/dev/null 2>&1; then
     echo "[1/6] Installing Docker Engine & Compose plugin..."
-    curl -fsSL https://get.docker.com | sh </dev/null
+    local docker_script
+    docker_script="$(mktemp)"
+    curl -fsSL https://get.docker.com -o "${docker_script}"
+    sh "${docker_script}" </dev/null
+    rm -f "${docker_script}"
   fi
 
   systemctl enable --now docker
