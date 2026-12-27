@@ -123,10 +123,10 @@ main() {
       echo "REDIS_URL=\"redis://redis:6379\""
       echo ""
       echo "# Unified Domain Configuration"
-      echo "API_BASE_URL=\"https://${DOMAIN}\""
-      echo "NEXT_PUBLIC_API_URL=\"https://${DOMAIN}\""
-      echo "NEXT_PUBLIC_BASE_PATH=\"/portal\""
-      echo "CORS_ORIGINS=\"https://${DOMAIN},https://admin.luxeenet.com,https://portal.luxeenet.com\""
+      echo "API_BASE_URL=https://${DOMAIN}"
+      echo "NEXT_PUBLIC_API_URL=https://${DOMAIN}"
+      echo "NEXT_PUBLIC_BASE_PATH=/portal"
+      echo "CORS_ORIGINS=https://${DOMAIN},https://admin.luxeenet.com,https://portal.luxeenet.com"
       echo ""
       echo "# Initial Bootstrap Admin"
       echo "SUPER_ADMIN_EMAIL=\"${SSL_EMAIL}\""
@@ -156,11 +156,11 @@ main() {
     echo "[3/6] Created .env with fresh keys and random database password."
   else
     echo "[3/6] Existing .env found — preserving database password and cryptographic keys."
-    upsert_env_var "API_BASE_URL" "\"https://${DOMAIN}\""
-    upsert_env_var "NEXT_PUBLIC_API_URL" "\"https://${DOMAIN}\""
-    upsert_env_var "NEXT_PUBLIC_BASE_PATH" "\"/portal\""
+    upsert_env_var "API_BASE_URL" "https://${DOMAIN}"
+    upsert_env_var "NEXT_PUBLIC_API_URL" "https://${DOMAIN}"
+    upsert_env_var "NEXT_PUBLIC_BASE_PATH" "/portal"
     if ! grep -q "${DOMAIN}" .env; then
-      upsert_env_var "CORS_ORIGINS" "\"https://${DOMAIN},https://admin.luxeenet.com,https://portal.luxeenet.com\""
+      upsert_env_var "CORS_ORIGINS" "https://${DOMAIN},https://admin.luxeenet.com,https://portal.luxeenet.com"
     fi
   fi
 
@@ -244,11 +244,7 @@ server {
         proxy_set_header X-Forwarded-Proto \$scheme;
     }
 
-    location = /portal {
-        return 301 /portal/;
-    }
-
-    location /portal/ {
+    location ~ ^/portal(/|$) {
         proxy_pass http://127.0.0.1:${PORTAL_HOST_PORT};
         proxy_http_version 1.1;
         proxy_set_header Upgrade \$http_upgrade;
@@ -308,9 +304,17 @@ EOF
     sleep 2
   done
 
-  local WEB_CODE PORTAL_CODE APK_CODE PROTO
-  WEB_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${WEB_HOST_PORT}/login || true)"
-  PORTAL_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${PORTAL_HOST_PORT}/portal/login || true)"
+  local WEB_CODE="000" PORTAL_CODE="000" APK_CODE="000" PROTO
+  for i in $(seq 1 10); do
+    WEB_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${WEB_HOST_PORT}/login || true)"
+    [ "${WEB_CODE}" = "200" ] && break
+    sleep 2
+  done
+  for i in $(seq 1 10); do
+    PORTAL_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${PORTAL_HOST_PORT}/portal/login || true)"
+    [ "${PORTAL_CODE}" = "200" ] && break
+    sleep 2
+  done
   APK_CODE="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${API_HOST_PORT}/downloads/android/HatLockEnterpriseAgent.apk || true)"
 
   PROTO="http"

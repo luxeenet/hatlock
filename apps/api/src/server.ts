@@ -10,6 +10,10 @@ import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 import { prisma } from './lib/prisma.js';
 import { redis } from './lib/redis.js';
@@ -237,12 +241,15 @@ async function buildServer() {
       path.resolve(process.cwd(), '..', subpath),
       path.resolve(process.cwd(), '../..', subpath),
       path.resolve(__dirname, '..', '..', '..', subpath),
+      path.resolve(__dirname, '..', '..', '..', '..', subpath),
       path.resolve(__dirname, '..', '..', subpath),
       path.resolve(__dirname, '..', subpath),
       path.resolve('/app', subpath),
     ];
     for (const c of candidates) {
-      if (fs.existsSync(c)) return c;
+      try {
+        if (fs.existsSync(c)) return c;
+      } catch (_) {}
     }
     return null;
   };
