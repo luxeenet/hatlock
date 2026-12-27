@@ -12,7 +12,10 @@ build
 .env.local
 .env.*
 !.env.example
-agents/
+agents/android/build/
+agents/android/*.jks
+agents/linux/target/
+pgdata/
 coverage/
 tmp/
 .turbo/
