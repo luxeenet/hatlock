@@ -101,26 +101,23 @@ export default function DashboardOverview() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={loadDashboardData}
             title="Refresh metrics"
-            className="p-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition-colors"
+            className="btn-icon"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <Link
-            href="/devices"
-            className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs sm:text-sm transition-colors flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
+          <Link href="/devices" className="btn-primary">
+            <Plus className="w-3.5 h-3.5" />
             Add Device
           </Link>
-          <Link
-            href="/financing"
-            className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 font-medium text-xs sm:text-sm transition-colors border border-slate-800"
-          >
+          <Link href="/financing" className="btn-secondary">
             New Agreement
+          </Link>
+          <Link href="/employees" className="btn-secondary">
+            Team &amp; Roles
           </Link>
         </div>
       </div>
@@ -313,7 +310,7 @@ export default function DashboardOverview() {
           <div className="space-y-3">
             <div className="flex items-center justify-between p-3 rounded-lg bg-slate-900/80 border border-slate-800">
               <div className="flex items-center gap-2.5">
-                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <div className="w-2 h-2 rounded-full bg-emerald-500" />
                 <span className="text-xs text-slate-300 font-medium">TPM 2.0 & BitLocker Attested</span>
               </div>
               <span className="text-xs font-bold text-white font-mono">{metrics.hardwareSecurity.tpmSecured}</span>
@@ -338,52 +335,68 @@ export default function DashboardOverview() {
       </div>
 
       {/* Quick Navigation Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
         <Link
           href="/devices"
-          className="metis-card p-5 sm:p-6 rounded-xl border border-slate-800/80 hover:border-cyan-500/40 transition-all hover:-translate-y-0.5 group"
+          className="metis-card p-4 hover:border-slate-700 transition-colors group"
         >
-          <div className="w-10 h-10 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center mb-3.5 group-hover:scale-105 transition-transform">
-            <Laptop className="w-5 h-5" />
+          <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center mb-2.5">
+            <Laptop className="w-4 h-4" />
           </div>
-          <h3 className="text-base font-bold text-white flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-white flex items-center justify-between">
             <span>Device Inventory</span>
-            <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-cyan-400 transition-colors" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-400 transition-colors" />
           </h3>
-          <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-            Register new laptops, view hardware TPM attestation, and remotely dispatch signed lock/unlock commands.
+          <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+            Register hardware, view attestation, and send signed lock commands.
           </p>
         </Link>
 
         <Link
           href="/customers"
-          className="metis-card p-5 sm:p-6 rounded-xl border border-slate-800/80 hover:border-amber-500/40 transition-all hover:-translate-y-0.5 group"
+          className="metis-card p-4 hover:border-slate-700 transition-colors group"
         >
-          <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mb-3.5 group-hover:scale-105 transition-transform">
-            <Users className="w-5 h-5" />
+          <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mb-2.5">
+            <Users className="w-4 h-4" />
           </div>
-          <h3 className="text-base font-bold text-white flex items-center justify-between">
-            <span>Customer Directory</span>
-            <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-amber-400 transition-colors" />
+          <h3 className="text-sm font-semibold text-white flex items-center justify-between">
+            <span>Customers &amp; KYC</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-amber-400 transition-colors" />
           </h3>
-          <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-            Register KYC verified customer accounts, verify national IDs, and trace assigned devices and contracts.
+          <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+            Manage verified borrowers, national IDs, and linked contracts.
           </p>
         </Link>
 
         <Link
           href="/payments"
-          className="metis-card p-5 sm:p-6 rounded-xl border border-slate-800/80 hover:border-emerald-500/40 transition-all hover:-translate-y-0.5 group"
+          className="metis-card p-4 hover:border-slate-700 transition-colors group"
         >
-          <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mb-3.5 group-hover:scale-105 transition-transform">
-            <CreditCard className="w-5 h-5" />
+          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mb-2.5">
+            <CreditCard className="w-4 h-4" />
           </div>
-          <h3 className="text-base font-bold text-white flex items-center justify-between">
-            <span>HatPesa Collections</span>
-            <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-400 transition-colors" />
+          <h3 className="text-sm font-semibold text-white flex items-center justify-between">
+            <span>Collections Ledger</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 transition-colors" />
           </h3>
-          <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-            Real-time reconciliation of mobile money payments with automatic signed unlock command broadcast.
+          <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+            Reconcile HatPesa &amp; SonicPesa repayments with instant unlocks.
+          </p>
+        </Link>
+
+        <Link
+          href="/employees?tab=roles"
+          className="metis-card p-4 hover:border-slate-700 transition-colors group"
+        >
+          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mb-2.5">
+            <ShieldCheck className="w-4 h-4" />
+          </div>
+          <h3 className="text-sm font-semibold text-white flex items-center justify-between">
+            <span>Roles &amp; Permissions</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 transition-colors" />
+          </h3>
+          <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+            Customize staff, field agents, branches, and granular access matrices.
           </p>
         </Link>
       </div>

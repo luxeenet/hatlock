@@ -13,6 +13,7 @@ import { acknowledgeCommand } from '../services/device-commands.js';
 import { buildSignedAndroidPolicy, extractSpkiBase64 } from '../services/android-policy.js';
 import { getOrCreateOfflineUnlockCredential, issueOfflineUnlockCode } from '../services/offline-unlock.js';
 import { extractDeviceToken, hashDeviceToken, requireDeviceAuth, safeHashEquals, verifyDeviceToken } from '../middleware/device-auth.js';
+import { requirePermission } from '../middleware/permissions.js';
 import QRCode from 'qrcode';
 
 const AndroidEnrollSchema = z.object({
@@ -1041,7 +1042,7 @@ h2{color:#f87171;margin-bottom:8px;}</style>
   // 6. Generate Offline 12-Digit Unlock Voucher Code (Staff Authenticated)
   // --------------------------------------------------------------------------
   server.post<{ Params: { deviceId: string } }>('/offline-unlock-code/:deviceId', {
-    preHandler: [server.authenticate],
+    preHandler: [server.authenticate, requirePermission('devices', 'offline_code')],
     schema: {
       tags: ['Android Enterprise'],
       summary: 'Generate a single-use cryptographic offline unlock voucher code for a device'
@@ -1107,7 +1108,7 @@ h2{color:#f87171;margin-bottom:8px;}</style>
   // 7. Release Device Ownership / Clear Device Owner (Staff Authenticated)
   // --------------------------------------------------------------------------
   server.post<{ Params: { deviceId: string } }>('/release/:deviceId', {
-    preHandler: [server.authenticate],
+    preHandler: [server.authenticate, requirePermission('devices', 'release')],
     schema: {
       tags: ['Android Enterprise'],
       summary: 'Release Android device ownership and signal DPC to clear Device Owner'

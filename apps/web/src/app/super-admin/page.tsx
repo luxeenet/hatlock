@@ -52,7 +52,7 @@ export default function SuperAdminPage() {
       setTenants(tenantsRes.businesses || []);
     } catch (err: any) {
       console.error('Failed to load Super-Admin console:', err);
-      setError(err.message || 'Super-Admin privileges required (Login as admin@hatlock.local).');
+      setError(err.message || 'Super-Admin privileges required (Sign in with a Super-Admin account).');
     } finally {
       setLoading(false);
     }
@@ -108,12 +108,12 @@ export default function SuperAdminPage() {
         <div className="flex items-center gap-3">
           <button
             onClick={loadData}
-            className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 transition-colors"
+            className="btn-icon"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 text-xs font-semibold">
-            <Activity className="w-3.5 h-3.5 animate-pulse" />
+            <Activity className="w-3.5 h-3.5" />
             Global Health: Online
           </div>
         </div>
@@ -269,7 +269,7 @@ export default function SuperAdminPage() {
       {/* Quota Modal */}
       {quotaModalTenant && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#121927] border border-slate-800 rounded-xl w-full max-w-sm p-6 shadow-2xl relative">
+          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-sm p-5 shadow-2xl relative">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <h3 className="text-base font-bold text-white">Override Device Quota</h3>
               <button
@@ -301,14 +301,14 @@ export default function SuperAdminPage() {
                 <button
                   type="button"
                   onClick={() => setQuotaModalTenant(null)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-sm"
+                  className="btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={updatingQuota}
-                  className="px-5 py-2 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-navy-950 text-sm font-bold disabled:opacity-50"
+                  className="btn-primary"
                 >
                   {updatingQuota ? 'Saving...' : 'Apply Quota'}
                 </button>

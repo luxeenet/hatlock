@@ -194,22 +194,22 @@ export default function PaymentsPage() {
           <button
             onClick={loadData}
             title="Refresh Transactions"
-            className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 transition-colors"
+            className="btn-icon"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <button
             onClick={() => setPayoutModal(true)}
-            className="px-4 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 text-sm font-semibold flex items-center gap-2 transition-all"
+            className="btn-secondary"
           >
-            <Send className="w-4 h-4" />
+            <Send className="w-3.5 h-3.5" />
             SonicPesa Payout
           </button>
           <button
             onClick={handleOpenModal}
-            className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-navy-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all"
+            className="btn-primary"
           >
-            <Smartphone className="w-4 h-4" />
+            <Smartphone className="w-3.5 h-3.5" />
             Initiate Repayment
           </button>
         </div>
@@ -233,7 +233,7 @@ export default function PaymentsPage() {
       <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
         <button
           onClick={() => setActiveTab('LEDGER')}
-          className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 ${
+          className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium transition-colors ${
             activeTab === 'LEDGER'
               ? 'bg-slate-800 text-white border border-slate-700'
               : 'text-slate-400 hover:text-white'
@@ -244,7 +244,7 @@ export default function PaymentsPage() {
         </button>
         <button
           onClick={() => setActiveTab('PROVIDERS')}
-          className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 ${
+          className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium transition-colors ${
             activeTab === 'PROVIDERS'
               ? 'bg-slate-800 text-white border border-slate-700'
               : 'text-slate-400 hover:text-white'
@@ -425,7 +425,7 @@ export default function PaymentsPage() {
                 <span className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 ${
                   p.isEnabled ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-slate-800 text-slate-500 border border-slate-700'
                 }`}>
-                  <span className={`w-2 h-2 rounded-full ${p.isEnabled ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'}`} />
+                  <span className={`w-1.5 h-1.5 rounded-full ${p.isEnabled ? 'bg-emerald-500' : 'bg-slate-600'}`} />
                   {p.isEnabled ? 'Enabled' : 'Disabled'}
                 </span>
               </div>
@@ -464,7 +464,7 @@ export default function PaymentsPage() {
       {/* Checkout Modal */}
       {checkoutModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#121927] border border-slate-800 rounded-xl w-full max-w-md p-6 shadow-2xl relative">
+          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-md p-5 shadow-2xl relative">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <Smartphone className="w-5 h-5 text-emerald-400" />
@@ -608,14 +608,14 @@ export default function PaymentsPage() {
                 <button
                   type="button"
                   onClick={() => setCheckoutModal(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-sm"
+                  className="btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingPayment || !selectedAgreementId}
-                  className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-navy-950 text-sm font-bold disabled:opacity-50"
+                  className="btn-primary"
                 >
                   {submittingPayment ? 'Processing...' : `Initiate ${selectedProvider}`}
                 </button>
@@ -628,7 +628,7 @@ export default function PaymentsPage() {
       {/* Payout Modal */}
       {payoutModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#121927] border border-slate-800 rounded-xl w-full max-w-md p-6 shadow-2xl relative">
+          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-md p-5 shadow-2xl relative">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <Send className="w-5 h-5 text-indigo-400" />
@@ -697,14 +697,14 @@ export default function PaymentsPage() {
                 <button
                   type="button"
                   onClick={() => setPayoutModal(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-sm"
+                  className="btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingPayout || !payoutPin}
-                  className="px-5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-bold disabled:opacity-50"
+                  className="btn-primary"
                 >
                   {submittingPayout ? 'Authorizing...' : 'Authorize & Dispatch Payout'}
                 </button>

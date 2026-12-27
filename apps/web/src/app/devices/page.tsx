@@ -373,16 +373,16 @@ export default function DevicesPage() {
           <button
             onClick={loadDevices}
             title="Scan & Refresh Devices"
-            className="px-3.5 sm:px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700/80 flex items-center gap-2 transition-colors shadow-sm"
+            className="btn-secondary"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Scan Devices
           </button>
           <button
             onClick={() => setIsRegisterModalOpen(true)}
-            className="px-3.5 sm:px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-sm active:scale-95 transition-all"
+            className="btn-primary"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5" />
             Register Device
           </button>
         </div>
@@ -740,7 +740,7 @@ export default function DevicesPage() {
       {/* Device Details Modal */}
       {detailDevice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#121927] border border-slate-800 rounded-xl w-full max-w-2xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-2xl p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
@@ -835,7 +835,7 @@ export default function DevicesPage() {
             <div className="pt-4 mt-4 border-t border-slate-800 flex justify-end">
               <button
                 onClick={() => setDetailDevice(null)}
-                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-200 text-xs font-semibold transition-colors"
+                className="btn-secondary"
               >
                 Close
               </button>
@@ -847,7 +847,7 @@ export default function DevicesPage() {
       {/* Edit Device Modal */}
       {isEditModalOpen && editingDevice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#121927] border border-slate-800 rounded-xl w-full max-w-md p-6 shadow-2xl relative">
+          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-md p-5 shadow-2xl relative">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <Edit2 className="w-5 h-5 text-cyan-400" />
@@ -908,14 +908,14 @@ export default function DevicesPage() {
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white"
+                  className="btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-navy-950 font-bold disabled:opacity-50"
+                  className="btn-primary"
                 >
                   {savingEdit ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -942,14 +942,14 @@ export default function DevicesPage() {
               <button
                 type="button"
                 onClick={() => setRetiringDevice(null)}
-                className="px-4 py-2 rounded-xl text-slate-400 hover:text-white"
+                className="btn-ghost"
               >
                 Cancel
               </button>
               <button
                 onClick={handleRetireDevice}
                 disabled={submittingRetire}
-                className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold disabled:opacity-50"
+                className="btn-danger"
               >
                 {submittingRetire ? 'Retiring...' : 'Confirm Retire'}
               </button>
@@ -1107,14 +1107,14 @@ export default function DevicesPage() {
                 <button
                   type="button"
                   onClick={() => setIsRegisterModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-sm"
+                  className="btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingDevice}
-                  className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-navy-950 text-sm font-bold disabled:opacity-50"
+                  className="btn-primary"
                 >
                   {submittingDevice ? 'Saving...' : 'Register Device'}
                 </button>
@@ -1287,14 +1287,14 @@ export default function DevicesPage() {
                 <button
                   type="button"
                   onClick={() => setCommandModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-sm"
+                  className="btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleExecuteCommand}
                   disabled={executingCommand}
-                  className={`px-5 py-2 rounded-xl text-navy-950 text-sm font-bold disabled:opacity-50 flex items-center gap-2 ${
+                  className={`inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium transition-colors disabled:opacity-50 ${
                     commandType === 'RESTRICT'
                       ? 'bg-rose-500 hover:bg-rose-400'
                       : 'bg-emerald-500 hover:bg-emerald-400'
@@ -1755,7 +1755,7 @@ curl -fsSL {API_BASE}/downloads/linux/install.sh | sudo bash -s -- &quot;{provis
               <button
                 type="button"
                 onClick={() => setProvisioningDevice(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold shrink-0"
+                className="btn-secondary shrink-0"
               >
                 Close
               </button>

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { DeviceStatus, DeviceOS, AgreementType } from '@prisma/client';
 import { issueRestrictionCommand, issueUnrestrictionCommand } from '../services/device-commands.js';
+import { requirePermission, checkRequestPermission } from '../middleware/permissions.js';
 
 const DeviceCreateSchema = z.object({
   serialNumber: z.string().min(2),
@@ -115,6 +116,7 @@ export async function deviceRoutes(server: FastifyInstance) {
 
   // Register device into inventory
   server.post('/', {
+    preHandler: [requirePermission('devices', 'create')],
     schema: {
       tags: ['Devices'],
       summary: 'Register new device into inventory'
@@ -239,20 +241,24 @@ export async function deviceRoutes(server: FastifyInstance) {
   });
 
   // Manual device restriction or restoration command from dashboard
-  server.post('/:deviceId/command', {
+  server.post<{ Params: { deviceId: string } }>('/:deviceId/command', {
     schema: {
       tags: ['Devices'],
       summary: 'Send manual restrict/restore command to device'
     }
-  }, async (request: FastifyRequest<{ Params: { deviceId: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
-    const userId = (request as any).user?.id || 'OPERATOR';
+    const userId = (request as any).user?.id || (request as any).user?.sub || 'OPERATOR';
     const { deviceId } = request.params;
 
     const parse = CommandDispatchSchema.safeParse(request.body);
     if (!parse.success) {
       return reply.status(400).send({ error: 'VALIDATION_ERROR', details: parse.error.flatten() });
     }
+
+    const requiredAction = parse.data.action === 'RESTRICT' ? 'lock' : 'unlock';
+    const allowed = await checkRequestPermission(request, reply, 'devices', requiredAction);
+    if (!allowed) return;
 
     const where: any = { id: deviceId };
     if (businessId) where.businessId = businessId;
@@ -318,12 +324,13 @@ export async function deviceRoutes(server: FastifyInstance) {
   });
 
   // Update device details
-  server.patch('/:deviceId', {
+  server.patch<{ Params: { deviceId: string } }>('/:deviceId', {
+    preHandler: [requirePermission('devices', 'update')],
     schema: {
       tags: ['Devices'],
       summary: 'Update device metadata, condition, price or notes'
     }
-  }, async (request: FastifyRequest<{ Params: { deviceId: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { deviceId } = request.params;
     const body = request.body as any;
@@ -355,12 +362,13 @@ export async function deviceRoutes(server: FastifyInstance) {
   });
 
   // Retire or remove device
-  server.delete('/:deviceId', {
+  server.delete<{ Params: { deviceId: string } }>('/:deviceId', {
+    preHandler: [requirePermission('devices', 'delete')],
     schema: {
       tags: ['Devices'],
       summary: 'Retire or delete device from inventory'
     }
-  }, async (request: FastifyRequest<{ Params: { deviceId: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { deviceId } = request.params;
 

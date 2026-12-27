@@ -8,6 +8,7 @@ import { prisma } from '../lib/prisma.js';
 import { redis } from '../lib/redis.js';
 import { env } from '../lib/env.js';
 import { auditLog } from '../services/audit.js';
+import { resolveUserEffectivePermissions } from '../services/permissions.js';
 import { AuditAction, UserRole } from '@prisma/client';
 
 const registerSchema = z.object({
@@ -278,9 +279,18 @@ export async function authRoutes(server: FastifyInstance) {
     });
 
     const tokens = await generateTokens(server, user.id, user.role, businessId);
+    const effective = await resolveUserEffectivePermissions(user.id, user.role, businessId);
 
     return reply.send({
-      user: { id: user.id, email: user.email, role: user.role, mfaEnabled: user.mfaEnabled, businessId },
+      user: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        mfaEnabled: user.mfaEnabled,
+        businessId,
+        permissions: effective.permissions,
+        customRoles: effective.customRoles
+      },
       businessId,
       ...tokens
     });
@@ -516,7 +526,15 @@ export async function authRoutes(server: FastifyInstance) {
       }
     });
     if (!user) return reply.status(404).send({ error: 'NOT_FOUND' });
-    return reply.send(user);
+    const businessId = (request as any).businessId || user.employee?.businessId;
+    const effective = await resolveUserEffectivePermissions(user.id, user.role, businessId);
+    return reply.send({
+      ...user,
+      businessId,
+      permissions: effective.permissions,
+      isWildcardAccess: effective.isWildcard,
+      customRoles: effective.customRoles
+    });
   });
 
   // PATCH /api/v1/auth/me

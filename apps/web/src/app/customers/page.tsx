@@ -221,15 +221,15 @@ export default function CustomersPage() {
           <button
             onClick={loadCustomers}
             title="Refresh from PostgreSQL"
-            className="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 hover:text-white border border-slate-750 transition-colors shadow-sm"
+            className="btn-icon"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="px-3.5 sm:px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition-all active:scale-95"
+            className="btn-primary"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5" />
             Add Customer
           </button>
         </div>
@@ -291,7 +291,7 @@ export default function CustomersPage() {
               <div
                 key={customer.id}
                 onClick={() => handleOpenDetail(customer.id)}
-                className="metis-card p-5 sm:p-6 rounded-xl border border-slate-800/80 hover:border-amber-500/40 transition-all hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between group"
+                className="metis-card p-4 sm:p-5 rounded-xl border border-slate-800/80 hover:border-slate-700 transition-colors cursor-pointer flex flex-col justify-between group"
               >
                 <div className="space-y-4">
                   <div className="flex items-start justify-between">
@@ -382,7 +382,7 @@ export default function CustomersPage() {
       {/* Add Customer Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#121927] border border-slate-800 rounded-xl w-full max-w-lg p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-lg p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <Users className="w-5 h-5 text-amber-400" />
@@ -505,14 +505,14 @@ export default function CustomersPage() {
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-sm"
+                  className="btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-navy-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-amber-500/20 disabled:opacity-50"
+                  className="btn-primary"
                 >
                   {submitting ? 'Saving to Database...' : 'Save Customer Record'}
                 </button>
@@ -525,7 +525,7 @@ export default function CustomersPage() {
       {/* Edit Customer Modal */}
       {isEditModalOpen && editingCustomer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#121927] border border-slate-800 rounded-xl w-full max-w-lg p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-lg p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <Edit2 className="w-5 h-5 text-amber-400" />
@@ -621,14 +621,14 @@ export default function CustomersPage() {
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white"
+                  className="btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-navy-950 font-bold disabled:opacity-50"
+                  className="btn-primary"
                 >
                   {savingEdit ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -641,7 +641,7 @@ export default function CustomersPage() {
       {/* Customer Details & Portfolio Drawer / Modal */}
       {selectedCustomerId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#121927] border border-slate-800 rounded-xl w-full max-w-2xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-2xl p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             {loadingDetail || !customerDetail ? (
               <div className="p-12 text-center text-slate-400">
                 <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -793,7 +793,7 @@ export default function CustomersPage() {
                       setSelectedCustomerId(null);
                       setCustomerDetail(null);
                     }}
-                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold"
+                    className="btn-secondary"
                   >
                     Close Profile
                   </button>

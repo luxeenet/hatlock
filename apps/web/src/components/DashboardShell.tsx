@@ -33,6 +33,8 @@ import {
   Minimize2
 } from './SolarIcons';
 
+import { apiAudit, apiAuth } from '../lib/api';
+
 interface UserInfo {
   id?: string;
   email?: string;
@@ -62,46 +64,13 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     setIsProfileMenuOpen(false);
   }, [pathname]);
 
-  // Profile Dropdown State (Instagram-style header icon)
+  // Profile Dropdown State
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const profileDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Notification Drawer State
+  // Live Notification Drawer State (populated from Audit Logs)
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([
-    {
-      id: '1',
-      title: 'Device Restricted',
-      desc: 'ThinkPad T14 (SN: PF-99214X) locked due to non-payment policy enforcement.',
-      time: '12m ago',
-      unread: true,
-      type: 'danger'
-    },
-    {
-      id: '2',
-      title: 'Payment Reconciled',
-      desc: 'TZS 250,000 received via HatPesa mobile money from Baraka Mwinyi.',
-      time: '45m ago',
-      unread: true,
-      type: 'success'
-    },
-    {
-      id: '3',
-      title: 'Hardware Watchdog',
-      desc: 'All 11 agent heartbeats verified. TPM & Secure Boot integrity intact.',
-      time: '2h ago',
-      unread: false,
-      type: 'info'
-    },
-    {
-      id: '4',
-      title: 'Rental Due Soon',
-      desc: 'Agreement RT-2024-000001 instalment due in 2 business days.',
-      time: '4h ago',
-      unread: true,
-      type: 'warning'
-    }
-  ]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const notifRef = useRef<HTMLDivElement>(null);
 
@@ -171,6 +140,37 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     }
 
     setAuthChecked(true);
+
+    // Hydrate real workspace name & live audit notifications
+    apiAuth.getProfile()
+      .then((profile) => {
+        const bizName = profile.employee?.business?.name;
+        if (bizName) {
+          setUser((prev) => (prev ? { ...prev, businessName: bizName } : prev));
+        }
+      })
+      .catch(() => {});
+
+    apiAudit.list({ limit: 8 })
+      .then((res) => {
+        const items: NotificationItem[] = (res.logs || []).slice(0, 8).map((log) => {
+          const action = log.action || 'EVENT';
+          const isDanger = action === 'RESTRICT' || action === 'SUSPEND' || action === 'DELETE';
+          const isSuccess = action === 'UNRESTRICT' || action === 'RESTORE' || action === 'CREATE' || action === 'APPROVE';
+          const isWarn = action === 'ISSUE_COMMAND' || action === 'UPDATE';
+          const ts = log.createdAt ? new Date(log.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+          return {
+            id: log.id,
+            title: action.replace(/_/g, ' '),
+            desc: `${log.resource}${log.resourceId ? ` (${log.resourceId.slice(0, 8)})` : ''} by ${log.actor?.email || log.actorRole || 'System'}`,
+            time: ts,
+            unread: false,
+            type: isDanger ? 'danger' : isSuccess ? 'success' : isWarn ? 'warning' : 'info'
+          };
+        });
+        setNotifications(items);
+      })
+      .catch(() => {});
   }, [pathname, router]);
 
   // Click outside to close notifications & profile dropdown
@@ -271,7 +271,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   ];
 
   const organizationNavLinks = [
-    { href: '/employees', label: 'Team', icon: UserPlus },
+    { href: '/employees', label: 'Team & Roles', icon: UserPlus },
     { href: '/branches', label: 'Branches', icon: Building },
     { href: '/audit-logs', label: 'Audit Logs', icon: Lock },
     { href: '/profile', label: 'Settings', icon: User },
@@ -285,7 +285,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     { href: '/rentals', title: 'Hardware Rentals & Leases', category: 'Financing', icon: Repeat, keywords: 'short term leases security deposits' },
     { href: '/payments', title: 'Payments & HatPesa Ledger', category: 'Billing', icon: CreditCard, keywords: 'transactions mobile money collections' },
     { href: '/returns', title: 'Returns & Inspection Workflow', category: 'Operations', icon: RotateCcw, keywords: 'reclaimed deposits refund grading' },
-    { href: '/employees', title: 'Team & Employee Directory', category: 'Organization', icon: UserPlus, keywords: 'staff managers roles agents' },
+    { href: '/employees', title: 'Team, Agents & Custom Roles', category: 'Organization', icon: UserPlus, keywords: 'staff managers roles agents permissions rbac workspace' },
     { href: '/branches', title: 'Branch Hubs & Locations', category: 'Organization', icon: Building, keywords: 'offices stores locations' },
     { href: '/audit-logs', title: 'Security & Audit Trail', category: 'Security', icon: Lock, keywords: 'hashes cryptographic compliance logs' },
     { href: '/profile', title: 'Account Settings & Profile', category: 'Account', icon: User, keywords: 'security password email business' },
@@ -457,9 +457,10 @@ export default function DashboardShell({ children }: { children: React.ReactNode
             </button>
 
             <div className="text-xs font-medium text-slate-400 hidden xl:flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-slate-600" />
-              <span>Location:</span>
-              <span className="text-slate-200 font-medium">Main Headquarters</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span className="text-slate-200 font-medium truncate max-w-[200px]">
+                {user?.businessName || 'Workspace'}
+              </span>
             </div>
             {user?.email && (
               <Link
@@ -498,7 +499,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
 
             {/* Search Results Dropdown */}
             {isSearchOpen && (
-              <div className="absolute top-full left-0 right-0 mt-1.5 bg-[#121927] border border-slate-700 shadow-2xl rounded-xl z-50 overflow-hidden divide-y divide-slate-800/80 animate-fade-in">
+              <div className="absolute top-full left-0 right-0 mt-1.5 bg-[#11151d] border border-slate-700/80 shadow-2xl rounded-xl z-50 overflow-hidden divide-y divide-slate-800/80 animate-fade-in">
                 <div className="px-3 py-2 text-[10.5px] font-bold text-slate-400 uppercase tracking-wider bg-[#0b0f19]/80 flex items-center justify-between">
                   <span>{searchQuery ? `Matching Results (${filteredRoutes.length})` : 'Quick Navigation'}</span>
                   <span className="text-[10px] lowercase text-slate-500 font-normal">esc to close</span>
@@ -557,7 +558,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 border border-transparent hover:border-slate-700/60 transition-colors"
+              className="btn-ghost h-8 w-8 p-0"
               title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
               aria-label="Toggle Full Screen"
             >
@@ -572,11 +573,11 @@ export default function DashboardShell({ children }: { children: React.ReactNode
             <div className="relative" ref={notifRef}>
               <button
                 onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-                className={`p-2 rounded-xl transition-all relative ${isNotificationsOpen
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                className={`inline-flex items-center justify-center h-8 w-8 rounded-lg transition-colors relative ${isNotificationsOpen
+                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
                   }`}
-                title="System Notifications"
+                title="Recent Activity"
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (

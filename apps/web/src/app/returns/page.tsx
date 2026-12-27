@@ -152,15 +152,15 @@ export default function ReturnsPage() {
         <div className="flex items-center gap-3">
           <button
             onClick={loadReturns}
-            className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 transition-colors"
+            className="btn-icon"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <button
             onClick={handleOpenInitiateModal}
-            className="px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-sm font-semibold flex items-center gap-2 transition-all active:scale-95"
+            className="btn-danger"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5" />
             Initiate Return
           </button>
         </div>
@@ -243,7 +243,7 @@ export default function ReturnsPage() {
                           setInspectingReturn(ret);
                           setRefundAmount('250000');
                         }}
-                        className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-navy-950 text-sm font-bold flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition-all active:scale-95"
+                        className="btn-primary"
                       >
                         <PackageCheck className="w-4 h-4" />
                         Inspect & Reconcile
@@ -293,7 +293,7 @@ export default function ReturnsPage() {
       {/* Initiate Return Modal */}
       {isInitiateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#121927] border border-slate-800 rounded-xl w-full max-w-md p-6 shadow-2xl relative">
+          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-md p-5 shadow-2xl relative">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <RotateCcw className="w-5 h-5 text-rose-400" />
@@ -352,14 +352,14 @@ export default function ReturnsPage() {
                 <button
                   type="button"
                   onClick={() => setIsInitiateModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-sm"
+                  className="btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingReturn || !selectedRental}
-                  className="px-5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-sm font-bold disabled:opacity-50"
+                  className="btn-danger"
                 >
                   {submittingReturn ? 'Initiating...' : 'Open Return Case'}
                 </button>
@@ -372,7 +372,7 @@ export default function ReturnsPage() {
       {/* Complete Inspection Modal */}
       {inspectingReturn && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#121927] border border-slate-800 rounded-xl w-full max-w-md p-6 shadow-2xl relative">
+          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-md p-5 shadow-2xl relative">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <PackageCheck className="w-5 h-5 text-emerald-400" />
@@ -451,14 +451,14 @@ export default function ReturnsPage() {
                 <button
                   type="button"
                   onClick={() => setInspectingReturn(null)}
-                  className="px-4 py-2 rounded-xl text-slate-400 hover:text-white text-sm"
+                  className="btn-ghost"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingInspection}
-                  className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-navy-950 text-sm font-bold disabled:opacity-50"
+                  className="btn-primary"
                 >
                   {submittingInspection ? 'Submitting...' : 'Sign & Complete Inspection'}
                 </button>

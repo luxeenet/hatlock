@@ -504,15 +504,57 @@ export const apiSuperAdmin = {
 };
 
 // ----------------------------------------------------------------------------
-// Employees & Branches
+// Employees, Agents, Custom Roles & Branches
 // ----------------------------------------------------------------------------
+export interface CustomRoleRef {
+  id: string;
+  name: string;
+  description?: string;
+}
+
+export interface PermissionItem {
+  key: string;
+  resource: string;
+  action: string;
+  group: string;
+  label: string;
+  description: string;
+}
+
+export interface PermissionGroup {
+  id: string;
+  label: string;
+  description: string;
+  permissions: PermissionItem[];
+}
+
+export interface CustomRole {
+  id: string;
+  name: string;
+  description: string;
+  isSystem: boolean;
+  permissions: string[];
+  employeeCount: number;
+  createdAt: string;
+}
+
 export interface Employee {
   id: string;
+  userId?: string;
   firstName: string;
   lastName: string;
   position: string;
-  branch?: { id: string; name: string };
-  user?: { email: string; role: string; isActive: boolean };
+  email: string;
+  role: 'SUPER_ADMIN' | 'BUSINESS_OWNER' | 'BUSINESS_ADMIN' | 'BUSINESS_EMPLOYEE' | string;
+  phone?: string;
+  isActive: boolean;
+  createdAt?: string;
+  lastLoginAt?: string | null;
+  branch?: { id: string; name: string } | null;
+  customRoles?: CustomRoleRef[];
+  effectivePermissions?: string[];
+  isWildcardAccess?: boolean;
+  user?: { id?: string; email: string; role: string; isActive: boolean };
 }
 
 export const apiEmployees = {
@@ -521,12 +563,103 @@ export const apiEmployees = {
     email: string;
     firstName: string;
     lastName: string;
-    position: string;
+    position?: string;
     phone?: string;
-    branchId?: string;
-    role?: string;
+    password: string;
+    branchId?: string | null;
+    role: 'BUSINESS_ADMIN' | 'BUSINESS_EMPLOYEE';
+    customRoleIds?: string[];
   }) => request<{ employee: Employee }>('/employees', {
     method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  update: (employeeId: string, data: {
+    firstName?: string;
+    lastName?: string;
+    position?: string | null;
+    phone?: string | null;
+    branchId?: string | null;
+    role?: 'BUSINESS_ADMIN' | 'BUSINESS_EMPLOYEE';
+    isActive?: boolean;
+    customRoleIds?: string[];
+    newPassword?: string;
+  }) => request<{ employee: Employee }>(`/employees/${employeeId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data)
+  }),
+  deactivate: (employeeId: string) =>
+    request<{ status: string; id: string }>(`/employees/${employeeId}`, {
+      method: 'DELETE'
+    })
+};
+
+export const apiRoles = {
+  getPermissions: () => request<{ catalog: PermissionItem[]; groups: PermissionGroup[] }>('/roles/permissions'),
+  list: () => request<{ roles: CustomRole[] }>('/roles'),
+  create: (data: { name: string; description?: string; permissions: string[] }) =>
+    request<{ role: CustomRole }>('/roles', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    }),
+  update: (roleId: string, data: { name?: string; description?: string; permissions?: string[] }) =>
+    request<{ role: CustomRole }>(`/roles/${roleId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    }),
+  delete: (roleId: string) =>
+    request<{ status: string; id: string }>(`/roles/${roleId}`, {
+      method: 'DELETE'
+    })
+};
+
+export interface BusinessProfile {
+  id: string;
+  name: string;
+  registrationNumber?: string | null;
+  taxNumber?: string | null;
+  email: string;
+  phone: string;
+  address?: string | null;
+  city?: string | null;
+  country: string;
+  logoUrl?: string | null;
+  status: string;
+  createdAt?: string;
+  branches?: Branch[];
+  subscription?: {
+    status: string;
+    currentPeriodEnd?: string;
+    trialEndsAt?: string | null;
+    plan?: {
+      name: string;
+      plan?: string;
+      maxDevices: number;
+      maxBranches: number;
+      maxEmployees: number;
+    };
+  } | null;
+  _count?: {
+    devices: number;
+    employees: number;
+    customers: number;
+    branches: number;
+  };
+}
+
+export const apiBusiness = {
+  get: () => request<{ business: BusinessProfile }>('/businesses/me'),
+  update: (data: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    address?: string | null;
+    city?: string | null;
+    country?: string;
+    registrationNumber?: string | null;
+    taxNumber?: string | null;
+    logoUrl?: string | null;
+  }) => request<{ business: BusinessProfile }>('/businesses/me', {
+    method: 'PATCH',
     body: JSON.stringify(data)
   })
 };
@@ -534,18 +667,28 @@ export const apiEmployees = {
 export interface Branch {
   id: string;
   name: string;
-  address?: string;
-  phone?: string;
+  address?: string | null;
+  phone?: string | null;
+  isActive?: boolean;
   createdAt: string;
   _count?: { devices: number; employees: number };
 }
 
 export const apiBranches = {
   list: () => request<{ branches: Branch[] }>('/branches'),
-  create: (data: { name: string; address?: string; phone?: string }) =>
+  create: (data: { name: string; address?: string; phone?: string; isActive?: boolean }) =>
     request<{ branch: Branch }>('/branches', {
       method: 'POST',
       body: JSON.stringify(data)
+    }),
+  update: (branchId: string, data: { name?: string; address?: string | null; phone?: string | null; isActive?: boolean }) =>
+    request<{ branch: Branch }>(`/branches/${branchId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    }),
+  delete: (branchId: string) =>
+    request<{ status: string; id: string }>(`/branches/${branchId}`, {
+      method: 'DELETE'
     })
 };
 
@@ -627,9 +770,13 @@ export interface UserProfile {
   email: string;
   phone?: string;
   role: string;
+  businessId?: string;
   mfaEnabled: boolean;
   createdAt: string;
   lastLoginAt?: string;
+  permissions?: string[];
+  isWildcardAccess?: boolean;
+  customRoles?: CustomRoleRef[];
   employee?: {
     businessId: string;
     branchId?: string;
@@ -651,5 +798,17 @@ export const apiAuth = {
     request<{ message: string }>('/auth/change-password', {
       method: 'POST',
       body: JSON.stringify(data)
+    }),
+  setupMfa: () =>
+    request<{ secret: string; otpauthUri: string; instructions: string }>('/auth/mfa/setup'),
+  enableMfa: (code: string) =>
+    request<{ message: string }>('/auth/mfa/enable', {
+      method: 'POST',
+      body: JSON.stringify({ code })
+    }),
+  disableMfa: (password: string, mfaCode: string) =>
+    request<{ message: string }>('/auth/mfa/disable', {
+      method: 'POST',
+      body: JSON.stringify({ password, mfaCode })
     })
 };
