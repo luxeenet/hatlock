@@ -121,7 +121,7 @@ export default function RentalsPage() {
         securityDepositTZS: Number(formData.securityDepositTZS)
       });
 
-      setSuccess(`Rental agreement ${res.rental.agreementNumber} created in PostgreSQL. Business ownership strictly retained.`);
+      setSuccess(`Rental agreement ${res.rental.agreementNumber} created.`);
       setIsCreateModalOpen(false);
       await loadRentals();
       setTimeout(() => setSuccess(null), 5000);
@@ -140,12 +140,11 @@ export default function RentalsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
-            <Repeat className="w-6 h-6 text-purple-400" />
-            Equipment Rentals & Leases
+          <h1 className="text-xl font-semibold text-[#101828] tracking-[-0.02em]">
+            Rentals
           </h1>
-          <p className="text-slate-400 text-xs sm:text-sm mt-0.5">
-            Lessor retains strict ownership at all times. Completing rental payments never conveys title.
+          <p className="text-[#667085] text-[13px] mt-0.5">
+            Manage equipment leases, periodic rates, and security deposits.
           </p>
         </div>
 
@@ -167,38 +166,38 @@ export default function RentalsPage() {
       </div>
 
       {success && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-[#ECFDF3] border border-[#ABEFC6] text-[#027A48] text-sm flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 shrink-0" />
           <span>{success}</span>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-sm flex items-center gap-2">
           <AlertCircle className="w-5 h-5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Title Retention Notice Banner */}
-      <div className="p-4 rounded-2xl bg-purple-950/40 border border-purple-500/30 flex items-start gap-3">
-        <Shield className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" />
-        <div className="text-xs text-purple-200 leading-relaxed">
-          <strong className="text-white font-semibold">Strict Title Retention Clause:</strong> All rental contracts retain full ownership with the business. Upon contract end or cancellation, devices are flagged for physical return and security deposit reconciliation.
+      <div className="p-4 rounded-2xl bg-[#F9FAFB] border border-[#D9D6FE] flex items-start gap-3">
+        <Shield className="w-5 h-5 text-[#6941C6] shrink-0 mt-0.5" />
+        <div className="text-xs text-[#5925DC] leading-relaxed">
+          <strong className="text-[#101828] font-semibold">Strict Title Retention Clause:</strong> All rental contracts retain full ownership with the business. Upon contract end or cancellation, devices are flagged for physical return and security deposit reconciliation.
         </div>
       </div>
 
       {/* Rentals List */}
       {loading ? (
-        <div className="glass-panel p-12 text-center rounded-2xl border border-slate-800 text-slate-400">
+        <div className="glass-panel p-12 text-center rounded-2xl border border-[#EAECF0] text-[#667085]">
           <div className="w-8 h-8 border-2 border-purple-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          Loading rental agreements from PostgreSQL...
+          Loading rental agreements…
         </div>
       ) : rentals.length === 0 ? (
-        <div className="glass-panel p-12 text-center rounded-2xl border border-slate-800 text-slate-400">
-          <Repeat className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-          <div className="text-base font-semibold text-white">No rental agreements found</div>
-          <p className="text-xs text-slate-400 mt-1">
+        <div className="glass-panel p-12 text-center rounded-2xl border border-[#EAECF0] text-[#667085]">
+          <Repeat className="w-12 h-12 text-[#98A2B3] mx-auto mb-3" />
+          <div className="text-base font-semibold text-[#101828]">No rental agreements found</div>
+          <p className="text-xs text-[#667085] mt-1">
             Click &quot;Create Rental Agreement&quot; to issue a laptop lease with security deposit protection.
           </p>
         </div>
@@ -214,60 +213,60 @@ export default function RentalsPage() {
             return (
               <div
                 key={rental.id}
-                className="metis-card p-5 sm:p-6 rounded-xl border border-slate-800/80 flex flex-col lg:flex-row lg:items-center justify-between gap-5 hover:border-purple-500/30 transition-colors"
+                className="metis-card p-5 sm:p-6 rounded-xl border border-[#EAECF0] flex flex-col lg:flex-row lg:items-center justify-between gap-5 hover:border-[#D9D6FE] transition-colors"
               >
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <span className="font-mono font-bold text-white text-base">
+                    <span className="font-mono font-bold text-[#101828] text-base">
                       {rental.agreementNumber}
                     </span>
                     {rental.status === 'ACTIVE' ? (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6]">
                         Active Lease
                       </span>
                     ) : rental.status === 'RETURN_PENDING' ? (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FFFAEB] text-[#B54708] border border-[#FEDF89]">
                         Return Pending
                       </span>
                     ) : (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F4F3FF] text-[#6941C6] border border-[#D9D6FE]">
                         {rental.status}
                       </span>
                     )}
                   </div>
 
-                  <div className="text-sm font-semibold text-slate-200">
-                    {customerName} &bull; <span className="text-purple-400">{deviceName}</span>
+                  <div className="text-sm font-semibold text-[#344054]">
+                    {customerName} &bull; <span className="text-[#6941C6]">{deviceName}</span>
                   </div>
 
-                  <div className="text-xs text-slate-400 flex flex-wrap gap-4">
+                  <div className="text-xs text-[#667085] flex flex-wrap gap-4">
                     <span>
                       Rate:{' '}
-                      <strong className="text-white font-mono">
+                      <strong className="text-[#101828] font-mono">
                         TZS {rate.toLocaleString()} / {rental.paymentFrequency}
                       </strong>
                     </span>
                     <span>
-                      Duration: <strong className="text-white">{duration} periods</strong>
+                      Duration: <strong className="text-[#101828]">{duration} periods</strong>
                     </span>
                     <span>
                       Deposit:{' '}
-                      <strong className="text-emerald-400 font-mono">
+                      <strong className="text-[#059669] font-mono">
                         TZS {deposit.toLocaleString()}
                       </strong>
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-800">
+                <div className="flex items-center gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-[#EAECF0]">
                   <button
                     onClick={() => handleOpenDetail(rental.id)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 border border-slate-700"
+                    className="px-3 py-1.5 rounded-xl bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] text-xs font-semibold flex items-center gap-1.5 border border-[#D0D5DD]"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     Details
                   </button>
-                  <div className="px-3.5 py-2 rounded-xl bg-purple-950/40 border border-purple-800/60 text-xs text-purple-300 font-medium whitespace-nowrap">
+                  <div className="px-3.5 py-2 rounded-xl bg-[#F9FAFB] border border-[#D9D6FE] text-xs text-[#5925DC] font-medium whitespace-nowrap">
                     Title Retained
                   </div>
                 </div>
@@ -279,17 +278,17 @@ export default function RentalsPage() {
 
       {/* Pagination Controls */}
       {!loading && rentals.length > 0 && (
-        <div className="glass-panel p-4 rounded-xl border border-slate-800 flex items-center justify-between text-xs text-slate-400 bg-navy-950/40">
+        <div className="glass-panel p-4 rounded-xl border border-[#EAECF0] flex items-center justify-between text-xs text-[#667085] bg-[#F9FAFB]">
           <div>
-            Page <span className="font-semibold text-white">{currentPage}</span> of{' '}
-            <span className="font-semibold text-white">{totalPages}</span>
+            Page <span className="font-semibold text-[#101828]">{currentPage}</span> of{' '}
+            <span className="font-semibold text-[#101828]">{totalPages}</span>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition-colors flex items-center gap-1"
+              className="px-3 py-1.5 rounded-lg bg-[#F2F4F7] border border-[#D0D5DD] text-[#344054] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#EAECF0] transition-colors flex items-center gap-1"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               Previous
@@ -297,7 +296,7 @@ export default function RentalsPage() {
             <button
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition-colors flex items-center gap-1"
+              className="px-3 py-1.5 rounded-lg bg-[#F2F4F7] border border-[#D0D5DD] text-[#344054] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#EAECF0] transition-colors flex items-center gap-1"
             >
               Next
               <ChevronRight className="w-3.5 h-3.5" />
@@ -308,24 +307,24 @@ export default function RentalsPage() {
 
       {/* View Rental Detail Modal */}
       {detailRentalId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-2xl p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-fade-in">
+          <div className="bg-white border border-[#EAECF0] rounded-xl w-full max-w-2xl p-5 shadow-modal relative max-h-[90vh] overflow-y-auto">
             {loadingDetail || !rentalDetail ? (
-              <div className="p-12 text-center text-slate-400">
+              <div className="p-12 text-center text-[#667085]">
                 <div className="w-8 h-8 border-2 border-purple-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
                 Loading lease agreement and charges...
               </div>
             ) : (
               <div>
-                <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+                <div className="flex items-center justify-between pb-4 border-b border-[#EAECF0]">
                   <div className="flex items-center gap-2.5">
-                    <Repeat className="w-5 h-5 text-purple-400" />
+                    <Repeat className="w-5 h-5 text-[#6941C6]" />
                     <div>
-                      <h2 className="text-base font-bold text-white font-mono">
+                      <h2 className="text-base font-bold text-[#101828] font-mono">
                         {rentalDetail.agreementNumber}
                       </h2>
-                      <span className="text-[11px] text-slate-400">
-                        Status: <strong className="text-purple-400">{rentalDetail.status}</strong>
+                      <span className="text-[11px] text-[#667085]">
+                        Status: <strong className="text-[#6941C6]">{rentalDetail.status}</strong>
                       </span>
                     </div>
                   </div>
@@ -334,7 +333,7 @@ export default function RentalsPage() {
                       setDetailRentalId(null);
                       setRentalDetail(null);
                     }}
-                    className="text-slate-400 hover:text-white p-1 rounded-lg"
+                    className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -342,22 +341,22 @@ export default function RentalsPage() {
 
                 <div className="space-y-4 my-5 text-xs">
                   {/* Financial Terms Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 font-mono">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-[#F9FAFB] border border-[#EAECF0] font-mono">
                     <div>
-                      <span className="text-slate-400 block text-[10px]">PERIOD RATE</span>
-                      <span className="font-bold text-white text-sm">
+                      <span className="text-[#667085] block text-[10px]">PERIOD RATE</span>
+                      <span className="font-bold text-[#101828] text-sm">
                         TZS {Number(rentalDetail.rentalPriceTZS || rentalDetail.rentalRatePerPeriodTZS || 0).toLocaleString()}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px]">SECURITY DEPOSIT</span>
-                      <span className="font-bold text-emerald-400 text-sm">
+                      <span className="text-[#667085] block text-[10px]">SECURITY DEPOSIT</span>
+                      <span className="font-bold text-[#059669] text-sm">
                         TZS {Number(rentalDetail.securityDepositTZS || 0).toLocaleString()}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px]">FREQUENCY</span>
-                      <span className="font-bold text-purple-400 text-sm">
+                      <span className="text-[#667085] block text-[10px]">FREQUENCY</span>
+                      <span className="font-bold text-[#6941C6] text-sm">
                         {rentalDetail.paymentFrequency}
                       </span>
                     </div>
@@ -365,49 +364,49 @@ export default function RentalsPage() {
 
                   {/* Customer and Hardware */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
-                      <span className="text-slate-400 block mb-1">Lessee Customer</span>
-                      <div className="font-bold text-white">
+                    <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0]">
+                      <span className="text-[#667085] block mb-1">Lessee Customer</span>
+                      <div className="font-bold text-[#101828]">
                         {rentalDetail.customer?.firstName} {rentalDetail.customer?.lastName}
                       </div>
-                      <div className="text-slate-400 mt-0.5">Phone: {rentalDetail.customer?.phone}</div>
+                      <div className="text-[#667085] mt-0.5">Phone: {rentalDetail.customer?.phone}</div>
                     </div>
 
-                    <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
-                      <span className="text-slate-400 block mb-1">Rented Hardware</span>
-                      <div className="font-bold text-white">
+                    <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0]">
+                      <span className="text-[#667085] block mb-1">Rented Hardware</span>
+                      <div className="font-bold text-[#101828]">
                         {rentalDetail.device?.manufacturer} {rentalDetail.device?.model}
                       </div>
-                      <div className="font-mono text-cyan-400 mt-0.5">
+                      <div className="font-mono text-[#175CD3] mt-0.5">
                         S/N: {rentalDetail.device?.serialNumber}
                       </div>
                     </div>
                   </div>
 
                   {/* Rental Charges Schedule */}
-                  <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                    <div className="font-bold text-white text-xs flex items-center justify-between">
+                  <div className="p-4 rounded-xl bg-[#F9FAFB] border border-[#EAECF0] space-y-2">
+                    <div className="font-bold text-[#101828] text-xs flex items-center justify-between">
                       <span>Rental Invoices / Charges ({rentalDetail.rentalCharges?.length || 0})</span>
-                      <span className="text-[10px] text-purple-300 font-medium">
+                      <span className="text-[10px] text-[#5925DC] font-medium">
                         Title Remains 100% with Lessor
                       </span>
                     </div>
 
-                    <div className="max-h-48 overflow-y-auto divide-y divide-slate-800/80">
+                    <div className="max-h-48 overflow-y-auto divide-y divide-[#EAECF0]">
                       {rentalDetail.rentalCharges?.map((charge: any) => (
                         <div key={charge.id} className="py-2 flex items-center justify-between text-[11px] font-mono">
                           <div>
-                            <span className="font-semibold text-slate-300">Period #{charge.chargeNumber}</span>
-                            <span className="text-slate-500 ml-2">
+                            <span className="font-semibold text-[#344054]">Period #{charge.chargeNumber}</span>
+                            <span className="text-[#667085] ml-2">
                               Due: {new Date(charge.dueDate).toLocaleDateString()}
                             </span>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className="text-white">TZS {Number(charge.amountTZS).toLocaleString()}</span>
+                            <span className="text-[#101828]">TZS {Number(charge.amountTZS).toLocaleString()}</span>
                             <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                               charge.isPaid
-                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                : 'bg-slate-800 text-slate-400'
+                                ? 'bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6]'
+                                : 'bg-[#F2F4F7] text-[#667085]'
                             }`}>
                               {charge.isPaid ? 'PAID' : 'PENDING'}
                             </span>
@@ -418,7 +417,7 @@ export default function RentalsPage() {
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-slate-800 flex justify-end">
+                <div className="pt-4 border-t border-[#EAECF0] flex justify-end">
                   <button
                     onClick={() => {
                       setDetailRentalId(null);
@@ -437,16 +436,16 @@ export default function RentalsPage() {
 
       {/* Create Rental Agreement Modal */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-lg p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-fade-in">
+          <div className="bg-white border border-[#EAECF0] rounded-xl w-full max-w-lg p-5 shadow-modal relative max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-[#EAECF0]">
               <div className="flex items-center gap-2">
-                <Repeat className="w-5 h-5 text-purple-400" />
-                <h2 className="text-lg font-bold text-white">Create Equipment Rental Agreement</h2>
+                <Repeat className="w-5 h-5 text-[#6941C6]" />
+                <h2 className="text-lg font-bold text-[#101828]">Create Equipment Rental Agreement</h2>
               </div>
               <button
                 onClick={() => setIsCreateModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -454,18 +453,18 @@ export default function RentalsPage() {
 
             <form onSubmit={handleCreateRental} className="space-y-4 mt-4 text-xs">
               <div>
-                <label className="block font-medium text-slate-300 mb-1">
+                <label className="block font-medium text-[#344054] mb-1">
                   Select Customer (Lessee) *
                 </label>
                 {customers.length === 0 ? (
-                  <div className="text-xs text-rose-400 p-2 bg-rose-500/10 rounded-lg">
+                  <div className="text-xs text-[#B42318] p-2 bg-[#FEF3F2] rounded-lg">
                     No customers found. Please add a customer first.
                   </div>
                 ) : (
                   <select
                     value={formData.customerId}
                     onChange={e => setFormData({ ...formData, customerId: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-purple-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                   >
                     {customers.map(c => (
                       <option key={c.id} value={c.id}>
@@ -477,18 +476,18 @@ export default function RentalsPage() {
               </div>
 
               <div>
-                <label className="block font-medium text-slate-300 mb-1">
+                <label className="block font-medium text-[#344054] mb-1">
                   Select Device to Rent *
                 </label>
                 {devices.length === 0 ? (
-                  <div className="text-xs text-rose-400 p-2 bg-rose-500/10 rounded-lg">
+                  <div className="text-xs text-[#B42318] p-2 bg-[#FEF3F2] rounded-lg">
                     No available devices found in inventory.
                   </div>
                 ) : (
                   <select
                     value={formData.deviceId}
                     onChange={e => setFormData({ ...formData, deviceId: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-purple-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                   >
                     {devices.map(d => (
                       <option key={d.id} value={d.id}>
@@ -501,34 +500,34 @@ export default function RentalsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-300 mb-1">Rental Rate (TZS per period) *</label>
+                  <label className="block font-medium text-[#344054] mb-1">Rental Rate (TZS per period) *</label>
                   <input
                     type="number"
                     required
                     value={formData.rentalRatePerPeriodTZS}
                     onChange={e => setFormData({ ...formData, rentalRatePerPeriodTZS: Number(e.target.value) })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono focus:outline-none focus:border-purple-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] font-mono focus:outline-none focus:border-[#059669]"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-300 mb-1">Security Deposit (TZS) *</label>
+                  <label className="block font-medium text-[#344054] mb-1">Security Deposit (TZS) *</label>
                   <input
                     type="number"
                     required
                     value={formData.securityDepositTZS}
                     onChange={e => setFormData({ ...formData, securityDepositTZS: Number(e.target.value) })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono focus:outline-none focus:border-purple-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] font-mono focus:outline-none focus:border-[#059669]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-300 mb-1">Payment Frequency</label>
+                  <label className="block font-medium text-[#344054] mb-1">Payment Frequency</label>
                   <select
                     value={formData.paymentFrequency}
                     onChange={e => setFormData({ ...formData, paymentFrequency: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-purple-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                   >
                     <option value="DAILY">Daily Rent</option>
                     <option value="WEEKLY">Weekly Rent</option>
@@ -537,29 +536,29 @@ export default function RentalsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-300 mb-1">Duration (Number of Periods)</label>
+                  <label className="block font-medium text-[#344054] mb-1">Duration (Number of Periods)</label>
                   <input
                     type="number"
                     min={1}
                     max={36}
                     value={formData.durationPeriods}
                     onChange={e => setFormData({ ...formData, durationPeriods: Number(e.target.value) })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono focus:outline-none focus:border-purple-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] font-mono focus:outline-none focus:border-[#059669]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-medium text-slate-300 mb-1">Agreement Start Date</label>
+                <label className="block font-medium text-[#344054] mb-1">Agreement Start Date</label>
                 <input
                   type="date"
                   value={formData.startDate}
                   onChange={e => setFormData({ ...formData, startDate: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-purple-500"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}

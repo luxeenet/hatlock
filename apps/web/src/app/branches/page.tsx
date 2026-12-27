@@ -129,10 +129,10 @@ export default function BranchesPage() {
       {/* Compact Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-white tracking-tight">
+          <h1 className="text-xl font-semibold text-[#101828] tracking-tight">
             Branch Offices &amp; Distribution Hubs
           </h1>
-          <p className="text-slate-400 text-xs mt-0.5">
+          <p className="text-[#667085] text-xs mt-0.5">
             Allocate devices, agents, and service desks across physical branch locations.
           </p>
         </div>
@@ -154,14 +154,14 @@ export default function BranchesPage() {
       </div>
 
       {success && (
-        <div className="px-3.5 py-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs flex items-center gap-2">
+        <div className="px-3.5 py-2.5 rounded-lg bg-[#ECFDF3] border border-[#ABEFC6] text-[#027A48] text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{success}</span>
         </div>
       )}
 
       {error && (
-        <div className="px-3.5 py-2.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs flex items-center gap-2">
+        <div className="px-3.5 py-2.5 rounded-lg bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -169,15 +169,15 @@ export default function BranchesPage() {
 
       {/* Branches Grid */}
       {loading ? (
-        <div className="metis-card p-10 text-center text-xs text-slate-400">
+        <div className="metis-card p-10 text-center text-xs text-[#667085]">
           <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2.5" />
           Loading branch locations...
         </div>
       ) : branches.length === 0 ? (
-        <div className="metis-card p-10 text-center text-slate-400">
-          <Building className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-          <div className="text-sm font-medium text-white">No branches created yet</div>
-          <p className="text-xs text-slate-500 mt-1">
+        <div className="metis-card p-10 text-center text-[#667085]">
+          <Building className="w-8 h-8 text-[#98A2B3] mx-auto mb-2" />
+          <div className="text-sm font-medium text-[#101828]">No branches created yet</div>
+          <p className="text-xs text-[#667085] mt-1">
             Add your regional offices or retail stores to organize inventory and field agents.
           </p>
         </div>
@@ -193,12 +193,12 @@ export default function BranchesPage() {
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-semibold text-white text-sm truncate">{branch.name}</div>
+                      <div className="font-semibold text-[#101828] text-sm truncate">{branch.name}</div>
                       <span
                         className={`inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
                           active
-                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                            : 'bg-slate-800 text-slate-400 border-slate-700'
+                            ? 'bg-[#ECFDF3] text-[#059669] border-[#ABEFC6]'
+                            : 'bg-[#F2F4F7] text-[#667085] border-[#D0D5DD]'
                         }`}
                       >
                         <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-emerald-500' : 'bg-slate-500'}`} />
@@ -211,7 +211,7 @@ export default function BranchesPage() {
                         type="button"
                         onClick={() => openEditModal(branch)}
                         title="Edit branch"
-                        className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                        className="p-1.5 rounded-md text-[#667085] hover:text-[#101828] hover:bg-[#F2F4F7] transition-colors"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
@@ -219,32 +219,32 @@ export default function BranchesPage() {
                         type="button"
                         onClick={() => handleDeleteBranch(branch)}
                         title="Delete branch"
-                        className="p-1.5 rounded-md text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                        className="p-1.5 rounded-md text-[#667085] hover:text-[#B42318] hover:bg-[#FEF3F2] transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 mt-3 text-xs text-slate-300">
+                  <div className="space-y-1.5 mt-3 text-xs text-[#344054]">
                     <div className="flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-[#667085] shrink-0" />
                       <span className="truncate">{branch.address || 'No address set'}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Phone className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      <Phone className="w-3.5 h-3.5 text-[#667085] shrink-0" />
                       <span className="font-mono text-[11px]">{branch.phone || 'No phone set'}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400 tabular-nums">
+                <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-between text-xs text-[#667085] tabular-nums">
                   <span className="inline-flex items-center gap-1.5">
-                    <Laptop className="w-3.5 h-3.5 text-slate-500" />
+                    <Laptop className="w-3.5 h-3.5 text-[#667085]" />
                     {branch._count?.devices || 0} Devices
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-slate-500" />
+                    <Users className="w-3.5 h-3.5 text-[#667085]" />
                     {branch._count?.employees || 0} Staff
                   </span>
                 </div>
@@ -256,19 +256,19 @@ export default function BranchesPage() {
 
       {/* Add / Edit Branch Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px]">
           <div className="modal-panel w-full max-w-md p-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
+            <div className="flex items-center justify-between pb-3 border-b border-[#EAECF0]">
               <div className="flex items-center gap-2">
-                <Building className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-sm font-semibold text-white">
+                <Building className="w-4 h-4 text-[#059669]" />
+                <h3 className="text-sm font-semibold text-[#101828]">
                   {editingBranch ? 'Edit Branch Location' : 'Add Branch Location'}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -276,7 +276,7 @@ export default function BranchesPage() {
 
             <form onSubmit={handleSaveBranch} className="space-y-3.5 mt-4 text-xs">
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Branch Name *</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Branch Name *</label>
                 <input
                   type="text"
                   required
@@ -288,7 +288,7 @@ export default function BranchesPage() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Physical Address</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Physical Address</label>
                 <input
                   type="text"
                   value={formData.address}
@@ -299,7 +299,7 @@ export default function BranchesPage() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Contact Phone</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Contact Phone</label>
                 <input
                   type="text"
                   value={formData.phone}
@@ -315,13 +315,13 @@ export default function BranchesPage() {
                     type="checkbox"
                     checked={formData.isActive}
                     onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                    className="rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-0"
+                    className="rounded border-[#D0D5DD] bg-[#F9FAFB] text-emerald-500 focus:ring-0"
                   />
-                  <span className="text-xs text-slate-300">Branch is active and accepting inventory</span>
+                  <span className="text-xs text-[#344054]">Branch is active and accepting inventory</span>
                 </label>
               )}
 
-              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}

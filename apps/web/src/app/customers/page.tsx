@@ -104,7 +104,7 @@ export default function CustomersPage() {
       }
 
       const res = await apiCustomers.create(formData);
-      setSuccess(`Customer ${res.customer.firstName} ${res.customer.lastName} successfully registered in PostgreSQL.`);
+      setSuccess(`Customer ${res.customer.firstName} ${res.customer.lastName} registered.`);
       setIsAddModalOpen(false);
       setFormData({
         firstName: '',
@@ -208,19 +208,18 @@ export default function CustomersPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
-            <Users className="w-6 h-6 text-amber-400" />
-            Customer Portfolio & KYC Directory
+          <h1 className="text-xl font-semibold text-[#101828] tracking-[-0.02em]">
+            Customers
           </h1>
-          <p className="text-slate-400 text-xs sm:text-sm mt-0.5">
-            Verified identity records, assigned laptop fleet, and financial repayment profiles.
+          <p className="text-[#667085] text-[13px] mt-0.5">
+            Verified borrower records, national IDs, and linked agreements.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 sm:gap-3">
           <button
             onClick={loadCustomers}
-            title="Refresh from PostgreSQL"
+            title="Refresh customers"
             className="btn-icon"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -237,48 +236,48 @@ export default function CustomersPage() {
 
       {/* Notifications */}
       {success && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-[#ECFDF3] border border-[#ABEFC6] text-[#027A48] text-sm flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 shrink-0" />
           <span>{success}</span>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-sm flex items-center gap-2">
           <AlertCircle className="w-5 h-5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Search Bar & Stats */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 metis-card p-4 rounded-xl border border-slate-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 metis-card p-4 rounded-xl border border-[#EAECF0]">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+          <Search className="w-4 h-4 text-[#667085] absolute left-3.5 top-3" />
           <input
             type="text"
             placeholder="Search by name, email, phone, or national ID..."
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-slate-900/90 border border-slate-700/80 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 focus:border-amber-500 transition-colors"
+            className="w-full pl-10 pr-4 py-2 bg-white border border-[#D0D5DD] rounded-lg text-sm text-[#101828] placeholder-[#98A2B3] focus:outline-none focus:ring-1 focus:ring-amber-500 focus:border-[#059669] transition-colors"
           />
         </div>
-        <div className="text-xs text-slate-400 flex items-center gap-4">
-          <span>Total Customers: <strong className="text-white">{customers.length}</strong></span>
-          <span>Showing: <strong className="text-amber-400 font-mono">{filtered.length}</strong></span>
+        <div className="text-xs text-[#667085] flex items-center gap-4">
+          <span>Total Customers: <strong className="text-[#101828]">{customers.length}</strong></span>
+          <span>Showing: <strong className="text-[#B54708] font-mono">{filtered.length}</strong></span>
         </div>
       </div>
 
       {/* Customers Grid */}
       {loading ? (
-        <div className="metis-card p-12 text-center rounded-xl border border-slate-800 text-slate-400">
+        <div className="metis-card p-12 text-center rounded-xl border border-[#EAECF0] text-[#667085]">
           <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <span>Connecting to PostgreSQL and fetching customer records...</span>
+          <span>Loading customers…</span>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="metis-card p-12 text-center rounded-xl border border-slate-800 text-slate-400">
-          <Users className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-          <div className="text-base font-semibold text-white">No customers found</div>
-          <p className="text-xs text-slate-400 mt-1">
+        <div className="metis-card p-12 text-center rounded-xl border border-[#EAECF0] text-[#667085]">
+          <Users className="w-12 h-12 text-[#98A2B3] mx-auto mb-3" />
+          <div className="text-base font-semibold text-[#101828]">No customers found</div>
+          <p className="text-xs text-[#667085] mt-1">
             {searchTerm ? 'No results matched your search criteria.' : 'No customers registered yet. Click "Add Customer" to register your first borrower.'}
           </p>
         </div>
@@ -291,15 +290,15 @@ export default function CustomersPage() {
               <div
                 key={customer.id}
                 onClick={() => handleOpenDetail(customer.id)}
-                className="metis-card p-4 sm:p-5 rounded-xl border border-slate-800/80 hover:border-slate-700 transition-colors cursor-pointer flex flex-col justify-between group"
+                className="metis-card p-4 sm:p-5 rounded-xl border border-[#EAECF0] hover:border-[#D0D5DD] transition-colors cursor-pointer flex flex-col justify-between group"
               >
                 <div className="space-y-4">
                   <div className="flex items-start justify-between">
                     <div>
-                      <div className="font-bold text-white text-base group-hover:text-amber-300 transition-colors">
+                      <div className="font-bold text-[#101828] text-base group-hover:text-[#B54708] transition-colors">
                         {customer.firstName} {customer.lastName}
                       </div>
-                      <div className="text-xs font-mono text-amber-400/90 mt-0.5">
+                      <div className="text-xs font-mono text-[#B54708] mt-0.5">
                         ID: {customer.idNumber || 'KYC Pending'}
                       </div>
                     </div>
@@ -307,40 +306,40 @@ export default function CustomersPage() {
                       <button
                         onClick={e => handleOpenEdit(customer, e)}
                         title="Edit Customer"
-                        className="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors"
+                        className="p-1 rounded-lg bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] border border-[#D0D5DD] transition-colors"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
-                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6]">
                         Verified
                       </span>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 text-xs text-slate-300">
+                  <div className="space-y-1.5 text-xs text-[#344054]">
                     <div className="flex items-center gap-2">
-                      <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <Phone className="w-3.5 h-3.5 text-[#667085] shrink-0" />
                       <span className="font-mono">{customer.phone}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <Mail className="w-3.5 h-3.5 text-[#667085] shrink-0" />
                       <span className="truncate">{customer.email}</span>
                     </div>
                     {customer.address && (
                       <div className="flex items-center gap-2">
-                        <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <MapPin className="w-3.5 h-3.5 text-[#667085] shrink-0" />
                         <span className="truncate">{customer.address}, {customer.city}</span>
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div className="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-1.5 text-slate-400">
-                    <Laptop className="w-4 h-4 text-cyan-400 shrink-0" />
+                <div className="mt-5 pt-4 border-t border-[#EAECF0] flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-1.5 text-[#667085]">
+                    <Laptop className="w-4 h-4 text-[#175CD3] shrink-0" />
                     <span>{agreementCount} Active Agreement(s)</span>
                   </div>
-                  <span className="text-amber-400 font-medium group-hover:underline flex items-center gap-1">
+                  <span className="text-[#B54708] font-medium group-hover:underline flex items-center gap-1">
                     Profile &rarr;
                   </span>
                 </div>
@@ -352,17 +351,17 @@ export default function CustomersPage() {
 
       {/* Pagination Controls */}
       {!loading && filtered.length > 0 && (
-        <div className="glass-panel p-4 rounded-xl border border-slate-800 flex items-center justify-between text-xs text-slate-400 bg-navy-950/40">
+        <div className="glass-panel p-4 rounded-xl border border-[#EAECF0] flex items-center justify-between text-xs text-[#667085] bg-[#F9FAFB]">
           <div>
-            Page <span className="font-semibold text-white">{currentPage}</span> of{' '}
-            <span className="font-semibold text-white">{totalPages}</span>
+            Page <span className="font-semibold text-[#101828]">{currentPage}</span> of{' '}
+            <span className="font-semibold text-[#101828]">{totalPages}</span>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition-colors flex items-center gap-1"
+              className="px-3 py-1.5 rounded-lg bg-[#F2F4F7] border border-[#D0D5DD] text-[#344054] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#EAECF0] transition-colors flex items-center gap-1"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               Previous
@@ -370,7 +369,7 @@ export default function CustomersPage() {
             <button
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition-colors flex items-center gap-1"
+              className="px-3 py-1.5 rounded-lg bg-[#F2F4F7] border border-[#D0D5DD] text-[#344054] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#EAECF0] transition-colors flex items-center gap-1"
             >
               Next
               <ChevronRight className="w-3.5 h-3.5" />
@@ -381,16 +380,16 @@ export default function CustomersPage() {
 
       {/* Add Customer Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-lg p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-fade-in">
+          <div className="bg-white border border-[#EAECF0] rounded-xl w-full max-w-lg p-5 shadow-modal relative max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-[#EAECF0]">
               <div className="flex items-center gap-2">
-                <Users className="w-5 h-5 text-amber-400" />
-                <h2 className="text-lg font-bold text-white">Register New Customer (KYC)</h2>
+                <Users className="w-5 h-5 text-[#B54708]" />
+                <h2 className="text-lg font-bold text-[#101828]">Register New Customer (KYC)</h2>
               </div>
               <button
                 onClick={() => setIsAddModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -399,7 +398,7 @@ export default function CustomersPage() {
             <form onSubmit={handleCreateCustomer} className="space-y-4 mt-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">First Name *</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">First Name *</label>
                   <input
                     type="text"
                     name="firstName"
@@ -407,11 +406,11 @@ export default function CustomersPage() {
                     value={formData.firstName}
                     onChange={handleInputChange}
                     placeholder="e.g. Amina"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Last Name *</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Last Name *</label>
                   <input
                     type="text"
                     name="lastName"
@@ -419,14 +418,14 @@ export default function CustomersPage() {
                     value={formData.lastName}
                     onChange={handleInputChange}
                     placeholder="e.g. Mwinyi"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Email Address *</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Email Address *</label>
                   <input
                     type="email"
                     name="email"
@@ -434,11 +433,11 @@ export default function CustomersPage() {
                     value={formData.email}
                     onChange={handleInputChange}
                     placeholder="amina@example.com"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Phone Number (HatPesa) *</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Phone Number (HatPesa) *</label>
                   <input
                     type="tel"
                     name="phone"
@@ -446,13 +445,13 @@ export default function CustomersPage() {
                     value={formData.phone}
                     onChange={handleInputChange}
                     placeholder="+255 712 345 678"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500 font-mono"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669] font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">National ID / NIDA Number *</label>
+                <label className="block text-xs font-medium text-[#344054] mb-1">National ID / NIDA Number *</label>
                 <input
                   type="text"
                   name="idNumber"
@@ -460,48 +459,48 @@ export default function CustomersPage() {
                   value={formData.idNumber}
                   onChange={handleInputChange}
                   placeholder="e.g. 19901234-12345-00001-23"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500 font-mono"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669] font-mono"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Street Address</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Street Address</label>
                   <input
                     type="text"
                     name="address"
                     value={formData.address}
                     onChange={handleInputChange}
                     placeholder="Samora Avenue, Plot 14"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">City</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">City</label>
                   <input
                     type="text"
                     name="city"
                     value={formData.city}
                     onChange={handleInputChange}
                     placeholder="Dar es Salaam"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Notes / KYC Verification References</label>
+                <label className="block text-xs font-medium text-[#344054] mb-1">Notes / KYC Verification References</label>
                 <textarea
                   name="notes"
                   rows={2}
                   value={formData.notes}
                   onChange={handleInputChange}
                   placeholder="Guarantor info, employer, or initial verification notes"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500 resize-none"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669] resize-none"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
@@ -524,16 +523,16 @@ export default function CustomersPage() {
 
       {/* Edit Customer Modal */}
       {isEditModalOpen && editingCustomer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-lg p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-fade-in">
+          <div className="bg-white border border-[#EAECF0] rounded-xl w-full max-w-lg p-5 shadow-modal relative max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-[#EAECF0]">
               <div className="flex items-center gap-2">
-                <Edit2 className="w-5 h-5 text-amber-400" />
-                <h2 className="text-lg font-bold text-white">Edit Customer Profile</h2>
+                <Edit2 className="w-5 h-5 text-[#B54708]" />
+                <h2 className="text-lg font-bold text-[#101828]">Edit Customer Profile</h2>
               </div>
               <button
                 onClick={() => setIsEditModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -542,82 +541,82 @@ export default function CustomersPage() {
             <form onSubmit={handleSaveEdit} className="space-y-4 mt-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-300 mb-1">First Name</label>
+                  <label className="block font-medium text-[#344054] mb-1">First Name</label>
                   <input
                     type="text"
                     required
                     value={editFormData.firstName}
                     onChange={e => setEditFormData({ ...editFormData, firstName: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-300 mb-1">Last Name</label>
+                  <label className="block font-medium text-[#344054] mb-1">Last Name</label>
                   <input
                     type="text"
                     required
                     value={editFormData.lastName}
                     onChange={e => setEditFormData({ ...editFormData, lastName: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-300 mb-1">Phone</label>
+                  <label className="block font-medium text-[#344054] mb-1">Phone</label>
                   <input
                     type="tel"
                     required
                     value={editFormData.phone}
                     onChange={e => setEditFormData({ ...editFormData, phone: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] font-mono focus:outline-none focus:border-[#059669]"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-300 mb-1">Email</label>
+                  <label className="block font-medium text-[#344054] mb-1">Email</label>
                   <input
                     type="email"
                     required
                     value={editFormData.email}
                     onChange={e => setEditFormData({ ...editFormData, email: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-300 mb-1">Street Address</label>
+                  <label className="block font-medium text-[#344054] mb-1">Street Address</label>
                   <input
                     type="text"
                     value={editFormData.address}
                     onChange={e => setEditFormData({ ...editFormData, address: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-300 mb-1">City</label>
+                  <label className="block font-medium text-[#344054] mb-1">City</label>
                   <input
                     type="text"
                     value={editFormData.city}
                     onChange={e => setEditFormData({ ...editFormData, city: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-medium text-slate-300 mb-1">Notes</label>
+                <label className="block font-medium text-[#344054] mb-1">Notes</label>
                 <textarea
                   rows={2}
                   value={editFormData.notes}
                   onChange={e => setEditFormData({ ...editFormData, notes: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex justify-end gap-3">
+              <div className="pt-3 border-t border-[#EAECF0] flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
@@ -640,21 +639,21 @@ export default function CustomersPage() {
 
       {/* Customer Details & Portfolio Drawer / Modal */}
       {selectedCustomerId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-2xl p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-fade-in">
+          <div className="bg-white border border-[#EAECF0] rounded-xl w-full max-w-2xl p-5 shadow-modal relative max-h-[90vh] overflow-y-auto">
             {loadingDetail || !customerDetail ? (
-              <div className="p-12 text-center text-slate-400">
+              <div className="p-12 text-center text-[#667085]">
                 <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                Loading complete customer portfolio from PostgreSQL...
+                Loading customer profile…
               </div>
             ) : (
               <div>
-                <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+                <div className="flex items-center justify-between pb-4 border-b border-[#EAECF0]">
                   <div>
-                    <h2 className="text-lg font-bold text-white">
+                    <h2 className="text-lg font-bold text-[#101828]">
                       {customerDetail.firstName} {customerDetail.lastName}
                     </h2>
-                    <div className="text-xs text-slate-400 font-mono mt-0.5">
+                    <div className="text-xs text-[#667085] font-mono mt-0.5">
                       National ID: {customerDetail.nationalId || customerDetail.idNumber || 'KYC Pending'}
                     </div>
                   </div>
@@ -663,7 +662,7 @@ export default function CustomersPage() {
                       setSelectedCustomerId(null);
                       setCustomerDetail(null);
                     }}
-                    className="text-slate-400 hover:text-white p-1 rounded-lg"
+                    className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -671,50 +670,50 @@ export default function CustomersPage() {
 
                 <div className="space-y-4 my-5 text-xs">
                   {/* Basic Profile Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-950/60 border border-slate-800">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-[#F9FAFB] border border-[#EAECF0]">
                     <div>
-                      <span className="text-slate-400">Phone Number</span>
-                      <div className="font-medium text-white mt-0.5 font-mono">{customerDetail.phone}</div>
+                      <span className="text-[#667085]">Phone Number</span>
+                      <div className="font-medium text-[#101828] mt-0.5 font-mono">{customerDetail.phone}</div>
                     </div>
                     <div>
-                      <span className="text-slate-400">Email Address</span>
-                      <div className="font-medium text-white mt-0.5 truncate">{customerDetail.email}</div>
+                      <span className="text-[#667085]">Email Address</span>
+                      <div className="font-medium text-[#101828] mt-0.5 truncate">{customerDetail.email}</div>
                     </div>
                     <div>
-                      <span className="text-slate-400">Location</span>
-                      <div className="font-medium text-white mt-0.5">{customerDetail.city || 'Tanzania'}</div>
+                      <span className="text-[#667085]">Location</span>
+                      <div className="font-medium text-[#101828] mt-0.5">{customerDetail.city || 'Tanzania'}</div>
                     </div>
                     <div>
-                      <span className="text-slate-400">Joined</span>
-                      <div className="font-medium text-white mt-0.5">
+                      <span className="text-[#667085]">Joined</span>
+                      <div className="font-medium text-[#101828] mt-0.5">
                         {new Date(customerDetail.createdAt).toLocaleDateString()}
                       </div>
                     </div>
                   </div>
 
                   {/* Active Financing Agreements */}
-                  <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
-                    <div className="font-bold text-white flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-indigo-400" />
+                  <div className="p-4 rounded-xl bg-[#F9FAFB] border border-[#EAECF0] space-y-2">
+                    <div className="font-bold text-[#101828] flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-[#175CD3]" />
                       Hire Purchase Financing Contracts
                     </div>
                     {!customerDetail.financingAgreements || customerDetail.financingAgreements.length === 0 ? (
-                      <div className="text-slate-500 italic">No hire purchase agreements recorded.</div>
+                      <div className="text-[#667085] italic">No hire purchase agreements recorded.</div>
                     ) : (
                       <div className="space-y-2">
                         {customerDetail.financingAgreements.map((hp: any) => (
-                          <div key={hp.id} className="p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between">
+                          <div key={hp.id} className="p-2.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] flex items-center justify-between">
                             <div>
-                              <span className="font-mono font-bold text-indigo-400">{hp.agreementNumber}</span>
-                              <div className="text-[11px] text-slate-400 mt-0.5">
+                              <span className="font-mono font-bold text-[#175CD3]">{hp.agreementNumber}</span>
+                              <div className="text-[11px] text-[#667085] mt-0.5">
                                 Device: {hp.device?.manufacturer} {hp.device?.model} (S/N: {hp.device?.serialNumber})
                               </div>
                             </div>
                             <div className="text-right">
-                              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#EFF8FF] text-[#175CD3] border border-[#B2DDFF]">
                                 {hp.status}
                               </span>
-                              <div className="font-mono text-emerald-400 text-[11px] mt-0.5">
+                              <div className="font-mono text-[#059669] text-[11px] mt-0.5">
                                 Total: TZS {hp.purchasePriceTZS?.toLocaleString() || hp.totalAmountTZS?.toLocaleString()}
                               </div>
                             </div>
@@ -725,25 +724,25 @@ export default function CustomersPage() {
                   </div>
 
                   {/* Active Rentals */}
-                  <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
-                    <div className="font-bold text-white flex items-center gap-2">
-                      <Repeat className="w-4 h-4 text-purple-400" />
+                  <div className="p-4 rounded-xl bg-[#F9FAFB] border border-[#EAECF0] space-y-2">
+                    <div className="font-bold text-[#101828] flex items-center gap-2">
+                      <Repeat className="w-4 h-4 text-[#6941C6]" />
                       Equipment Rental Agreements
                     </div>
                     {!customerDetail.rentalAgreements || customerDetail.rentalAgreements.length === 0 ? (
-                      <div className="text-slate-500 italic">No rental agreements recorded.</div>
+                      <div className="text-[#667085] italic">No rental agreements recorded.</div>
                     ) : (
                       <div className="space-y-2">
                         {customerDetail.rentalAgreements.map((rt: any) => (
-                          <div key={rt.id} className="p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between">
+                          <div key={rt.id} className="p-2.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] flex items-center justify-between">
                             <div>
-                              <span className="font-mono font-bold text-purple-400">{rt.agreementNumber}</span>
-                              <div className="text-[11px] text-slate-400 mt-0.5">
+                              <span className="font-mono font-bold text-[#6941C6]">{rt.agreementNumber}</span>
+                              <div className="text-[11px] text-[#667085] mt-0.5">
                                 Device: {rt.device?.manufacturer} {rt.device?.model}
                               </div>
                             </div>
                             <div className="text-right">
-                              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#F4F3FF] text-[#6941C6] border border-[#D9D6FE]">
                                 {rt.status}
                               </span>
                             </div>
@@ -754,22 +753,22 @@ export default function CustomersPage() {
                   </div>
 
                   {/* Recent Payments */}
-                  <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
-                    <div className="font-bold text-white flex items-center gap-2">
-                      <CreditCard className="w-4 h-4 text-emerald-400" />
+                  <div className="p-4 rounded-xl bg-[#F9FAFB] border border-[#EAECF0] space-y-2">
+                    <div className="font-bold text-[#101828] flex items-center gap-2">
+                      <CreditCard className="w-4 h-4 text-[#059669]" />
                       Payment Transaction History
                     </div>
                     {!customerDetail.paymentTransactions || customerDetail.paymentTransactions.length === 0 ? (
-                      <div className="text-slate-500 italic">No payments recorded for this customer.</div>
+                      <div className="text-[#667085] italic">No payments recorded for this customer.</div>
                     ) : (
                       <div className="space-y-1.5 max-h-40 overflow-y-auto">
                         {customerDetail.paymentTransactions.map((p: any) => (
-                          <div key={p.id} className="p-2 rounded bg-slate-900 flex items-center justify-between font-mono text-[11px]">
+                          <div key={p.id} className="p-2 rounded bg-[#F9FAFB] flex items-center justify-between font-mono text-[11px]">
                             <div>
-                              <span className="text-white font-bold">TZS {p.amountTZS?.toLocaleString()}</span>
-                              <span className="text-slate-500 ml-2">({p.reference || p.method})</span>
+                              <span className="text-[#101828] font-bold">TZS {p.amountTZS?.toLocaleString()}</span>
+                              <span className="text-[#667085] ml-2">({p.reference || p.method})</span>
                             </div>
-                            <span className={p.status === 'COMPLETED' || p.status === 'SUCCESS' ? 'text-emerald-400 font-bold' : 'text-amber-400'}>
+                            <span className={p.status === 'COMPLETED' || p.status === 'SUCCESS' ? 'text-[#059669] font-bold' : 'text-[#B54708]'}>
                               {p.status}
                             </span>
                           </div>
@@ -779,10 +778,10 @@ export default function CustomersPage() {
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
+                <div className="pt-4 border-t border-[#EAECF0] flex items-center justify-between">
                   <button
                     onClick={() => handleDeleteCustomer(customerDetail.id, `${customerDetail.firstName} ${customerDetail.lastName}`)}
-                    className="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                    className="px-3 py-1.5 rounded-lg bg-[#FEF3F2] text-[#B42318] hover:bg-[#FEF3F2] text-xs font-semibold flex items-center gap-1.5 transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Deactivate Customer

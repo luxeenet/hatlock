@@ -123,7 +123,7 @@ export default function ReturnsPage() {
       });
 
       setSuccessMsg(
-        `Device inspection verified. Security deposit reconciliation recorded in PostgreSQL.`
+        `Inspection recorded and deposit reconciliation completed.`
       );
       setInspectingReturn(null);
       await loadReturns();
@@ -140,12 +140,11 @@ export default function ReturnsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <RotateCcw className="w-6 h-6 text-rose-400" />
-            Device Returns & Physical Inspection
+          <h1 className="text-xl font-semibold text-[#101828] tracking-[-0.02em]">
+            Returns
           </h1>
-          <p className="text-slate-400 text-sm mt-0.5">
-            Manage rental device collection, condition assessment, and security deposit reconciliation.
+          <p className="text-[#667085] text-[13px] mt-0.5">
+            Process rental returns, device inspections, and deposit refunds.
           </p>
         </div>
 
@@ -167,14 +166,14 @@ export default function ReturnsPage() {
       </div>
 
       {successMsg && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-[#ECFDF3] border border-[#ABEFC6] text-[#027A48] text-sm flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-sm flex items-center gap-2">
           <AlertCircle className="w-5 h-5 flex-shrink-0" />
           <span>{error}</span>
         </div>
@@ -182,15 +181,15 @@ export default function ReturnsPage() {
 
       {/* Returns List */}
       {loading ? (
-        <div className="glass-panel p-12 text-center rounded-2xl border border-slate-800 text-slate-400">
+        <div className="glass-panel p-12 text-center rounded-2xl border border-[#EAECF0] text-[#667085]">
           <div className="w-8 h-8 border-2 border-rose-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          Loading return workflows from PostgreSQL...
+          Loading returns…
         </div>
       ) : returns.length === 0 ? (
-        <div className="glass-panel p-12 text-center rounded-2xl border border-slate-800 text-slate-400">
-          <RotateCcw className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-          <div className="text-base font-semibold text-white">No return workflows currently open</div>
-          <p className="text-xs text-slate-400 mt-1">
+        <div className="glass-panel p-12 text-center rounded-2xl border border-[#EAECF0] text-[#667085]">
+          <RotateCcw className="w-12 h-12 text-[#98A2B3] mx-auto mb-3" />
+          <div className="text-base font-semibold text-[#101828]">No return workflows currently open</div>
+          <p className="text-xs text-[#667085] mt-1">
             When a rental contract ends or a customer returns leased hardware, click &quot;Initiate Return&quot;.
           </p>
         </div>
@@ -203,35 +202,35 @@ export default function ReturnsPage() {
             return (
               <div
                 key={ret.id}
-                className="metis-card p-6 rounded-xl border border-slate-800/80 hover:border-rose-500/30 transition-colors"
+                className="metis-card p-6 rounded-xl border border-[#EAECF0] hover:border-[#FECDCA] transition-colors"
               >
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
                   <div className="space-y-3 flex-1">
                     <div className="flex items-center gap-3">
-                      <span className="font-mono font-bold text-white text-base">
+                      <span className="font-mono font-bold text-[#101828] text-base">
                         Return #{ret.id.slice(0, 8)}
                       </span>
                       {ret.status === 'COMPLETED' ? (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6] flex items-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Inspection Passed & Reconciled
                         </span>
                       ) : (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center gap-1">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FFFAEB] text-[#B54708] border border-[#FEDF89] flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5" />
                           Pending Physical Inspection
                         </span>
                       )}
                     </div>
 
-                    <div className="text-sm font-semibold text-white">
-                      {customerName} &bull; <span className="text-rose-400">{deviceName}</span>
+                    <div className="text-sm font-semibold text-[#101828]">
+                      {customerName} &bull; <span className="text-[#B42318]">{deviceName}</span>
                     </div>
 
-                    <div className="text-xs text-slate-400 flex flex-wrap gap-4">
-                      <span>Requested On: <strong className="text-slate-300">{new Date(ret.requestedAt).toLocaleDateString()}</strong></span>
+                    <div className="text-xs text-[#667085] flex flex-wrap gap-4">
+                      <span>Requested On: <strong className="text-[#344054]">{new Date(ret.requestedAt).toLocaleDateString()}</strong></span>
                       {ret.inspection && (
-                        <span>Condition Rating: <strong className="text-emerald-400">{ret.inspection.conditionRating}</strong></span>
+                        <span>Condition Rating: <strong className="text-[#059669]">{ret.inspection.conditionRating}</strong></span>
                       )}
                     </div>
                   </div>
@@ -249,7 +248,7 @@ export default function ReturnsPage() {
                         Inspect & Reconcile
                       </button>
                     ) : (
-                      <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono text-emerald-400 text-right">
+                      <div className="p-3 rounded-xl bg-[#F9FAFB] border border-[#EAECF0] text-xs font-mono text-[#059669] text-right">
                         Deposit Refunded: TZS {ret.inspection?.refundSecurityDepositTZS?.toLocaleString() || '0'}
                       </div>
                     )}
@@ -261,17 +260,17 @@ export default function ReturnsPage() {
 
           {/* Pagination Controls */}
           {returns.length > itemsPerPage && (
-            <div className="p-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 bg-navy-950/40 rounded-xl">
+            <div className="p-4 border-t border-[#EAECF0] flex items-center justify-between text-xs text-[#667085] bg-[#F9FAFB] rounded-xl">
               <div>
-                Page <span className="font-semibold text-white">{currentPage}</span> of{' '}
-                <span className="font-semibold text-white">{Math.ceil(returns.length / itemsPerPage) || 1}</span>
+                Page <span className="font-semibold text-[#101828]">{currentPage}</span> of{' '}
+                <span className="font-semibold text-[#101828]">{Math.ceil(returns.length / itemsPerPage) || 1}</span>
               </div>
 
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                   disabled={currentPage === 1}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition-colors flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-lg bg-[#F2F4F7] border border-[#D0D5DD] text-[#344054] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#EAECF0] transition-colors flex items-center gap-1"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   Previous
@@ -279,7 +278,7 @@ export default function ReturnsPage() {
                 <button
                   onClick={() => setCurrentPage(prev => Math.min(Math.ceil(returns.length / itemsPerPage) || 1, prev + 1))}
                   disabled={currentPage === Math.ceil(returns.length / itemsPerPage) || currentPage * itemsPerPage >= returns.length}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition-colors flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-lg bg-[#F2F4F7] border border-[#D0D5DD] text-[#344054] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#EAECF0] transition-colors flex items-center gap-1"
                 >
                   Next
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -292,16 +291,16 @@ export default function ReturnsPage() {
 
       {/* Initiate Return Modal */}
       {isInitiateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-md p-5 shadow-2xl relative">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-in fade-in">
+          <div className="bg-white border border-[#EAECF0] rounded-xl w-full max-w-md p-5 shadow-modal relative">
+            <div className="flex items-center justify-between pb-4 border-b border-[#EAECF0]">
               <div className="flex items-center gap-2">
-                <RotateCcw className="w-5 h-5 text-rose-400" />
-                <h3 className="text-base font-bold text-white">Initiate Hardware Return Workflow</h3>
+                <RotateCcw className="w-5 h-5 text-[#B42318]" />
+                <h3 className="text-base font-bold text-[#101828]">Initiate Hardware Return Workflow</h3>
               </div>
               <button
                 onClick={() => setIsInitiateModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -309,11 +308,11 @@ export default function ReturnsPage() {
 
             <form onSubmit={handleInitiateReturn} className="space-y-4 mt-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-[#344054] mb-1">
                   Select Leased Laptop Agreement *
                 </label>
                 {rentalAgreements.length === 0 ? (
-                  <div className="text-xs text-rose-400 p-2 bg-rose-500/10 rounded-lg">
+                  <div className="text-xs text-[#B42318] p-2 bg-[#FEF3F2] rounded-lg">
                     No active rental agreements found.
                   </div>
                 ) : (
@@ -323,7 +322,7 @@ export default function ReturnsPage() {
                       const found = rentalAgreements.find(r => r.id === e.target.value);
                       setSelectedRental(found || null);
                     }}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-rose-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#D92D20]"
                   >
                     {rentalAgreements.map(r => (
                       <option key={r.id} value={r.id}>
@@ -335,11 +334,11 @@ export default function ReturnsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Return Reason</label>
+                <label className="block text-xs font-medium text-[#344054] mb-1">Return Reason</label>
                 <select
                   value={returnReason}
                   onChange={e => setReturnReason(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-rose-500"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#D92D20]"
                 >
                   <option value="END_OF_LEASE">Contract Concluded (End of Lease)</option>
                   <option value="EARLY_TERMINATION">Early Voluntary Return</option>
@@ -348,7 +347,7 @@ export default function ReturnsPage() {
                 </select>
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsInitiateModalOpen(false)}
@@ -371,16 +370,16 @@ export default function ReturnsPage() {
 
       {/* Complete Inspection Modal */}
       {inspectingReturn && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-md p-5 shadow-2xl relative">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-in fade-in">
+          <div className="bg-white border border-[#EAECF0] rounded-xl w-full max-w-md p-5 shadow-modal relative">
+            <div className="flex items-center justify-between pb-4 border-b border-[#EAECF0]">
               <div className="flex items-center gap-2">
-                <PackageCheck className="w-5 h-5 text-emerald-400" />
-                <h3 className="text-base font-bold text-white">Device Condition Inspection</h3>
+                <PackageCheck className="w-5 h-5 text-[#059669]" />
+                <h3 className="text-base font-bold text-[#101828]">Device Condition Inspection</h3>
               </div>
               <button
                 onClick={() => setInspectingReturn(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -389,11 +388,11 @@ export default function ReturnsPage() {
             <form onSubmit={handleCompleteInspection} className="space-y-4 mt-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Inspection Result</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Inspection Result</label>
                   <select
                     value={inspectionResult}
                     onChange={e => setInspectionResult(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   >
                     <option value="PASS">Pass (Clean Return)</option>
                     <option value="PASS_WITH_MINOR_DAMAGE">Pass (Minor Wear/Scratch)</option>
@@ -401,11 +400,11 @@ export default function ReturnsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Condition Rating</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Condition Rating</label>
                   <select
                     value={inspectionRating}
                     onChange={e => setInspectionRating(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   >
                     <option value="EXCELLENT">Excellent (Like New)</option>
                     <option value="GOOD">Good (Normal Wear)</option>
@@ -417,37 +416,37 @@ export default function ReturnsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Repair Cost (TZS)</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Repair Cost (TZS)</label>
                   <input
                     type="number"
                     value={repairCost}
                     onChange={e => setRepairCost(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] font-mono focus:outline-none focus:border-[#059669]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Refund Security Deposit (TZS)</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Refund Security Deposit (TZS)</label>
                   <input
                     type="number"
                     value={refundAmount}
                     onChange={e => setRefundAmount(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] font-mono focus:outline-none focus:border-[#059669]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Inspection Damage Notes</label>
+                <label className="block text-xs font-medium text-[#344054] mb-1">Inspection Damage Notes</label>
                 <textarea
                   rows={2}
                   value={damageNotes}
                   onChange={e => setDamageNotes(e.target.value)}
                   placeholder="Checked screen, keyboard, battery health, and charger accessory"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 resize-none"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669] resize-none"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setInspectingReturn(null)}

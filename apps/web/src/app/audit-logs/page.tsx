@@ -55,12 +55,11 @@ export default function AuditLogsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-white tracking-tight flex items-center gap-2">
-            <Lock className="w-5 h-5 text-orange-400" />
-            Security &amp; Audit Trail
+          <h1 className="text-xl font-semibold text-[#101828] tracking-[-0.02em]">
+            Audit Logs
           </h1>
-          <p className="text-slate-400 text-xs mt-0.5">
-            Immutable journal of device lock events, role changes, and financial operations.
+          <p className="text-[#667085] text-[13px] mt-0.5">
+            Track device locks, role changes, and financial activity.
           </p>
         </div>
 
@@ -74,7 +73,7 @@ export default function AuditLogsPage() {
       </div>
 
       {error && (
-        <div className="px-3.5 py-2.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs flex items-center gap-2">
+        <div className="px-3.5 py-2.5 rounded-lg bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -83,7 +82,7 @@ export default function AuditLogsPage() {
       {/* Search & Filter Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 metis-card p-3">
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             placeholder="Search action, resource, or actor..."
@@ -100,8 +99,8 @@ export default function AuditLogsPage() {
               onClick={() => setActionFilter(act)}
               className={`h-7 px-2.5 rounded-md text-[11px] font-medium transition-colors border ${
                 actionFilter === act
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
-                  : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+                  ? 'bg-[#ECFDF3] text-[#027A48] border-[#6CE9A6]'
+                  : 'bg-[#F9FAFB] text-[#667085] border-[#EAECF0] hover:text-[#344054]'
               }`}
             >
               {act}
@@ -111,24 +110,24 @@ export default function AuditLogsPage() {
       </div>
 
       {/* Log Journal */}
-      <div className="metis-card rounded-xl border border-slate-800/90 overflow-hidden">
+      <div className="metis-card rounded-xl border border-[#EAECF0] overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-slate-400">
+          <div className="p-12 text-center text-[#667085]">
             <div className="w-8 h-8 border-2 border-orange-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-            Querying audit log journal from PostgreSQL...
+            Loading audit logs…
           </div>
         ) : filteredLogs.length === 0 ? (
-          <div className="p-12 text-center text-slate-400">
-            <ShieldCheck className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-            <div className="text-base font-semibold text-white">No audit entries found</div>
-            <p className="text-xs text-slate-400 mt-1">
+          <div className="p-12 text-center text-[#667085]">
+            <ShieldCheck className="w-12 h-12 text-[#98A2B3] mx-auto mb-3" />
+            <div className="text-base font-semibold text-[#101828]">No audit entries found</div>
+            <p className="text-xs text-[#667085] mt-1">
               Actions like customer creation, signed device commands, and payments will be recorded here automatically.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-900/60 border-b border-slate-800 text-slate-400 text-xs font-semibold uppercase tracking-wider">
+              <thead className="bg-[#F9FAFB] border-b border-[#EAECF0] text-[#667085] text-xs font-semibold uppercase tracking-wider">
                 <tr>
                   <th className="p-4 pl-6">Timestamp</th>
                   <th className="p-4">Action</th>
@@ -137,23 +136,23 @@ export default function AuditLogsPage() {
                   <th className="p-4 text-right pr-6">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-200 font-mono text-xs">
+              <tbody className="divide-y divide-[#EAECF0] text-[#344054] font-mono text-xs">
                 {filteredLogs.map(log => (
-                  <tr key={log.id} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="p-4 pl-6 text-slate-400">
+                  <tr key={log.id} className="hover:bg-[#F9FAFB] transition-colors">
+                    <td className="p-4 pl-6 text-[#667085]">
                       {new Date(log.createdAt).toLocaleString()}
                     </td>
-                    <td className="p-4 font-bold text-orange-400">
+                    <td className="p-4 font-bold text-[#B54708]">
                       {log.action}
                     </td>
-                    <td className="p-4 text-white">
+                    <td className="p-4 text-[#101828]">
                       {log.resource} {log.resourceId ? `(${log.resourceId.slice(0, 8)})` : ''}
                     </td>
-                    <td className="p-4 text-slate-300">
+                    <td className="p-4 text-[#344054]">
                       {log.actor?.email || 'System Daemon'} ({log.actorRole})
                     </td>
                     <td className="p-4 pr-6 text-right">
-                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6]">
                         VERIFIED
                       </span>
                     </td>

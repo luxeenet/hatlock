@@ -3,12 +3,12 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  ShieldCheck,
-  Lock,
-  Mail,
   ArrowRight,
   AlertCircle,
-  CheckCircle2
+  CheckCircle2,
+  ShieldCheck,
+  CreditCard,
+  Users
 } from '../../components/SolarIcons';
 import { API_BASE } from '../../lib/api';
 
@@ -37,34 +37,30 @@ function LoginForm() {
       const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password })
       });
 
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        throw new Error(data.message || data.error || 'Authentication failed. Please check your credentials.');
+        throw new Error(data.message || data.error || 'Invalid email or password.');
       }
 
       if (!data.accessToken || !data.user) {
-        throw new Error('Invalid authentication response received from server.');
+        throw new Error('Invalid authentication response from server.');
       }
 
-      // Store authentic backend session tokens
       localStorage.setItem('hatlock_token', data.accessToken);
       if (data.refreshToken) {
         localStorage.setItem('hatlock_refresh_token', data.refreshToken);
       }
       localStorage.setItem('hatlock_user', JSON.stringify(data.user));
 
-      setSuccess('Authenticated successfully! Redirecting to workspace...');
-      setTimeout(() => {
-        router.push('/');
-      }, 600);
+      setSuccess('Signed in. Redirecting…');
+      setTimeout(() => router.push('/'), 400);
     } catch (err: any) {
-      // Never create fake local sessions or fallback demo tokens
       if (err.name === 'TypeError' || err.message.includes('fetch') || err.message.includes('Failed to fetch')) {
-        setError('Unable to reach the HatLock authentication service. Please check your network connection.');
+        setError('Unable to reach the authentication service. Check your connection.');
       } else {
         setError(err.message || 'Invalid email or password.');
       }
@@ -74,102 +70,165 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen bg-navy-950 flex flex-col justify-center items-center px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 mb-4">
-            <ShieldCheck className="w-6 h-6" />
+    <div className="min-h-screen grid lg:grid-cols-2 bg-white">
+      {/* Left: Crisp Minimal Sign-In */}
+      <div className="flex flex-col justify-between p-6 sm:p-10 lg:p-14">
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-[#101828] flex items-center justify-center shrink-0">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 1.5L13.5 4V8.5C13.5 11.7 11.1 13.9 8 14.8C4.9 13.9 2.5 11.7 2.5 8.5V4L8 1.5Z" stroke="white" strokeWidth="1.5" strokeLinejoin="round" />
+              <circle cx="8" cy="7.5" r="1.5" fill="#10B981" />
+              <path d="M8 9V11.2" stroke="#10B981" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
           </div>
-          <h1 className="font-display text-2xl font-semibold text-white tracking-tight flex items-center justify-center gap-2">
+          <span className="font-display font-semibold text-[15px] text-[#101828] tracking-[-0.02em]">
             HatLock
-            <span className="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/70">
-              PRO
-            </span>
-          </h1>
-          <p className="text-sm text-slate-400 mt-1.5">
-            Device financing &amp; fleet management
-          </p>
+          </span>
+          <span className="text-[10px] font-semibold tracking-wider px-1.5 py-0.5 rounded bg-[#F2F4F7] text-[#475467] border border-[#EAECF0]">
+            PRO
+          </span>
         </div>
 
-        <div className="bg-[#11151d] border border-slate-800/80 rounded-xl p-6 sm:p-8 shadow-xl">
-          <div className="mb-6">
-            <h2 className="font-display text-lg font-semibold text-white">Sign in to HatLock</h2>
-            <p className="text-xs text-slate-400 mt-1">
-              Use your work email and password to access your workspace.
-            </p>
-          </div>
+        <div className="w-full max-w-[360px] mx-auto py-12">
+          <h1 className="font-display text-2xl font-semibold text-[#101828] tracking-[-0.025em]">
+            Sign in to your account
+          </h1>
+          <p className="text-[13px] text-[#667085] mt-1.5">
+            Enter your work email and password to access your workspace.
+          </p>
 
           {error && (
-            <div className="mb-5 p-3.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-start gap-2.5">
+            <div className="mt-5 px-3 py-2.5 rounded-lg bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-xs flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div className="mb-5 p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2.5">
+            <div className="mt-5 px-3 py-2.5 rounded-lg bg-[#ECFDF3] border border-[#ABEFC6] text-[#027A48] text-xs flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{success}</span>
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                Work Email Address
+              <label className="block text-xs font-medium text-[#344054] mb-1.5">
+                Work email
               </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 pointer-events-none" />
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@business.com"
-                  className="w-full bg-slate-900/90 border border-slate-750 focus:border-emerald-500 rounded-lg pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-colors"
-                />
-              </div>
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@company.com"
+                className="w-full h-10 px-3 rounded-lg bg-white border border-[#D0D5DD] text-sm text-[#101828] placeholder-[#98A2B3] focus:outline-none focus:border-[#101828] focus:ring-2 focus:ring-[#101828]/10 transition-all"
+              />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-[#344054] mb-1.5">
                 Password
               </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 pointer-events-none" />
-                <input
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full bg-slate-900/90 border border-slate-750 focus:border-emerald-500 rounded-lg pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-colors"
-                />
-              </div>
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="w-full h-10 px-3 rounded-lg bg-white border border-[#D0D5DD] text-sm text-[#101828] placeholder-[#98A2B3] focus:outline-none focus:border-[#101828] focus:ring-2 focus:ring-[#101828]/10 transition-all"
+              />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition-all shadow-sm flex items-center justify-center gap-2 group cursor-pointer"
+              className="w-full h-10 rounded-lg bg-[#101828] hover:bg-[#1D2939] disabled:opacity-50 text-white text-sm font-medium transition-colors flex items-center justify-center gap-2 shadow-[0_1px_2px_rgba(16,24,40,0.08)]"
             >
               {loading ? (
-                <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
-                  <span>Sign In</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                  <span>Continue</span>
+                  <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
           </form>
         </div>
 
-        {/* Footer */}
-        <div className="mt-8 text-center text-xs text-slate-500">
-          Protected by HatLock Cryptographic Device Lock &copy; {new Date().getFullYear()} Luxeenet
+        <div className="text-xs text-[#98A2B3]">
+          &copy; {new Date().getFullYear()} Luxeenet · HatLock Device Financing Platform
+        </div>
+      </div>
+
+      {/* Right: Architectural Editorial Showcase Panel */}
+      <div
+        className="hidden lg:flex flex-col justify-between p-14 bg-[#0C111D] text-white relative overflow-hidden"
+        style={{
+          backgroundImage:
+            'radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)',
+          backgroundSize: '24px 24px'
+        }}
+      >
+        <div className="flex items-center gap-2 text-xs text-[#98A2B3]">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          Multi-tenant asset financing &amp; device control
+        </div>
+
+        <div className="max-w-md space-y-8">
+          <div className="space-y-3">
+            <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] leading-[1.15] text-white">
+              Financial control for every financed device.
+            </h2>
+            <p className="text-sm text-[#98A2B3] leading-relaxed">
+              Manage hire-purchase schedules, mobile money settlements, and signed remote lock policies from one calm workspace.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] divide-y divide-white/10">
+            <div className="p-4 flex items-center gap-3.5">
+              <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-emerald-400 shrink-0">
+                <CreditCard className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-xs font-medium text-white">Automated Payment Sync</div>
+                <div className="text-[11px] text-[#98A2B3] mt-0.5">
+                  Instant HatPesa &amp; SonicPesa webhook reconciliation
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 flex items-center gap-3.5">
+              <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-emerald-400 shrink-0">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-xs font-medium text-white">ECDSA P-256 Policy Signing</div>
+                <div className="text-[11px] text-[#98A2B3] mt-0.5">
+                  Hardware-backed lock/unlock &amp; offline unlock vouchers
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 flex items-center gap-3.5">
+              <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-emerald-400 shrink-0">
+                <Users className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-xs font-medium text-white">Custom Roles &amp; Permissions</div>
+                <div className="text-[11px] text-[#98A2B3] mt-0.5">
+                  Branch-scoped access for staff, managers, and field agents
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="text-xs text-[#667085] font-mono">
+          ido.luxeenet.com · ES256 Authenticated
         </div>
       </div>
     </div>
@@ -178,7 +237,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400">Loading...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-white flex items-center justify-center text-xs text-[#667085]">Loading…</div>}>
       <LoginForm />
     </Suspense>
   );

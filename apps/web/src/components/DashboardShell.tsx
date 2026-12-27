@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Laptop,
-  ShieldCheck,
   CreditCard,
   FileText,
   Users,
@@ -15,13 +14,10 @@ import {
   ShieldAlert,
   Bell,
   LogOut,
-  UserCheck,
   Building,
   UserPlus,
   Lock,
   User,
-  BadgeCheck,
-  Check,
   Trash2,
   AlertTriangle,
   CheckCircle2,
@@ -32,7 +28,6 @@ import {
   Maximize2,
   Minimize2
 } from './SolarIcons';
-
 import { apiAudit, apiAuth } from '../lib/api';
 
 interface UserInfo {
@@ -47,9 +42,23 @@ interface NotificationItem {
   title: string;
   desc: string;
   time: string;
-  unread: boolean;
   type: 'danger' | 'success' | 'info' | 'warning';
 }
+
+const PAGE_TITLES: Record<string, string> = {
+  '/': 'Overview',
+  '/devices': 'Devices',
+  '/customers': 'Customers',
+  '/financing': 'Hire Purchase',
+  '/rentals': 'Rentals',
+  '/payments': 'Payments',
+  '/returns': 'Returns',
+  '/employees': 'Team & Roles',
+  '/branches': 'Branches',
+  '/audit-logs': 'Audit Logs',
+  '/profile': 'Settings',
+  '/super-admin': 'Platform Admin'
+};
 
 export default function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -57,30 +66,23 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   const [user, setUser] = useState<UserInfo | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Close mobile sidebar on route transition
+  const profileDropdownRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     setIsMobileMenuOpen(false);
     setIsProfileMenuOpen(false);
   }, [pathname]);
 
-  // Profile Dropdown State
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const profileDropdownRef = useRef<HTMLDivElement>(null);
-
-  // Live Notification Drawer State (populated from Audit Logs)
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-
-  const notifRef = useRef<HTMLDivElement>(null);
-
-  // Global Search State (Metis Style)
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const searchContainerRef = useRef<HTMLDivElement>(null);
-
-  // Keyboard shortcut listener: Ctrl+K or Cmd+K
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -96,15 +98,20 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Click outside search container to close results
   useEffect(() => {
-    function handleClickOutsideSearch(event: MouseEvent) {
+    function handleClickOutside(event: MouseEvent) {
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setIsNotificationsOpen(false);
+      }
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target as Node)) {
+        setIsProfileMenuOpen(false);
+      }
       if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
         setIsSearchOpen(false);
       }
     }
-    document.addEventListener('mousedown', handleClickOutsideSearch);
-    return () => document.removeEventListener('mousedown', handleClickOutsideSearch);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   useEffect(() => {
@@ -126,7 +133,6 @@ export default function DashboardShell({ children }: { children: React.ReactNode
       const parsedUser = JSON.parse(storedUser);
       setUser(parsedUser);
 
-      // Super admin page protection
       if (pathname === '/super-admin' && parsedUser.role !== 'SUPER_ADMIN') {
         router.replace('/');
         return;
@@ -141,8 +147,8 @@ export default function DashboardShell({ children }: { children: React.ReactNode
 
     setAuthChecked(true);
 
-    // Hydrate real workspace name & live audit notifications
-    apiAuth.getProfile()
+    apiAuth
+      .getProfile()
       .then((profile) => {
         const bizName = profile.employee?.business?.name;
         if (bizName) {
@@ -151,20 +157,30 @@ export default function DashboardShell({ children }: { children: React.ReactNode
       })
       .catch(() => {});
 
-    apiAudit.list({ limit: 8 })
+    apiAudit
+      .list({ limit: 8 })
       .then((res) => {
         const items: NotificationItem[] = (res.logs || []).slice(0, 8).map((log) => {
           const action = log.action || 'EVENT';
           const isDanger = action === 'RESTRICT' || action === 'SUSPEND' || action === 'DELETE';
-          const isSuccess = action === 'UNRESTRICT' || action === 'RESTORE' || action === 'CREATE' || action === 'APPROVE';
+          const isSuccess =
+            action === 'UNRESTRICT' || action === 'RESTORE' || action === 'CREATE' || action === 'APPROVE';
           const isWarn = action === 'ISSUE_COMMAND' || action === 'UPDATE';
-          const ts = log.createdAt ? new Date(log.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+          const ts = log.createdAt
+            ? new Date(log.createdAt).toLocaleString([], {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              })
+            : '';
           return {
             id: log.id,
             title: action.replace(/_/g, ' '),
-            desc: `${log.resource}${log.resourceId ? ` (${log.resourceId.slice(0, 8)})` : ''} by ${log.actor?.email || log.actorRole || 'System'}`,
+            desc: `${log.resource}${log.resourceId ? ` (${log.resourceId.slice(0, 8)})` : ''} · ${
+              log.actor?.email || log.actorRole || 'System'
+            }`,
             time: ts,
-            unread: false,
             type: isDanger ? 'danger' : isSuccess ? 'success' : isWarn ? 'warning' : 'info'
           };
         });
@@ -173,28 +189,10 @@ export default function DashboardShell({ children }: { children: React.ReactNode
       .catch(() => {});
   }, [pathname, router]);
 
-  // Click outside to close notifications & profile dropdown
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
-        setIsNotificationsOpen(false);
-      }
-      if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target as Node)) {
-        setIsProfileMenuOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // Fullscreen State and Toggle Handler
-  const [isFullscreen, setIsFullscreen] = useState(false);
-
   useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
     };
-
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
     return () => {
@@ -206,21 +204,11 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   const toggleFullscreen = () => {
     try {
       if (!document.fullscreenElement) {
-        if (document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen();
-        } else if ((document.documentElement as any).webkitRequestFullscreen) {
-          (document.documentElement as any).webkitRequestFullscreen();
-        }
+        document.documentElement.requestFullscreen?.();
       } else {
-        if (document.exitFullscreen) {
-          document.exitFullscreen();
-        } else if ((document as any).webkitExitFullscreen) {
-          (document as any).webkitExitFullscreen();
-        }
+        document.exitFullscreen?.();
       }
-    } catch (err) {
-      console.warn('Fullscreen request failed:', err);
-    }
+    } catch {}
   };
 
   const handleLogout = () => {
@@ -231,143 +219,120 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     router.push('/login');
   };
 
-  const markAllAsRead = () => {
-    setNotifications(prev => prev.map(n => ({ ...n, unread: false })));
-  };
-
-  const clearAllNotifications = () => {
-    setNotifications([]);
-  };
-
-  const markSingleAsRead = (id: string) => {
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, unread: false } : n));
-  };
-
-  const unreadCount = notifications.filter(n => n.unread).length;
-
-  // If on /login page, don't show the dashboard shell (sidebar & header)
   if (pathname === '/login') {
-    return <main className="min-h-screen bg-navy-950 text-slate-100">{children}</main>;
+    return <main className="min-h-screen bg-white text-[#101828]">{children}</main>;
   }
 
-  // Prevent flash of protected dashboard content before authentication is verified
   if (!authChecked) {
     return (
-      <div className="min-h-screen bg-navy-950 flex flex-col items-center justify-center text-slate-400">
-        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs tracking-wide uppercase font-semibold text-slate-500">Verifying session security...</p>
+      <div className="min-h-screen bg-[#F7F8FA] flex flex-col items-center justify-center text-[#667085]">
+        <div className="w-5 h-5 border-2 border-[#101828] border-t-transparent rounded-full animate-spin mb-2.5" />
+        <p className="text-xs font-medium">Loading workspace…</p>
       </div>
     );
   }
 
-  const primaryNavLinks = [
+  const coreNav = [
     { href: '/', label: 'Overview', icon: BarChart3 },
     { href: '/devices', label: 'Devices', icon: Laptop },
     { href: '/customers', label: 'Customers', icon: Users },
     { href: '/financing', label: 'Hire Purchase', icon: FileText },
     { href: '/rentals', label: 'Rentals', icon: Repeat },
     { href: '/payments', label: 'Payments', icon: CreditCard },
-    { href: '/returns', label: 'Returns', icon: RotateCcw },
+    { href: '/returns', label: 'Returns', icon: RotateCcw }
   ];
 
-  const organizationNavLinks = [
+  const orgNav = [
     { href: '/employees', label: 'Team & Roles', icon: UserPlus },
     { href: '/branches', label: 'Branches', icon: Building },
     { href: '/audit-logs', label: 'Audit Logs', icon: Lock },
-    { href: '/profile', label: 'Settings', icon: User },
+    { href: '/profile', label: 'Settings', icon: User }
   ];
 
   const searchableRoutes = [
-    { href: '/', title: 'Overview & Analytics', category: 'Analytics', icon: BarChart3, keywords: 'dashboard revenue metrics stats kpis' },
-    { href: '/devices', title: 'Device Inventory & Lock State', category: 'Devices', icon: Laptop, keywords: 'hardware laptops imei lock serial' },
-    { href: '/customers', title: 'Customer Records & KYC', category: 'CRM', icon: Users, keywords: 'clients identity national id verifications' },
-    { href: '/financing', title: 'Hire Purchase Agreements', category: 'Financing', icon: FileText, keywords: 'contracts loans installments instalments' },
-    { href: '/rentals', title: 'Hardware Rentals & Leases', category: 'Financing', icon: Repeat, keywords: 'short term leases security deposits' },
-    { href: '/payments', title: 'Payments & HatPesa Ledger', category: 'Billing', icon: CreditCard, keywords: 'transactions mobile money collections' },
-    { href: '/returns', title: 'Returns & Inspection Workflow', category: 'Operations', icon: RotateCcw, keywords: 'reclaimed deposits refund grading' },
-    { href: '/employees', title: 'Team, Agents & Custom Roles', category: 'Organization', icon: UserPlus, keywords: 'staff managers roles agents permissions rbac workspace' },
-    { href: '/branches', title: 'Branch Hubs & Locations', category: 'Organization', icon: Building, keywords: 'offices stores locations' },
-    { href: '/audit-logs', title: 'Security & Audit Trail', category: 'Security', icon: Lock, keywords: 'hashes cryptographic compliance logs' },
-    { href: '/profile', title: 'Account Settings & Profile', category: 'Account', icon: User, keywords: 'security password email business' },
-    ...(user?.role === 'SUPER_ADMIN' ? [{ href: '/super-admin', title: 'Super-Admin Governance', category: 'Governance', icon: ShieldAlert, keywords: 'tenants platform system configuration' }] : [])
+    { href: '/', title: 'Overview', category: 'Core', icon: BarChart3, keywords: 'dashboard revenue metrics charts' },
+    { href: '/devices', title: 'Devices & Remote Locks', category: 'Core', icon: Laptop, keywords: 'hardware laptops phones imei serial lock' },
+    { href: '/customers', title: 'Customers & KYC', category: 'Core', icon: Users, keywords: 'borrowers clients identity national id' },
+    { href: '/financing', title: 'Hire Purchase Agreements', category: 'Core', icon: FileText, keywords: 'contracts loans instalments' },
+    { href: '/rentals', title: 'Equipment Rentals', category: 'Core', icon: Repeat, keywords: 'leases deposits' },
+    { href: '/payments', title: 'Payments & Gateways', category: 'Core', icon: CreditCard, keywords: 'transactions hatpesa sonicpesa ledger payout' },
+    { href: '/returns', title: 'Returns & Inspection', category: 'Core', icon: RotateCcw, keywords: 'refund grading deposit' },
+    { href: '/employees', title: 'Team, Agents & Roles', category: 'Org', icon: UserPlus, keywords: 'staff agents permissions rbac workspace' },
+    { href: '/branches', title: 'Branches', category: 'Org', icon: Building, keywords: 'offices stores locations' },
+    { href: '/audit-logs', title: 'Audit Logs', category: 'Org', icon: Lock, keywords: 'security compliance trail' },
+    { href: '/profile', title: 'Account & 2FA Settings', category: 'Org', icon: User, keywords: 'password mfa profile' },
+    ...(user?.role === 'SUPER_ADMIN'
+      ? [{ href: '/super-admin', title: 'Platform Admin', category: 'Platform', icon: ShieldAlert, keywords: 'tenants quotas governance' }]
+      : [])
   ];
 
-  const filteredRoutes = searchableRoutes.filter(item => {
+  const filteredRoutes = searchableRoutes.filter((item) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
-    return item.title.toLowerCase().includes(q) || item.category.toLowerCase().includes(q) || item.keywords.includes(q);
+    return (
+      item.title.toLowerCase().includes(q) ||
+      item.category.toLowerCase().includes(q) ||
+      item.keywords.includes(q)
+    );
   });
 
+  const currentPageTitle = PAGE_TITLES[pathname] || 'Workspace';
+  const initials = user?.email ? user.email.slice(0, 2).toUpperCase() : 'AD';
+  const roleLabel = user?.role ? user.role.replace(/_/g, ' ') : 'ADMIN';
+
   return (
-    <div className="min-h-screen bg-navy-950 text-slate-100 flex">
-      {/* Mobile Drawer Backdrop */}
+    <div className="min-h-screen bg-[#F7F8FA] text-[#101828] flex">
+      {/* Mobile Backdrop */}
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-navy-950/80 backdrop-blur-sm z-40 lg:hidden animate-fade-in"
+          className="fixed inset-0 bg-[#101828]/40 backdrop-blur-[2px] z-40 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
           aria-hidden="true"
         />
       )}
 
-      {/* Sidebar (Responsive drawer on mobile, fixed left on lg+) */}
+      {/* White Architectural Sidebar */}
       <aside
-        className={`w-64 border-r border-slate-800/80 bg-[#0d1117] flex flex-col fixed inset-y-0 z-50 transition-transform duration-300 ease-in-out lg:translate-x-0 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
+        className={`w-[236px] bg-white border-r border-[#EAECF0] flex flex-col fixed inset-y-0 z-50 transition-transform duration-200 ease-out lg:translate-x-0 ${
+          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
       >
-        <div className="px-5 h-16 border-b border-slate-800/80 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-              <ShieldCheck className="w-4 h-4" />
+        {/* Brand Header */}
+        <div className="px-4 h-[52px] border-b border-[#EAECF0] flex items-center justify-between shrink-0">
+          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-[#101828] flex items-center justify-center shrink-0">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 1.5L13.5 4V8.5C13.5 11.7 11.1 13.9 8 14.8C4.9 13.9 2.5 11.7 2.5 8.5V4L8 1.5Z" stroke="white" strokeWidth="1.5" strokeLinejoin="round" />
+                <circle cx="8" cy="7.5" r="1.5" fill="#10B981" />
+                <path d="M8 9V11.2" stroke="#10B981" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
             </div>
-            <div>
-              <div className="font-display font-semibold text-sm tracking-tight text-white flex items-center gap-1.5 leading-none">
+            <div className="min-w-0 flex items-center gap-1.5">
+              <span className="font-display font-semibold text-[14px] text-[#101828] tracking-[-0.02em] truncate">
                 HatLock
-                <span className="text-[9.5px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/70">
-                  PRO
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-500 mt-0.5 leading-none">by Luxeenet</div>
+              </span>
+              <span className="text-[9.5px] font-semibold tracking-wider px-1.5 py-0.5 rounded bg-[#F2F4F7] text-[#475467] border border-[#EAECF0]">
+                PRO
+              </span>
             </div>
-          </div>
-          {/* Close button for mobile */}
+          </Link>
           <button
+            type="button"
             onClick={() => setIsMobileMenuOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="lg:hidden p-1 rounded-md text-[#667085] hover:text-[#101828] hover:bg-[#F2F4F7]"
             aria-label="Close menu"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Navigation Links */}
-        <nav className="flex-1 px-3 py-4 space-y-1 text-sm overflow-y-auto">
-          <div className="px-3 pb-2 text-[10.5px] font-bold text-slate-400 uppercase tracking-widest">
-            Operations
-          </div>
-          {primaryNavLinks.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={`group flex items-center gap-3 py-2 px-3 rounded-lg transition-colors ${isActive
-                    ? 'bg-white/[0.06] text-white font-medium'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.03]'
-                  }`}
-              >
-                <Icon className={`w-4 h-4 shrink-0 transition-colors ${isActive ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
-                <span className="truncate">{item.label}</span>
-              </Link>
-            );
-          })}
-
-          <div className="pt-3 mt-3 border-t border-slate-800/80">
-            <div className="px-3 pb-2 text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">
-              Organization
+        {/* Navigation */}
+        <nav className="flex-1 px-2.5 py-3 space-y-4 overflow-y-auto">
+          <div className="space-y-0.5">
+            <div className="px-2.5 pb-1 text-[10.5px] font-medium text-[#98A2B3] uppercase tracking-wider">
+              Core
             </div>
-            {organizationNavLinks.map((item) => {
+            {coreNav.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
               return (
@@ -375,66 +340,101 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                   key={item.href}
                   href={item.href}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`group flex items-center gap-3 py-2 px-3 rounded-lg transition-colors ${isActive
-                      ? 'bg-white/[0.06] text-white font-medium'
-                      : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.03]'
-                    }`}
+                  className={`flex items-center gap-2.5 h-8 px-2.5 rounded-lg text-[13px] transition-colors ${
+                    isActive
+                      ? 'bg-[#F2F4F7] text-[#101828] font-medium'
+                      : 'text-[#475467] hover:text-[#101828] hover:bg-[#F9FAFB]'
+                  }`}
                 >
-                  <Icon className={`w-4 h-4 shrink-0 transition-colors ${isActive ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
+                  <Icon
+                    className={`w-[15px] h-[15px] shrink-0 ${
+                      isActive ? 'text-[#101828]' : 'text-[#667085]'
+                    }`}
+                  />
                   <span className="truncate">{item.label}</span>
                 </Link>
               );
             })}
           </div>
 
-          {/* Only display Super-Admin for SUPER_ADMIN role */}
+          <div className="space-y-0.5">
+            <div className="px-2.5 pb-1 text-[10.5px] font-medium text-[#98A2B3] uppercase tracking-wider">
+              Organization
+            </div>
+            {orgNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`flex items-center gap-2.5 h-8 px-2.5 rounded-lg text-[13px] transition-colors ${
+                    isActive
+                      ? 'bg-[#F2F4F7] text-[#101828] font-medium'
+                      : 'text-[#475467] hover:text-[#101828] hover:bg-[#F9FAFB]'
+                  }`}
+                >
+                  <Icon
+                    className={`w-[15px] h-[15px] shrink-0 ${
+                      isActive ? 'text-[#101828]' : 'text-[#667085]'
+                    }`}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+
           {user?.role === 'SUPER_ADMIN' && (
-            <div className="pt-3 mt-3 border-t border-slate-800/80">
-              <div className="px-3 pb-2 text-[10.5px] font-bold text-slate-400 uppercase tracking-widest">
-                Governance
+            <div className="space-y-0.5">
+              <div className="px-2.5 pb-1 text-[10.5px] font-medium text-[#98A2B3] uppercase tracking-wider">
+                Platform
               </div>
               <Link
                 href="/super-admin"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className={`flex items-center gap-3 py-2 px-3 transition-all ${pathname === '/super-admin'
-                    ? 'bg-amber-500/10 text-amber-300 font-medium border-l-2 border-amber-400 rounded-r-lg shadow-sm'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 rounded-lg'
-                  }`}
+                className={`flex items-center gap-2.5 h-8 px-2.5 rounded-lg text-[13px] transition-colors ${
+                  pathname === '/super-admin'
+                    ? 'bg-[#F2F4F7] text-[#101828] font-medium'
+                    : 'text-[#475467] hover:text-[#101828] hover:bg-[#F9FAFB]'
+                }`}
               >
-                <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="truncate">Super-Admin</span>
+                <ShieldAlert
+                  className={`w-[15px] h-[15px] shrink-0 ${
+                    pathname === '/super-admin' ? 'text-[#101828]' : 'text-[#667085]'
+                  }`}
+                />
+                <span className="truncate">Platform Admin</span>
               </Link>
             </div>
           )}
         </nav>
 
-        {/* Bottom user profile row */}
-        <div className="p-3 border-t border-slate-800/80 bg-[#0a0c10]/60">
-          <div className="flex items-center justify-between">
+        {/* Bottom User Profile */}
+        <div className="p-2.5 border-t border-[#EAECF0] shrink-0">
+          <div className="flex items-center justify-between gap-1">
             <Link
               href="/profile"
               onClick={() => setIsMobileMenuOpen(false)}
-              title="Manage Profile & Settings"
-              className="flex items-center gap-2.5 truncate hover:bg-white/[0.04] p-1.5 rounded-lg transition-colors flex-1 mr-1 group"
+              className="flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-[#F9FAFB] transition-colors min-w-0 flex-1"
             >
-              <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700/80 text-slate-100 font-semibold text-xs flex items-center justify-center uppercase shrink-0">
-                {user?.email ? user.email.slice(0, 2).toUpperCase() : 'AD'}
+              <div className="w-7 h-7 rounded-full bg-[#F2F4F7] border border-[#EAECF0] text-[#344054] font-semibold text-[11px] flex items-center justify-center shrink-0">
+                {initials}
               </div>
-              <div className="truncate text-left min-w-0">
-                <div className="text-xs font-medium text-white truncate flex items-center gap-1">
-                  <span className="truncate">{user?.email ? user.email.split('@')[0] : 'Luxeenet'}</span>
-                  <BadgeCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-medium text-[#101828] truncate">
+                  {user?.email ? user.email.split('@')[0] : 'Admin'}
                 </div>
-                <div className="text-[10.5px] text-slate-400 truncate">
-                  {user?.role?.replace('_', ' ') || 'SUPER ADMIN'}
-                </div>
+                <div className="text-[10.5px] text-[#667085] truncate">{roleLabel}</div>
               </div>
             </Link>
 
             <button
+              type="button"
               onClick={handleLogout}
-              title="Sign Out"
-              className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0"
+              title="Sign out"
+              className="p-1.5 rounded-lg text-[#667085] hover:text-[#B42318] hover:bg-[#FEF3F2] transition-colors shrink-0"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -442,41 +442,33 @@ export default function DashboardShell({ children }: { children: React.ReactNode
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <div className="flex-1 lg:ml-64 flex flex-col min-h-screen min-w-0">
-        {/* Top Bar */}
-        <header className="h-16 border-b border-slate-800/80 bg-[#0b0f19]/80 backdrop-blur-md sticky top-0 z-20 flex items-center justify-between px-4 sm:px-6 lg:px-8 gap-3">
-          <div className="flex items-center gap-3 shrink-0">
-            {/* Mobile Hamburger Button */}
+      {/* Main Column */}
+      <div className="flex-1 lg:ml-[236px] flex flex-col min-h-screen min-w-0">
+        {/* Slim Top Header */}
+        <header className="h-[52px] bg-white/95 backdrop-blur-sm border-b border-[#EAECF0] sticky top-0 z-20 flex items-center justify-between px-4 sm:px-6 gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
+              type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="lg:hidden p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 border border-slate-800 transition-colors"
-              aria-label="Toggle Navigation Menu"
+              className="lg:hidden btn-ghost h-8 w-8 p-0"
+              aria-label="Toggle Menu"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4" />
             </button>
 
-            <div className="text-xs font-medium text-slate-400 hidden xl:flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span className="text-slate-200 font-medium truncate max-w-[200px]">
+            <div className="flex items-center gap-1.5 text-[13px] min-w-0">
+              <span className="text-[#667085] hidden sm:inline truncate max-w-[160px]">
                 {user?.businessName || 'Workspace'}
               </span>
+              <span className="text-[#D0D5DD] hidden sm:inline">/</span>
+              <span className="font-medium text-[#101828] truncate">{currentPageTitle}</span>
             </div>
-            {user?.email && (
-              <Link
-                href="/profile"
-                className="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800/80 text-slate-300 border border-slate-700/60 hover:border-emerald-500/40 hover:text-emerald-400 transition-colors truncate max-w-[200px]"
-              >
-                <UserCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="truncate">{user.email}</span>
-              </Link>
-            )}
           </div>
 
-          {/* Metis-inspired Global Search Bar */}
-          <div className="relative flex-1 max-w-md mx-2" ref={searchContainerRef}>
-            <div className="relative flex items-center">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Compact Search */}
+            <div className="relative hidden sm:block w-52 md:w-64" ref={searchContainerRef}>
+              <Search className="w-3.5 h-3.5 text-[#98A2B3] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 ref={searchInputRef}
                 type="search"
@@ -486,287 +478,195 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                   setIsSearchOpen(true);
                 }}
                 onFocus={() => setIsSearchOpen(true)}
-                placeholder="Search... (Ctrl+K)"
-                className="w-full pl-9 pr-16 py-1.5 text-xs bg-slate-900/90 text-slate-100 placeholder-slate-400 border border-slate-700/80 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500/60 focus:border-emerald-500/80 transition-all shadow-inner"
-                aria-label="Search dashboard"
+                placeholder="Search pages…"
+                className="w-full h-8 pl-8 pr-12 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] text-xs text-[#101828] placeholder-[#98A2B3] focus:outline-none focus:bg-white focus:border-[#059669] focus:ring-2 focus:ring-emerald-500/10 transition-all"
               />
-              <div className="absolute right-2 flex items-center gap-1 pointer-events-none">
-                <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-medium text-slate-400 bg-slate-800/80 border border-slate-700 rounded shadow-xs">
-                  Ctrl+K
-                </kbd>
-              </div>
-            </div>
+              <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono text-[#667085] bg-white border border-[#EAECF0] rounded">
+                ⌘K
+              </kbd>
 
-            {/* Search Results Dropdown */}
-            {isSearchOpen && (
-              <div className="absolute top-full left-0 right-0 mt-1.5 bg-[#11151d] border border-slate-700/80 shadow-2xl rounded-xl z-50 overflow-hidden divide-y divide-slate-800/80 animate-fade-in">
-                <div className="px-3 py-2 text-[10.5px] font-bold text-slate-400 uppercase tracking-wider bg-[#0b0f19]/80 flex items-center justify-between">
-                  <span>{searchQuery ? `Matching Results (${filteredRoutes.length})` : 'Quick Navigation'}</span>
-                  <span className="text-[10px] lowercase text-slate-500 font-normal">esc to close</span>
-                </div>
-                <div className="max-h-72 overflow-y-auto py-1">
-                  {filteredRoutes.length === 0 ? (
-                    <div className="p-4 text-center text-xs text-slate-400">
-                      No matching destinations found for &quot;{searchQuery}&quot;.
-                    </div>
-                  ) : (
-                    filteredRoutes.map((route) => {
-                      const RouteIcon = route.icon;
-                      return (
-                        <button
-                          key={route.href}
-                          type="button"
-                          onClick={() => {
-                            router.push(route.href);
-                            setIsSearchOpen(false);
-                            setSearchQuery('');
-                          }}
-                          className="w-full px-3 py-2 text-left flex items-center justify-between hover:bg-slate-800/60 transition-colors group"
-                        >
-                          <div className="flex items-center gap-2.5 truncate">
-                            <div className="w-7 h-7 rounded-md bg-slate-800 text-emerald-400 flex items-center justify-center shrink-0 group-hover:bg-emerald-500/20 transition-colors">
-                              <RouteIcon className="w-3.5 h-3.5" />
-                            </div>
-                            <div className="truncate">
-                              <div className="text-xs font-medium text-slate-200 group-hover:text-white truncate">
+              {isSearchOpen && (
+                <div className="absolute right-0 top-full mt-1.5 w-80 bg-white border border-[#EAECF0] shadow-dropdown rounded-xl z-50 overflow-hidden">
+                  <div className="px-3 py-1.5 border-b border-[#EAECF0] bg-[#F9FAFB] text-[10.5px] font-medium text-[#667085] flex items-center justify-between">
+                    <span>{searchQuery ? `Results (${filteredRoutes.length})` : 'Quick Jump'}</span>
+                    <span className="text-[#98A2B3]">ESC</span>
+                  </div>
+                  <div className="max-h-64 overflow-y-auto p-1">
+                    {filteredRoutes.length === 0 ? (
+                      <div className="py-6 text-center text-xs text-[#667085]">No matching pages.</div>
+                    ) : (
+                      filteredRoutes.map((route) => {
+                        const RouteIcon = route.icon;
+                        return (
+                          <button
+                            key={route.href}
+                            type="button"
+                            onClick={() => {
+                              router.push(route.href);
+                              setIsSearchOpen(false);
+                              setSearchQuery('');
+                            }}
+                            className="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between hover:bg-[#F9FAFB] transition-colors"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <RouteIcon className="w-3.5 h-3.5 text-[#667085] shrink-0" />
+                              <span className="text-xs font-medium text-[#101828] truncate">
                                 {route.title}
-                              </div>
-                              <div className="text-[10px] text-slate-400 truncate">
-                                {route.href}
-                              </div>
+                              </span>
                             </div>
-                          </div>
-                          <span className="text-[10px] font-medium text-slate-400 px-1.5 py-0.5 rounded bg-slate-800/60 border border-slate-700/60 shrink-0 ml-2">
-                            {route.category}
-                          </span>
-                        </button>
-                      );
-                    })
-                  )}
+                            <span className="text-[10px] text-[#667085] px-1.5 py-0.5 rounded bg-[#F2F4F7]">
+                              {route.category}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="hidden sm:flex items-center gap-2 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-300">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              System Online
+              )}
             </div>
 
-            {/* Fullscreen Toggle */}
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="btn-ghost h-8 w-8 p-0"
-              title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
-              aria-label="Toggle Full Screen"
+              className="btn-ghost h-8 w-8 p-0 hidden md:inline-flex"
+              title={isFullscreen ? 'Exit full screen' : 'Full screen'}
+              aria-label="Toggle full screen"
             >
-              {isFullscreen ? (
-                <Minimize2 className="w-4 h-4 text-emerald-400" />
-              ) : (
-                <Maximize2 className="w-4 h-4" />
-              )}
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
 
-            {/* Notification Bell with Dropdown */}
+            {/* Activity / Audit Bell */}
             <div className="relative" ref={notifRef}>
               <button
+                type="button"
                 onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-                className={`inline-flex items-center justify-center h-8 w-8 rounded-lg transition-colors relative ${isNotificationsOpen
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-                  }`}
-                title="Recent Activity"
+                className="btn-ghost h-8 w-8 p-0 relative"
+                title="Recent activity"
+                aria-label="Recent activity"
               >
                 <Bell className="w-4 h-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 text-[#0a0c10] font-semibold text-[10px] flex items-center justify-center tabular-nums">
-                    {unreadCount}
-                  </span>
+                {notifications.length > 0 && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#059669] absolute top-1.5 right-1.5" />
                 )}
               </button>
 
-              {/* Notification Center Dropdown */}
               {isNotificationsOpen && (
-                <div className="absolute right-0 mt-3 w-84 sm:w-96 rounded-2xl bg-navy-900 border border-slate-700 shadow-2xl z-50 overflow-hidden animate-fade-in">
-                  <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-navy-950/80">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-white">Notifications</span>
-                      {unreadCount > 0 && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                          {unreadCount} unread
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {unreadCount > 0 && (
-                        <button
-                          onClick={markAllAsRead}
-                          className="text-xs text-slate-400 hover:text-emerald-400 transition-colors flex items-center gap-1"
-                          title="Mark all as read"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                          Mark all
-                        </button>
-                      )}
-                      {notifications.length > 0 && (
-                        <button
-                          onClick={clearAllNotifications}
-                          className="text-xs text-slate-400 hover:text-rose-400 transition-colors flex items-center gap-1 ml-2"
-                          title="Clear all"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
+                <div className="absolute right-0 mt-1.5 w-80 sm:w-96 rounded-xl bg-white border border-[#EAECF0] shadow-dropdown z-50 overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-[#EAECF0] bg-[#F9FAFB] flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#101828]">Recent Activity</span>
+                    {notifications.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setNotifications([])}
+                        className="text-[11px] text-[#667085] hover:text-[#B42318] inline-flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Clear
+                      </button>
+                    )}
                   </div>
-
-                  <div className="max-h-80 overflow-y-auto divide-y divide-slate-800/60">
+                  <div className="max-h-80 overflow-y-auto divide-y divide-[#EAECF0]">
                     {notifications.length === 0 ? (
-                      <div className="p-8 text-center text-slate-500 text-xs">
-                        No notifications to display.
-                      </div>
+                      <div className="p-8 text-center text-xs text-[#667085]">No recent events.</div>
                     ) : (
                       notifications.map((item) => (
-                        <div
-                          key={item.id}
-                          onClick={() => markSingleAsRead(item.id)}
-                          className={`p-3.5 flex items-start gap-3 transition-colors cursor-pointer hover:bg-slate-800/40 ${item.unread ? 'bg-emerald-500/5' : ''
-                            }`}
-                        >
+                        <div key={item.id} className="px-4 py-3 flex items-start gap-2.5 hover:bg-[#F9FAFB]">
                           <div className="mt-0.5 shrink-0">
-                            {item.type === 'danger' && (
-                              <div className="w-7 h-7 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center">
-                                <AlertTriangle className="w-3.5 h-3.5" />
-                              </div>
-                            )}
-                            {item.type === 'success' && (
-                              <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                              </div>
-                            )}
-                            {item.type === 'warning' && (
-                              <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
-                                <AlertTriangle className="w-3.5 h-3.5" />
-                              </div>
-                            )}
-                            {item.type === 'info' && (
-                              <div className="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
-                                <Info className="w-3.5 h-3.5" />
-                              </div>
-                            )}
+                            {item.type === 'danger' && <AlertTriangle className="w-4 h-4 text-[#B42318]" />}
+                            {item.type === 'success' && <CheckCircle2 className="w-4 h-4 text-[#059669]" />}
+                            {item.type === 'warning' && <AlertTriangle className="w-4 h-4 text-[#B54708]" />}
+                            {item.type === 'info' && <Info className="w-4 h-4 text-[#175CD3]" />}
                           </div>
-
-                          <div className="flex-1 min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-semibold text-white truncate">
+                              <span className="text-xs font-medium text-[#101828] truncate">
                                 {item.title}
                               </span>
-                              <span className="text-[10px] text-slate-500 whitespace-nowrap">
+                              <span className="text-[10px] text-[#98A2B3] whitespace-nowrap">
                                 {item.time}
                               </span>
                             </div>
-                            <p className="text-xs text-slate-300 mt-0.5 line-clamp-2 leading-relaxed">
-                              {item.desc}
-                            </p>
+                            <p className="text-[11px] text-[#667085] mt-0.5 truncate">{item.desc}</p>
                           </div>
-
-                          {item.unread && (
-                            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-1.5" />
-                          )}
                         </div>
                       ))
                     )}
                   </div>
-
-                  <div className="p-2.5 text-center bg-navy-950/80 border-t border-slate-800">
+                  <div className="px-4 py-2 border-t border-[#EAECF0] bg-[#F9FAFB] text-center">
                     <Link
                       href="/audit-logs"
                       onClick={() => setIsNotificationsOpen(false)}
-                      className="text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
+                      className="text-xs font-medium text-[#059669] hover:text-[#047857]"
                     >
-                      View all system audit logs &rarr;
+                      View audit log
                     </Link>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Executive Circular Profile Menu */}
+            {/* Profile Menu */}
             <div className="relative" ref={profileDropdownRef}>
               <button
                 type="button"
                 onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                className="group relative flex items-center focus:outline-none ml-1"
-                title="Account & Profile Settings"
-                aria-label="User Profile Menu"
+                className="w-8 h-8 rounded-full bg-[#101828] text-white text-[11px] font-semibold flex items-center justify-center hover:bg-[#1D2939] transition-colors"
+                aria-label="Account menu"
               >
-                <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700/80 hover:border-slate-500 text-slate-100 font-semibold text-xs flex items-center justify-center uppercase transition-colors">
-                  {user?.email ? user.email.slice(0, 2).toUpperCase() : 'AD'}
-                </div>
-                <span className="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-[#0a0c10] absolute bottom-0 right-0" />
+                {initials}
               </button>
 
-              {/* Profile Dropdown Menu */}
               {isProfileMenuOpen && (
-                <div className="absolute right-0 mt-3 w-64 rounded-xl bg-[#11151d] border border-slate-800 shadow-2xl z-50 overflow-hidden divide-y divide-slate-800/80">
-                  <div className="p-3.5 bg-[#0a0c10]/80 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 text-slate-100 font-semibold text-xs flex items-center justify-center uppercase shrink-0">
-                      {user?.email ? user.email.slice(0, 2).toUpperCase() : 'AD'}
+                <div className="absolute right-0 mt-1.5 w-60 rounded-xl bg-white border border-[#EAECF0] shadow-dropdown z-50 overflow-hidden divide-y divide-[#EAECF0]">
+                  <div className="p-3 bg-[#F9FAFB]">
+                    <div className="text-xs font-semibold text-[#101828] truncate">
+                      {user?.email ? user.email.split('@')[0] : 'Admin'}
                     </div>
-                    <div className="truncate">
-                      <div className="text-xs font-semibold text-white truncate flex items-center gap-1">
-                        <span className="truncate">{user?.email ? user.email.split('@')[0] : 'Administrator'}</span>
-                        <BadgeCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      </div>
-                      <div className="text-[11px] text-slate-400 truncate font-mono">
-                        {user?.email || 'admin@luxeenet.com'}
-                      </div>
-                      <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-slate-800 text-slate-300 border border-slate-700/70 uppercase tracking-wider">
-                        {user?.role?.replace('_', ' ') || 'SUPER ADMIN'}
-                      </span>
-                    </div>
+                    <div className="text-[11px] text-[#667085] font-mono truncate">{user?.email}</div>
+                    <span className="inline-block mt-1.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-white text-[#475467] border border-[#EAECF0]">
+                      {roleLabel}
+                    </span>
                   </div>
 
-                  <div className="py-1 text-xs">
+                  <div className="p-1 text-xs">
                     <Link
                       href="/profile"
                       onClick={() => setIsProfileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors"
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[#344054] hover:bg-[#F9FAFB]"
                     >
-                      <User className="w-4 h-4 text-emerald-400" />
-                      <span>Profile &amp; Account</span>
+                      <User className="w-3.5 h-3.5 text-[#667085]" />
+                      Account &amp; 2FA
                     </Link>
                     <Link
-                      href="/profile"
+                      href="/employees?tab=workspace"
                       onClick={() => setIsProfileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors"
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[#344054] hover:bg-[#F9FAFB]"
                     >
-                      <Lock className="w-4 h-4 text-indigo-400" />
-                      <span>Security &amp; Password</span>
+                      <Building className="w-3.5 h-3.5 text-[#667085]" />
+                      Workspace Settings
                     </Link>
                     <Link
                       href="/audit-logs"
                       onClick={() => setIsProfileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors"
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[#344054] hover:bg-[#F9FAFB]"
                     >
-                      <ShieldAlert className="w-4 h-4 text-cyan-400" />
-                      <span>Security Audit Logs</span>
+                      <Lock className="w-3.5 h-3.5 text-[#667085]" />
+                      Audit Trail
                     </Link>
                   </div>
 
-                  <div className="p-1.5 bg-[#0b0f19]/60">
+                  <div className="p-1">
                     <button
                       type="button"
                       onClick={() => {
                         setIsProfileMenuOpen(false);
                         handleLogout();
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 text-xs font-semibold transition-colors"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[#B42318] hover:bg-[#FEF3F2] text-xs font-medium"
                     >
-                      <LogOut className="w-4 h-4" />
-                      <span>Sign Out</span>
+                      <LogOut className="w-3.5 h-3.5" />
+                      Sign out
                     </button>
                   </div>
                 </div>
@@ -775,8 +675,8 @@ export default function DashboardShell({ children }: { children: React.ReactNode
           </div>
         </header>
 
-        {/* Page Body */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto min-w-0 max-w-full">
+        {/* Main Canvas */}
+        <main className="flex-1 p-4 sm:p-6 min-w-0 max-w-full">
           {children}
         </main>
       </div>

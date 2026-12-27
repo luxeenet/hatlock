@@ -208,14 +208,14 @@ function ProfileContent() {
   const getAccentBorder = () => {
     switch (avatarTheme) {
       case 'emerald':
-        return 'border-emerald-500/60 bg-emerald-950/40';
+        return 'border-[#059669] bg-[#ECFDF3]';
       case 'blue':
-        return 'border-sky-500/60 bg-sky-950/40';
+        return 'border-[#2E90FA] bg-[#EFF8FF]';
       case 'amber':
-        return 'border-amber-500/60 bg-amber-950/40';
+        return 'border-[#F79009] bg-[#FFFAEB]';
       case 'slate':
       default:
-        return 'border-slate-700 bg-slate-800';
+        return 'border-[#D0D5DD] bg-[#F2F4F7]';
     }
   };
 
@@ -230,7 +230,7 @@ function ProfileContent() {
 
   if (loading && !profile) {
     return (
-      <div className="p-10 text-center text-xs text-slate-400">
+      <div className="p-10 text-center text-xs text-[#667085]">
         <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2.5" />
         Loading account profile...
       </div>
@@ -244,50 +244,50 @@ function ProfileContent() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
           <div className="relative shrink-0">
             <div
-              className={`w-16 h-16 rounded-full border-2 ${getAccentBorder()} flex items-center justify-center text-white font-display font-semibold text-xl uppercase select-none`}
+              className={`w-16 h-16 rounded-full border-2 ${getAccentBorder()} flex items-center justify-center text-[#101828] font-display font-semibold text-xl uppercase select-none`}
             >
               {userInitials}
             </div>
             <div
               title="Verified Account"
-              className="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-[#11151d] flex items-center justify-center border border-slate-800"
+              className="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-white flex items-center justify-center border border-[#EAECF0]"
             >
-              <Check className="w-3 h-3 text-emerald-400" />
+              <Check className="w-3 h-3 text-[#059669]" />
             </div>
           </div>
 
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-semibold text-white tracking-tight truncate">{displayName}</h1>
-              <BadgeCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700/70">
+              <h1 className="text-lg font-semibold text-[#101828] tracking-tight truncate">{displayName}</h1>
+              <BadgeCheck className="w-4 h-4 text-[#059669] shrink-0" />
+              <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-[#F2F4F7] text-[#344054] border border-[#D0D5DD]">
                 {profile?.role?.replace('_', ' ') || 'USER'}
               </span>
               {(profile?.customRoles || []).map((cr) => (
                 <span
                   key={cr.id}
-                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20"
+                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#ECFDF3] text-[#027A48] border border-[#ABEFC6]"
                 >
                   {cr.name}
                 </span>
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 mt-1.5">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-[#667085] mt-1.5">
               <span className="inline-flex items-center gap-1 font-mono text-[11px]">
-                <Mail className="w-3.5 h-3.5 text-slate-500" />
+                <Mail className="w-3.5 h-3.5 text-[#667085]" />
                 {profile?.email}
               </span>
               <span className="inline-flex items-center gap-1">
-                <Building className="w-3.5 h-3.5 text-slate-500" />
-                <span className="text-slate-200">{workspaceName}</span>
+                <Building className="w-3.5 h-3.5 text-[#667085]" />
+                <span className="text-[#344054]">{workspaceName}</span>
               </span>
               <span className="inline-flex items-center gap-1 text-[11px]">
-                <Shield className="w-3.5 h-3.5 text-slate-500" />
+                <Shield className="w-3.5 h-3.5 text-[#667085]" />
                 {profile?.mfaEnabled ? (
-                  <span className="text-emerald-400">2FA Enabled</span>
+                  <span className="text-[#059669]">2FA Enabled</span>
                 ) : (
-                  <span className="text-amber-400">2FA Not Enabled</span>
+                  <span className="text-[#B54708]">2FA Not Enabled</span>
                 )}
               </span>
             </div>
@@ -305,8 +305,8 @@ function ProfileContent() {
         <div
           className={`px-3.5 py-2.5 rounded-lg border flex items-center gap-2 text-xs ${
             feedback.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/25 text-rose-300'
+              ? 'bg-[#ECFDF3] border-[#ABEFC6] text-[#027A48]'
+              : 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]'
           }`}
         >
           {feedback.type === 'success' ? (
@@ -319,7 +319,7 @@ function ProfileContent() {
       )}
 
       {/* Compact Tabs */}
-      <div className="flex items-center gap-1 border-b border-slate-800/80 overflow-x-auto">
+      <div className="flex items-center gap-1 border-b border-[#EAECF0] overflow-x-auto">
         {[
           { key: 'profile', label: 'Personal Details', icon: User },
           { key: 'security', label: 'Security & 2FA', icon: Lock },
@@ -335,8 +335,8 @@ function ProfileContent() {
               onClick={() => setActiveTab(tab.key as any)}
               className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium border-b-2 transition-colors whitespace-nowrap ${
                 active
-                  ? 'border-emerald-500 text-white'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
+                  ? 'border-[#101828] text-[#101828]'
+                  : 'border-transparent text-[#667085] hover:text-[#344054]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -351,10 +351,10 @@ function ProfileContent() {
         <div className="space-y-4">
           <div className="metis-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-white">Avatar Accent</div>
-              <p className="text-[11px] text-slate-400 mt-0.5">Choose a subtle border tone for your initials badge.</p>
+              <div className="text-xs font-semibold text-[#101828]">Avatar Accent</div>
+              <p className="text-[11px] text-[#667085] mt-0.5">Choose a subtle border tone for your initials badge.</p>
             </div>
-            <div className="flex items-center gap-2 bg-[#0a0c10] p-1.5 rounded-lg border border-slate-800 w-fit">
+            <div className="flex items-center gap-2 bg-[#F9FAFB] p-1.5 rounded-lg border border-[#EAECF0] w-fit">
               {(['slate', 'emerald', 'blue', 'amber'] as const).map((tone) => (
                 <button
                   key={tone}
@@ -369,7 +369,7 @@ function ProfileContent() {
                       : tone === 'blue'
                       ? 'bg-sky-600'
                       : 'bg-amber-600'
-                  } ${avatarTheme === tone ? 'ring-2 ring-white opacity-100' : 'opacity-50 hover:opacity-100'}`}
+                  } ${avatarTheme === tone ? 'ring-2 ring-[#101828] ring-offset-1 opacity-100' : 'opacity-50 hover:opacity-100'}`}
                 />
               ))}
             </div>
@@ -378,7 +378,7 @@ function ProfileContent() {
           <form onSubmit={handleProfileSubmit} className="metis-card p-5 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">First Name</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">First Name</label>
                 <input
                   type="text"
                   value={formData.firstName}
@@ -388,7 +388,7 @@ function ProfileContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Last Name</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Last Name</label>
                 <input
                   type="text"
                   value={formData.lastName}
@@ -398,7 +398,7 @@ function ProfileContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Work Email</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Work Email</label>
                 <input
                   type="email"
                   disabled
@@ -408,9 +408,9 @@ function ProfileContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">
                   <span className="inline-flex items-center gap-1">
-                    <Phone className="w-3 h-3 text-slate-500" />
+                    <Phone className="w-3 h-3 text-[#667085]" />
                     Phone Number
                   </span>
                 </label>
@@ -424,9 +424,9 @@ function ProfileContent() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">
                   <span className="inline-flex items-center gap-1">
-                    <Briefcase className="w-3 h-3 text-slate-500" />
+                    <Briefcase className="w-3 h-3 text-[#667085]" />
                     Job Title / Position
                   </span>
                 </label>
@@ -440,7 +440,7 @@ function ProfileContent() {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-800/80 flex justify-end">
+            <div className="pt-3 border-t border-[#EAECF0] flex justify-end">
               <button type="submit" disabled={saving} className="btn-primary">
                 <Save className="w-3.5 h-3.5" />
                 {saving ? 'Saving...' : 'Save Changes'}
@@ -454,19 +454,19 @@ function ProfileContent() {
       {activeTab === 'security' && (
         <div className="space-y-4">
           <form onSubmit={handlePasswordSubmit} className="metis-card p-5 space-y-4">
-            <div className="pb-3 border-b border-slate-800/80">
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-emerald-400" />
+            <div className="pb-3 border-b border-[#EAECF0]">
+              <h2 className="text-sm font-semibold text-[#101828] flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-[#059669]" />
                 Change Password
               </h2>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-[#667085] mt-0.5">
                 Use at least 8 characters. Changing your password revokes other refresh sessions.
               </p>
             </div>
 
             <div className="max-w-md space-y-3">
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Current Password</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Current Password</label>
                 <div className="relative">
                   <input
                     type={showCurrentPass ? 'text' : 'password'}
@@ -478,7 +478,7 @@ function ProfileContent() {
                   <button
                     type="button"
                     onClick={() => setShowCurrentPass(!showCurrentPass)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#667085] hover:text-[#344054]"
                   >
                     {showCurrentPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
@@ -486,7 +486,7 @@ function ProfileContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">New Password</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">New Password</label>
                 <div className="relative">
                   <input
                     type={showNewPass ? 'text' : 'password'}
@@ -498,7 +498,7 @@ function ProfileContent() {
                   <button
                     type="button"
                     onClick={() => setShowNewPass(!showNewPass)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#667085] hover:text-[#344054]"
                   >
                     {showNewPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
@@ -506,7 +506,7 @@ function ProfileContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Confirm New Password</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Confirm New Password</label>
                 <div className="relative">
                   <input
                     type={showConfirmPass ? 'text' : 'password'}
@@ -518,7 +518,7 @@ function ProfileContent() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPass(!showConfirmPass)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#667085] hover:text-[#344054]"
                   >
                     {showConfirmPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
@@ -526,7 +526,7 @@ function ProfileContent() {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-800/80 flex justify-end">
+            <div className="pt-3 border-t border-[#EAECF0] flex justify-end">
               <button type="submit" disabled={saving} className="btn-primary">
                 <Save className="w-3.5 h-3.5" />
                 {saving ? 'Updating...' : 'Update Password'}
@@ -538,12 +538,12 @@ function ProfileContent() {
           <div className="metis-card p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-slate-800 border border-slate-700/80 text-emerald-400">
+                <div className="p-2 rounded-lg bg-[#F2F4F7] border border-[#D0D5DD] text-[#059669]">
                   <Shield className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-white">Two-Factor Authentication (TOTP)</h3>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <h3 className="text-sm font-semibold text-[#101828]">Two-Factor Authentication (TOTP)</h3>
+                  <p className="text-[11px] text-[#667085] mt-0.5">
                     Protect sign-ins with Google Authenticator, Authy, or 1Password.
                   </p>
                 </div>
@@ -551,8 +551,8 @@ function ProfileContent() {
               <span
                 className={`px-2 py-0.5 rounded-full text-[10.5px] font-medium border w-fit ${
                   profile?.mfaEnabled
-                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                    : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                    ? 'bg-[#ECFDF3] text-[#059669] border-[#ABEFC6]'
+                    : 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]'
                 }`}
               >
                 {profile?.mfaEnabled ? 'Enabled' : 'Disabled'}
@@ -561,7 +561,7 @@ function ProfileContent() {
 
             {!profile?.mfaEnabled ? (
               !mfaSetup ? (
-                <div className="pt-2 border-t border-slate-800/80 flex justify-end">
+                <div className="pt-2 border-t border-[#EAECF0] flex justify-end">
                   <button
                     type="button"
                     onClick={handleStartMfaSetup}
@@ -573,11 +573,11 @@ function ProfileContent() {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleEnableMfa} className="pt-3 border-t border-slate-800/80 space-y-3 max-w-md">
-                  <p className="text-[11px] text-slate-300 leading-relaxed">{mfaSetup.instructions}</p>
-                  <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-2">
+                <form onSubmit={handleEnableMfa} className="pt-3 border-t border-[#EAECF0] space-y-3 max-w-md">
+                  <p className="text-[11px] text-[#344054] leading-relaxed">{mfaSetup.instructions}</p>
+                  <div className="p-3 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+                      <span className="text-[10px] uppercase tracking-wider text-[#667085] font-semibold">
                         Setup Key
                       </span>
                       <button
@@ -587,16 +587,16 @@ function ProfileContent() {
                           setCopiedSecret(true);
                           setTimeout(() => setCopiedSecret(false), 2500);
                         }}
-                        className="text-[11px] text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1"
+                        className="text-[11px] text-[#059669] hover:text-[#027A48] inline-flex items-center gap-1"
                       >
                         {copiedSecret ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                         {copiedSecret ? 'Copied' : 'Copy'}
                       </button>
                     </div>
-                    <div className="font-mono text-xs text-white break-all">{mfaSetup.secret}</div>
+                    <div className="font-mono text-xs text-[#101828] break-all">{mfaSetup.secret}</div>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                    <label className="block text-[11px] font-medium text-[#344054] mb-1">
                       6-Digit Authenticator Code
                     </label>
                     <input
@@ -620,8 +620,8 @@ function ProfileContent() {
                 </form>
               )
             ) : (
-              <form onSubmit={handleDisableMfa} className="pt-3 border-t border-slate-800/80 space-y-3 max-w-md">
-                <div className="text-[11px] text-slate-400">
+              <form onSubmit={handleDisableMfa} className="pt-3 border-t border-[#EAECF0] space-y-3 max-w-md">
+                <div className="text-[11px] text-[#667085]">
                   To disable 2FA, confirm your account password and a current 6-digit code.
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -653,16 +653,16 @@ function ProfileContent() {
           {/* Current Session */}
           <div className="metis-card p-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <Laptop className="w-4 h-4 text-slate-400" />
+              <Laptop className="w-4 h-4 text-[#667085]" />
               <div>
-                <div className="text-xs font-medium text-white">Current Browser Session</div>
-                <div className="text-[11px] text-slate-500 font-mono">
+                <div className="text-xs font-medium text-[#101828]">Current Browser Session</div>
+                <div className="text-[11px] text-[#667085] font-mono">
                   ES256 signed JWT
                   {profile?.lastLoginAt ? ` • Last login ${new Date(profile.lastLoginAt).toLocaleString()}` : ''}
                 </div>
               </div>
             </div>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6]">
               ACTIVE
             </span>
           </div>
@@ -672,10 +672,10 @@ function ProfileContent() {
       {/* TAB 3: WORKSPACE INFO */}
       {activeTab === 'business' && (
         <div className="metis-card p-5 space-y-4">
-          <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#EAECF0]">
             <div>
-              <h2 className="text-sm font-semibold text-white">Workspace &amp; Tenancy</h2>
-              <p className="text-[11px] text-slate-400 mt-0.5">Live organization details stored in PostgreSQL.</p>
+              <h2 className="text-sm font-semibold text-[#101828]">Workspace &amp; Tenancy</h2>
+              <p className="text-[11px] text-[#667085] mt-0.5">Organization profile and tenant metadata.</p>
             </div>
             <Link href="/employees?tab=workspace" className="btn-secondary">
               Edit Settings
@@ -683,14 +683,14 @@ function ProfileContent() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800/80">
-              <div className="text-[10.5px] uppercase text-slate-500 font-semibold">Organization Name</div>
-              <div className="text-sm font-semibold text-white mt-1">{workspaceName}</div>
+            <div className="p-3.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0]">
+              <div className="text-[10.5px] uppercase text-[#667085] font-semibold">Organization Name</div>
+              <div className="text-sm font-semibold text-[#101828] mt-1">{workspaceName}</div>
             </div>
 
-            <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800/80">
+            <div className="p-3.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0]">
               <div className="flex items-center justify-between">
-                <span className="text-[10.5px] uppercase text-slate-500 font-semibold">Tenant UUID</span>
+                <span className="text-[10.5px] uppercase text-[#667085] font-semibold">Tenant UUID</span>
                 {workspaceId && (
                   <button
                     type="button"
@@ -699,42 +699,42 @@ function ProfileContent() {
                       setCopiedId(true);
                       setTimeout(() => setCopiedId(false), 2500);
                     }}
-                    className="text-[11px] text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1"
+                    className="text-[11px] text-[#059669] hover:text-[#027A48] inline-flex items-center gap-1"
                   >
                     {copiedId ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                     {copiedId ? 'Copied' : 'Copy'}
                   </button>
                 )}
               </div>
-              <div className="text-[11px] font-mono text-slate-300 truncate mt-1">{workspaceId || '—'}</div>
+              <div className="text-[11px] font-mono text-[#344054] truncate mt-1">{workspaceId || '—'}</div>
             </div>
 
-            <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800/80">
-              <div className="text-[10.5px] uppercase text-slate-500 font-semibold">Support Contact</div>
-              <div className="text-slate-200 mt-1 font-mono text-[11px]">
+            <div className="p-3.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0]">
+              <div className="text-[10.5px] uppercase text-[#667085] font-semibold">Support Contact</div>
+              <div className="text-[#344054] mt-1 font-mono text-[11px]">
                 {business?.email || '—'} {business?.phone ? `• ${business.phone}` : ''}
               </div>
             </div>
 
-            <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800/80">
-              <div className="text-[10.5px] uppercase text-slate-500 font-semibold">Location</div>
-              <div className="text-slate-200 mt-1 inline-flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-slate-500" />
+            <div className="p-3.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0]">
+              <div className="text-[10.5px] uppercase text-[#667085] font-semibold">Location</div>
+              <div className="text-[#344054] mt-1 inline-flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#667085]" />
                 {[business?.address, business?.city, business?.country].filter(Boolean).join(', ') || '—'}
               </div>
             </div>
 
-            <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800/80">
-              <div className="text-[10.5px] uppercase text-slate-500 font-semibold">Subscription Plan</div>
-              <div className="text-slate-200 mt-1">
+            <div className="p-3.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0]">
+              <div className="text-[10.5px] uppercase text-[#667085] font-semibold">Subscription Plan</div>
+              <div className="text-[#344054] mt-1">
                 {business?.subscription?.plan?.name || 'Enterprise'} •{' '}
-                <span className="text-emerald-400">{business?.subscription?.status || business?.status || 'ACTIVE'}</span>
+                <span className="text-[#059669]">{business?.subscription?.status || business?.status || 'ACTIVE'}</span>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800/80">
-              <div className="text-[10.5px] uppercase text-slate-500 font-semibold">Effective Permissions</div>
-              <div className="text-slate-200 mt-1 tabular-nums">
+            <div className="p-3.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0]">
+              <div className="text-[10.5px] uppercase text-[#667085] font-semibold">Effective Permissions</div>
+              <div className="text-[#344054] mt-1 tabular-nums">
                 {profile?.isWildcardAccess
                   ? 'Full tenant permissions'
                   : `${profile?.permissions?.length || 0} granted permissions`}
@@ -747,9 +747,9 @@ function ProfileContent() {
       {/* TAB 4: CRYPTOGRAPHY */}
       {activeTab === 'hardware' && (
         <div className="metis-card p-5 space-y-3">
-          <div className="pb-3 border-b border-slate-800/80">
-            <h2 className="text-sm font-semibold text-white">Security &amp; Signing Subsystem</h2>
-            <p className="text-[11px] text-slate-400 mt-0.5">Active cryptographic controls securing tenant commands.</p>
+          <div className="pb-3 border-b border-[#EAECF0]">
+            <h2 className="text-sm font-semibold text-[#101828]">Security &amp; Signing Subsystem</h2>
+            <p className="text-[11px] text-[#667085] mt-0.5">Active cryptographic controls securing tenant commands.</p>
           </div>
 
           {[
@@ -776,18 +776,18 @@ function ProfileContent() {
             return (
               <div
                 key={item.title}
-                className="p-3.5 rounded-lg bg-slate-950 border border-slate-800/80 flex items-center justify-between gap-3"
+                className="p-3.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-emerald-400 shrink-0">
+                  <div className="p-2 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] text-[#059669] shrink-0">
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-white">{item.title}</div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">{item.desc}</div>
+                    <div className="text-xs font-medium text-[#101828]">{item.title}</div>
+                    <div className="text-[11px] text-[#667085] mt-0.5">{item.desc}</div>
                   </div>
                 </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6] shrink-0">
                   {item.badge}
                 </span>
               </div>
@@ -803,7 +803,7 @@ export default function ProfilePage() {
   return (
     <React.Suspense
       fallback={
-        <div className="p-10 text-center text-xs text-slate-400">
+        <div className="p-10 text-center text-xs text-[#667085]">
           <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2.5" />
           Loading administrative profile...
         </div>

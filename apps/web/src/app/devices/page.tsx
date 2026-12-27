@@ -360,12 +360,11 @@ export default function DevicesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
-            <Laptop className="w-6 h-6 text-cyan-400" />
-            Universal Fleet & Device Security Hub
+          <h1 className="text-xl font-semibold text-[#101828] tracking-[-0.02em]">
+            Devices
           </h1>
-          <p className="text-slate-400 text-xs sm:text-sm mt-0.5">
-            Cross-brand management for Windows, Linux, Android Enterprise, and Apple MDM with cryptographic locks.
+          <p className="text-[#667085] text-[13px] mt-0.5">
+            Manage enrolled hardware, enrollment profiles, and remote lock controls.
           </p>
         </div>
 
@@ -389,30 +388,30 @@ export default function DevicesPage() {
       </div>
 
       {actionSuccess && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-[#ECFDF3] border border-[#ABEFC6] text-[#027A48] text-sm flex items-center gap-2">
           <ShieldCheck className="w-5 h-5 shrink-0" />
           <span>{actionSuccess}</span>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-sm flex items-center gap-2">
           <AlertCircle className="w-5 h-5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Filter and Search Bar */}
-      <div className="metis-card p-4 rounded-xl border border-slate-800/80 space-y-3">
+      <div className="metis-card p-4 rounded-xl border border-[#EAECF0] space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+            <Search className="w-4 h-4 text-[#667085] absolute left-3.5 top-3" />
             <input
               type="text"
               placeholder="Search serial, IMEI, model, brand, or borrower..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-slate-900/90 border border-slate-700/80 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 focus:border-cyan-500 transition-colors"
+              className="w-full pl-10 pr-4 py-2 bg-white border border-[#D0D5DD] rounded-lg text-sm text-[#101828] placeholder-[#98A2B3] focus:outline-none focus:ring-1 focus:ring-emerald-500/20 focus:border-[#059669] transition-colors"
             />
           </div>
 
@@ -423,8 +422,8 @@ export default function DevicesPage() {
                 onClick={() => setSelectedFilter(f)}
                 className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors ${
                   selectedFilter === f
-                    ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                    ? 'bg-[#EFF8FF] text-[#175CD3] border border-[#B2DDFF] font-semibold'
+                    : 'text-[#667085] hover:text-[#344054] hover:bg-[#F2F4F7]'
                 }`}
               >
                 {f.replace('_', ' ')}
@@ -434,14 +433,14 @@ export default function DevicesPage() {
         </div>
 
         {/* Secondary Filters */}
-        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-800/60 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#EAECF0] text-xs text-[#667085]">
           <div className="flex items-center gap-1.5">
-            <Filter className="w-3.5 h-3.5 text-slate-500" />
+            <Filter className="w-3.5 h-3.5 text-[#667085]" />
             <span>Brand:</span>
             <select
               value={selectedManufacturer}
               onChange={e => setSelectedManufacturer(e.target.value)}
-              className="bg-slate-900 border border-slate-750 rounded-lg px-2.5 py-1 text-slate-200 focus:outline-none focus:border-cyan-500"
+              className="bg-[#F9FAFB] border border-[#D0D5DD] rounded-lg px-2.5 py-1 text-[#344054] focus:outline-none focus:border-[#059669]"
             >
               <option value="ALL">All Manufacturers</option>
               <option value="HP">HP</option>
@@ -463,7 +462,7 @@ export default function DevicesPage() {
             <select
               value={selectedPlatform}
               onChange={e => setSelectedPlatform(e.target.value)}
-              className="bg-slate-900 border border-slate-750 rounded-lg px-2.5 py-1 text-slate-200 focus:outline-none focus:border-cyan-500"
+              className="bg-[#F9FAFB] border border-[#D0D5DD] rounded-lg px-2.5 py-1 text-[#344054] focus:outline-none focus:border-[#059669]"
             >
               <option value="ALL">All Platforms</option>
               <option value="Windows">Windows Service</option>
@@ -473,31 +472,31 @@ export default function DevicesPage() {
             </select>
           </div>
 
-          <div className="ml-auto text-slate-400">
-            Showing <span className="font-semibold text-white">{filteredDevices.length}</span> devices
+          <div className="ml-auto text-[#667085]">
+            Showing <span className="font-semibold text-[#101828]">{filteredDevices.length}</span> devices
           </div>
         </div>
       </div>
 
       {/* Inventory Table */}
-      <div className="metis-card rounded-xl border border-slate-800/90 overflow-hidden">
+      <div className="metis-card rounded-xl border border-[#EAECF0] overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-slate-400">
+          <div className="p-12 text-center text-[#667085]">
             <div className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-            Loading device inventory from PostgreSQL...
+            Loading devices…
           </div>
         ) : filteredDevices.length === 0 ? (
-          <div className="p-12 text-center text-slate-400">
-            <Laptop className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-            <div className="text-base font-semibold text-white">No devices found matching filters</div>
-            <p className="text-xs text-slate-400 mt-1">
+          <div className="p-12 text-center text-[#667085]">
+            <Laptop className="w-12 h-12 text-[#98A2B3] mx-auto mb-3" />
+            <div className="text-base font-semibold text-[#101828]">No devices found matching filters</div>
+            <p className="text-xs text-[#667085] mt-1">
               Click &quot;Register Device&quot; to onboard your first laptop, smartphone or tablet.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-900/60 border-b border-slate-800 text-slate-400 text-xs font-semibold uppercase tracking-wider">
+              <thead className="bg-[#F9FAFB] border-b border-[#EAECF0] text-[#667085] text-xs font-semibold uppercase tracking-wider">
                 <tr>
                   <th className="p-4 pl-6">Hardware Profile</th>
                   <th className="p-4">OS & Security</th>
@@ -506,33 +505,33 @@ export default function DevicesPage() {
                   <th className="p-4 text-right pr-6">Management Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-200">
+              <tbody className="divide-y divide-[#EAECF0] text-[#344054]">
                 {paginatedDevices.map(device => {
                   const activeHP = device.financingAgreements?.[0];
                   const activeRental = device.rentalAgreements?.[0];
                   const activeCustomer = activeHP?.customer || activeRental?.customer;
 
                   return (
-                    <tr key={device.id} className="hover:bg-slate-800/30 transition-colors">
+                    <tr key={device.id} className="hover:bg-[#F9FAFB] transition-colors">
                       <td className="p-4 pl-6">
                         <div className="flex items-center gap-3">
-                          <div className="p-2 rounded-xl bg-slate-800/80 border border-slate-700/60 text-slate-300 shrink-0">
+                          <div className="p-2 rounded-xl bg-[#F2F4F7] border border-[#EAECF0] text-[#344054] shrink-0">
                             {device.currentOS === 'ANDROID' || device.currentOS === 'IOS' ? (
-                              <Smartphone className="w-5 h-5 text-indigo-400" />
+                              <Smartphone className="w-5 h-5 text-[#175CD3]" />
                             ) : (
-                              <Laptop className="w-5 h-5 text-cyan-400" />
+                              <Laptop className="w-5 h-5 text-[#175CD3]" />
                             )}
                           </div>
                           <div>
-                            <div className="font-semibold text-white flex items-center gap-1.5">
+                            <div className="font-semibold text-[#101828] flex items-center gap-1.5">
                               <span>{device.manufacturer} {device.model}</span>
                               {device.platform && (
-                                <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 font-normal">
+                                <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#F2F4F7] text-[#667085] font-normal">
                                   {device.platform.split(' ')[0]}
                                 </span>
                               )}
                             </div>
-                            <div className="text-xs font-mono text-cyan-400 flex items-center gap-1.5 mt-0.5">
+                            <div className="text-xs font-mono text-[#175CD3] flex items-center gap-1.5 mt-0.5">
                               <span>S/N: {device.serialNumber}</span>
                             </div>
                           </div>
@@ -542,13 +541,13 @@ export default function DevicesPage() {
                       <td className="p-4">
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-slate-800 border border-slate-700 text-slate-300">
+                            <span className="px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-[#F2F4F7] border border-[#D0D5DD] text-[#344054]">
                               {device.currentOS || 'WINDOWS'}
                             </span>
                             {device.confidenceScore !== undefined && (
                               <span
                                 className={`text-[11px] font-semibold flex items-center gap-1 ${
-                                  device.confidenceScore >= 0.8 ? 'text-emerald-400' : 'text-amber-400'
+                                  device.confidenceScore >= 0.8 ? 'text-[#059669]' : 'text-[#B54708]'
                                 }`}
                                 title={`Hardware confidence: ${Math.round((device.confidenceScore || 1) * 100)}%`}
                               >
@@ -558,19 +557,19 @@ export default function DevicesPage() {
                             )}
                           </div>
                           <div className="flex items-center gap-2 text-[11px] mt-0.5">
-                            <span className="text-slate-400">
+                            <span className="text-[#667085]">
                               {device.currentOS === 'ANDROID' ? 'Device Owner Kiosk Ready' :
                                device.currentOS === 'IOS' ? 'Supervised Apple MDM' :
                                device.identity?.tpmPresent !== false ? 'TPM 2.0 & BitLocker' : 'Standard Agent'}
                             </span>
-                            <span className="text-slate-600">•</span>
+                            <span className="text-[#98A2B3]">•</span>
                             {device.agentInfo?.isOnline ? (
-                              <span className="flex items-center gap-1 text-emerald-400 font-medium" title={`Agent v${device.agentInfo.agentVersion || '2.4.0'} active`}>
+                              <span className="flex items-center gap-1 text-[#059669] font-medium" title={`Agent v${device.agentInfo.agentVersion || '2.4.0'} active`}>
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                                 Agent Online
                               </span>
                             ) : (
-                              <span className="flex items-center gap-1 text-slate-400" title="Physical hardware agent not yet connected">
+                              <span className="flex items-center gap-1 text-[#667085]" title="Physical hardware agent not yet connected">
                                 <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
                                 Agent Offline
                               </span>
@@ -581,30 +580,30 @@ export default function DevicesPage() {
 
                       <td className="p-4">
                         {device.status === 'ACTIVE' && (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1 w-fit">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6] flex items-center gap-1 w-fit">
                             <ShieldCheck className="w-3.5 h-3.5" />
                             Active (Unlocked)
                           </span>
                         )}
                         {device.status === 'RESTRICTED' && (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center gap-1 w-fit">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] flex items-center gap-1 w-fit">
                             <Lock className="w-3.5 h-3.5" />
                             Restricted (Locked)
                           </span>
                         )}
                         {device.status === 'GRACE_PERIOD' && (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center gap-1 w-fit">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FFFAEB] text-[#B54708] border border-[#FEDF89] flex items-center gap-1 w-fit">
                             <AlertTriangle className="w-3.5 h-3.5" />
                             Grace Period
                           </span>
                         )}
                         {device.status === 'AVAILABLE' && (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-500/10 text-slate-300 border border-slate-500/20 flex items-center gap-1 w-fit">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F2F4F7] text-[#344054] border border-[#EAECF0] flex items-center gap-1 w-fit">
                             In Stock
                           </span>
                         )}
                         {device.status === 'CUSTOMER_OWNED' && (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center gap-1 w-fit">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F4F3FF] text-[#6941C6] border border-[#D9D6FE] flex items-center gap-1 w-fit">
                             <CheckCheck className="w-3.5 h-3.5" />
                             Customer Owned
                           </span>
@@ -614,20 +613,20 @@ export default function DevicesPage() {
                       <td className="p-4 text-xs">
                         {activeCustomer ? (
                           <div>
-                            <div className="font-medium text-white">
+                            <div className="font-medium text-[#101828]">
                               {activeCustomer.firstName} {activeCustomer.lastName}
                             </div>
-                            <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                            <div className="text-[11px] text-[#667085] font-mono mt-0.5">
                               {activeHP?.agreementNumber || activeRental?.agreementNumber}
                             </div>
                             {activeHP?.remainingBalanceTZS !== undefined && (
-                              <div className="text-[11px] text-emerald-400 font-mono font-medium">
+                              <div className="text-[11px] text-[#059669] font-mono font-medium">
                                 Bal: TZS {activeHP.remainingBalanceTZS.toLocaleString()}
                               </div>
                             )}
                           </div>
                         ) : (
-                          <span className="text-slate-500 italic">Unassigned</span>
+                          <span className="text-[#667085] italic">Unassigned</span>
                         )}
                       </td>
 
@@ -637,7 +636,7 @@ export default function DevicesPage() {
                           <button
                             onClick={() => setDetailDevice(device)}
                             title="View Full Hardware Profile"
-                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors"
+                            className="p-1.5 rounded-lg bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] border border-[#D0D5DD] transition-colors"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
@@ -646,7 +645,7 @@ export default function DevicesPage() {
                           <button
                             onClick={() => handleOpenEdit(device)}
                             title="Edit Device Information"
-                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors"
+                            className="p-1.5 rounded-lg bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] border border-[#D0D5DD] transition-colors"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
@@ -658,7 +657,7 @@ export default function DevicesPage() {
                               setAndroidTab('camera');
                             }}
                             title="Provisioning & Enrollment Setup"
-                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-400 border border-slate-700 transition-colors"
+                            className="p-1.5 rounded-lg bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#175CD3] border border-[#D0D5DD] transition-colors"
                           >
                             <QrCode className="w-4 h-4" />
                           </button>
@@ -670,7 +669,7 @@ export default function DevicesPage() {
                                 setCommandType('RESTORE');
                                 setCommandModalOpen(true);
                               }}
-                              className="px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                              className="px-3 py-1.5 rounded-lg bg-[#ECFDF3] hover:bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6] text-xs font-semibold flex items-center gap-1.5 transition-colors"
                             >
                               <Unlock className="w-3.5 h-3.5" />
                               Restore Access
@@ -682,7 +681,7 @@ export default function DevicesPage() {
                                 setCommandType('RESTRICT');
                                 setCommandModalOpen(true);
                               }}
-                              className="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                              className="px-3 py-1.5 rounded-lg bg-[#FEF3F2] hover:bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] text-xs font-semibold flex items-center gap-1.5 transition-colors"
                             >
                               <Lock className="w-3.5 h-3.5" />
                               Lock Device
@@ -693,7 +692,7 @@ export default function DevicesPage() {
                           <button
                             onClick={() => setRetiringDevice(device)}
                             title="Retire Device"
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                            className="p-1.5 rounded-lg text-[#667085] hover:text-[#B42318] hover:bg-[#FEF3F2] transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -709,17 +708,17 @@ export default function DevicesPage() {
 
         {/* Pagination Toolbar */}
         {!loading && filteredDevices.length > 0 && (
-          <div className="p-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 bg-navy-950/40">
+          <div className="p-4 border-t border-[#EAECF0] flex items-center justify-between text-xs text-[#667085] bg-[#F9FAFB]">
             <div>
-              Page <span className="font-semibold text-white">{currentPage}</span> of{' '}
-              <span className="font-semibold text-white">{totalPages}</span>
+              Page <span className="font-semibold text-[#101828]">{currentPage}</span> of{' '}
+              <span className="font-semibold text-[#101828]">{totalPages}</span>
             </div>
 
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition-colors flex items-center gap-1"
+                className="px-3 py-1.5 rounded-lg bg-[#F2F4F7] border border-[#D0D5DD] text-[#344054] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#EAECF0] transition-colors flex items-center gap-1"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 Previous
@@ -727,7 +726,7 @@ export default function DevicesPage() {
               <button
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition-colors flex items-center gap-1"
+                className="px-3 py-1.5 rounded-lg bg-[#F2F4F7] border border-[#D0D5DD] text-[#344054] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#EAECF0] transition-colors flex items-center gap-1"
               >
                 Next
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -739,23 +738,23 @@ export default function DevicesPage() {
 
       {/* Device Details Modal */}
       {detailDevice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-2xl p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-fade-in">
+          <div className="bg-white border border-[#EAECF0] rounded-xl w-full max-w-2xl p-5 shadow-modal relative max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-[#EAECF0]">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
+                <div className="p-2.5 rounded-lg bg-[#EFF8FF] border border-[#B2DDFF] text-[#175CD3]">
                   <Laptop className="w-6 h-6" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-white">
+                  <h2 className="text-lg font-bold text-[#101828]">
                     {detailDevice.manufacturer} {detailDevice.model}
                   </h2>
-                  <p className="text-xs font-mono text-cyan-400">S/N: {detailDevice.serialNumber}</p>
+                  <p className="text-xs font-mono text-[#175CD3]">S/N: {detailDevice.serialNumber}</p>
                 </div>
               </div>
               <button
                 onClick={() => setDetailDevice(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -763,76 +762,76 @@ export default function DevicesPage() {
 
             <div className="space-y-4 mt-5 text-xs">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <div className="p-3 bg-slate-900/90 rounded-lg border border-slate-800">
-                  <span className="text-slate-400 font-medium">Status</span>
-                  <div className="font-bold text-white mt-0.5">{detailDevice.status}</div>
+                <div className="p-3 bg-white rounded-lg border border-[#EAECF0]">
+                  <span className="text-[#667085] font-medium">Status</span>
+                  <div className="font-bold text-[#101828] mt-0.5">{detailDevice.status}</div>
                 </div>
-                <div className="p-3 bg-slate-900/90 rounded-lg border border-slate-800">
-                  <span className="text-slate-400 font-medium">Platform</span>
-                  <div className="font-bold text-white mt-0.5">{detailDevice.currentOS || 'WINDOWS'}</div>
+                <div className="p-3 bg-white rounded-lg border border-[#EAECF0]">
+                  <span className="text-[#667085] font-medium">Platform</span>
+                  <div className="font-bold text-[#101828] mt-0.5">{detailDevice.currentOS || 'WINDOWS'}</div>
                 </div>
-                <div className="p-3 bg-slate-900/90 rounded-lg border border-slate-800">
-                  <span className="text-slate-400 font-medium">Acquisition Cost</span>
-                  <div className="font-bold text-emerald-400 font-mono mt-0.5">
+                <div className="p-3 bg-white rounded-lg border border-[#EAECF0]">
+                  <span className="text-[#667085] font-medium">Acquisition Cost</span>
+                  <div className="font-bold text-[#059669] font-mono mt-0.5">
                     TZS {detailDevice.purchasePrice?.toLocaleString() || 'N/A'}
                   </div>
                 </div>
               </div>
 
               {/* Cryptographic & Security Info */}
-              <div className="p-4 bg-slate-900/90 rounded-lg border border-slate-800 space-y-2">
-                <div className="font-bold text-white text-xs flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <div className="p-4 bg-white rounded-lg border border-[#EAECF0] space-y-2">
+                <div className="font-bold text-[#101828] text-xs flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#059669]" />
                   Hardware Security Attestation
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-slate-300">
-                  <div>TPM 2.0 State: <strong className="text-emerald-400">{detailDevice.identity?.tpmPresent !== false ? 'Present & Bound' : 'None'}</strong></div>
-                  <div>Secure Boot: <strong className="text-cyan-400">{detailDevice.identity?.secureBoot ? 'Enabled' : 'Standard'}</strong></div>
+                <div className="grid grid-cols-2 gap-2 text-[#344054]">
+                  <div>TPM 2.0 State: <strong className="text-[#059669]">{detailDevice.identity?.tpmPresent !== false ? 'Present & Bound' : 'None'}</strong></div>
+                  <div>Secure Boot: <strong className="text-[#175CD3]">{detailDevice.identity?.secureBoot ? 'Enabled' : 'Standard'}</strong></div>
                   {detailDevice.identity?.imei1 && (
-                    <div>Primary IMEI: <strong className="text-indigo-400 font-mono">{detailDevice.identity.imei1}</strong></div>
+                    <div>Primary IMEI: <strong className="text-[#175CD3] font-mono">{detailDevice.identity.imei1}</strong></div>
                   )}
                   {detailDevice.identity?.playIntegrityVerdict && (
-                    <div>Play Integrity: <strong className="text-emerald-400">{detailDevice.identity.playIntegrityVerdict}</strong></div>
+                    <div>Play Integrity: <strong className="text-[#059669]">{detailDevice.identity.playIntegrityVerdict}</strong></div>
                   )}
                   {detailDevice.complianceStatus && (
-                    <div>Compliance: <strong className="text-white">{detailDevice.complianceStatus}</strong></div>
+                    <div>Compliance: <strong className="text-[#101828]">{detailDevice.complianceStatus}</strong></div>
                   )}
                 </div>
               </div>
 
               {/* Borrower & Agreement */}
-              <div className="p-4 bg-slate-900/90 rounded-lg border border-slate-800 space-y-2">
-                <div className="font-bold text-white text-xs flex items-center gap-2">
-                  <User className="w-4 h-4 text-amber-400" />
+              <div className="p-4 bg-white rounded-lg border border-[#EAECF0] space-y-2">
+                <div className="font-bold text-[#101828] text-xs flex items-center gap-2">
+                  <User className="w-4 h-4 text-[#B54708]" />
                   Active Borrower & Agreement Assignment
                 </div>
                 {detailDevice.financingAgreements?.[0] ? (
-                  <div className="text-slate-300 space-y-1">
+                  <div className="text-[#344054] space-y-1">
                     <div>Customer: <strong>{detailDevice.financingAgreements[0].customer.firstName} {detailDevice.financingAgreements[0].customer.lastName}</strong></div>
-                    <div>Hire Purchase Contract: <span className="font-mono text-indigo-400">{detailDevice.financingAgreements[0].agreementNumber}</span></div>
+                    <div>Hire Purchase Contract: <span className="font-mono text-[#175CD3]">{detailDevice.financingAgreements[0].agreementNumber}</span></div>
                     {detailDevice.financingAgreements[0].remainingBalanceTZS !== undefined && (
-                      <div>Remaining Balance: <span className="font-mono text-emerald-400">TZS {detailDevice.financingAgreements[0].remainingBalanceTZS.toLocaleString()}</span></div>
+                      <div>Remaining Balance: <span className="font-mono text-[#059669]">TZS {detailDevice.financingAgreements[0].remainingBalanceTZS.toLocaleString()}</span></div>
                     )}
                   </div>
                 ) : detailDevice.rentalAgreements?.[0] ? (
-                  <div className="text-slate-300 space-y-1">
+                  <div className="text-[#344054] space-y-1">
                     <div>Customer: <strong>{detailDevice.rentalAgreements[0].customer.firstName} {detailDevice.rentalAgreements[0].customer.lastName}</strong></div>
-                    <div>Rental Agreement: <span className="font-mono text-purple-400">{detailDevice.rentalAgreements[0].agreementNumber}</span></div>
+                    <div>Rental Agreement: <span className="font-mono text-[#6941C6]">{detailDevice.rentalAgreements[0].agreementNumber}</span></div>
                   </div>
                 ) : (
-                  <div className="text-slate-500 italic">No customer agreement assigned. Ready in warehouse inventory.</div>
+                  <div className="text-[#667085] italic">No customer agreement assigned. Ready in warehouse inventory.</div>
                 )}
               </div>
 
               {detailDevice.notes && (
-                <div className="p-3 bg-slate-900/90 rounded-lg border border-slate-800 text-slate-300">
-                  <span className="text-slate-400 block mb-1 font-medium">Administrative Notes:</span>
+                <div className="p-3 bg-white rounded-lg border border-[#EAECF0] text-[#344054]">
+                  <span className="text-[#667085] block mb-1 font-medium">Administrative Notes:</span>
                   {detailDevice.notes}
                 </div>
               )}
             </div>
 
-            <div className="pt-4 mt-4 border-t border-slate-800 flex justify-end">
+            <div className="pt-4 mt-4 border-t border-[#EAECF0] flex justify-end">
               <button
                 onClick={() => setDetailDevice(null)}
                 className="btn-secondary"
@@ -846,36 +845,36 @@ export default function DevicesPage() {
 
       {/* Edit Device Modal */}
       {isEditModalOpen && editingDevice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-md p-5 shadow-2xl relative">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-fade-in">
+          <div className="bg-white border border-[#EAECF0] rounded-xl w-full max-w-md p-5 shadow-modal relative">
+            <div className="flex items-center justify-between pb-4 border-b border-[#EAECF0]">
               <div className="flex items-center gap-2">
-                <Edit2 className="w-5 h-5 text-cyan-400" />
-                <h3 className="text-base font-bold text-white">Edit Hardware Profile</h3>
+                <Edit2 className="w-5 h-5 text-[#175CD3]" />
+                <h3 className="text-base font-bold text-[#101828]">Edit Hardware Profile</h3>
               </div>
-              <button onClick={() => setIsEditModalOpen(false)} className="text-slate-400 hover:text-white p-1 rounded-lg">
+              <button onClick={() => setIsEditModalOpen(false)} className="text-[#667085] hover:text-[#101828] p-1 rounded-lg">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleSaveEdit} className="space-y-4 mt-4 text-xs">
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Model Name</label>
+                <label className="block text-[#344054] font-medium mb-1">Model Name</label>
                 <input
                   type="text"
                   required
                   value={editForm.model}
                   onChange={e => setEditForm({ ...editForm, model: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Physical Condition</label>
+                <label className="block text-[#344054] font-medium mb-1">Physical Condition</label>
                 <select
                   value={editForm.condition}
                   onChange={e => setEditForm({ ...editForm, condition: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                 >
                   <option value="EXCELLENT">Brand New / Factory Sealed</option>
                   <option value="GOOD">Refurbished - Grade A</option>
@@ -885,26 +884,26 @@ export default function DevicesPage() {
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Acquisition Cost (TZS)</label>
+                <label className="block text-[#344054] font-medium mb-1">Acquisition Cost (TZS)</label>
                 <input
                   type="number"
                   value={editForm.purchasePrice}
                   onChange={e => setEditForm({ ...editForm, purchasePrice: Number(e.target.value) })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1">Notes</label>
+                <label className="block text-[#344054] font-medium mb-1">Notes</label>
                 <textarea
                   rows={3}
                   value={editForm.notes}
                   onChange={e => setEditForm({ ...editForm, notes: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-[#101828] focus:outline-none focus:border-[#059669]"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex justify-end gap-3">
+              <div className="pt-3 border-t border-[#EAECF0] flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
@@ -927,18 +926,18 @@ export default function DevicesPage() {
 
       {/* Retire Device Confirmation Modal */}
       {retiringDevice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-navy-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
-            <div className="flex items-center gap-3 text-rose-400 mb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-fade-in">
+          <div className="bg-white border border-[#EAECF0] rounded-2xl w-full max-w-md p-6 shadow-modal relative">
+            <div className="flex items-center gap-3 text-[#B42318] mb-3">
               <AlertTriangle className="w-6 h-6" />
-              <h3 className="text-base font-bold text-white">Retire Hardware from Fleet</h3>
+              <h3 className="text-base font-bold text-[#101828]">Retire Hardware from Fleet</h3>
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-[#344054] leading-relaxed">
               Are you sure you want to retire <strong>{retiringDevice.manufacturer} {retiringDevice.model}</strong> (S/N: {retiringDevice.serialNumber})?
               This will decommission the device from active inventory tracking.
             </p>
 
-            <div className="pt-4 mt-4 border-t border-slate-800 flex justify-end gap-3 text-xs">
+            <div className="pt-4 mt-4 border-t border-[#EAECF0] flex justify-end gap-3 text-xs">
               <button
                 type="button"
                 onClick={() => setRetiringDevice(null)}
@@ -960,16 +959,16 @@ export default function DevicesPage() {
 
       {/* Register Device Modal */}
       {isRegisterModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-navy-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-fade-in">
+          <div className="bg-white border border-[#EAECF0] rounded-2xl w-full max-w-lg p-6 shadow-modal relative max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-[#EAECF0]">
               <div className="flex items-center gap-2">
-                <Laptop className="w-5 h-5 text-emerald-400" />
-                <h2 className="text-lg font-bold text-white">Register Universal Fleet Hardware</h2>
+                <Laptop className="w-5 h-5 text-[#059669]" />
+                <h2 className="text-lg font-bold text-[#101828]">Register Universal Fleet Hardware</h2>
               </div>
               <button
                 onClick={() => setIsRegisterModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -977,7 +976,7 @@ export default function DevicesPage() {
 
             <form onSubmit={handleRegisterDevice} className="space-y-4 mt-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-[#344054] mb-1">
                   Serial Number or Primary IMEI *
                 </label>
                 <input
@@ -986,13 +985,13 @@ export default function DevicesPage() {
                   value={deviceForm.serialNumber}
                   onChange={e => setDeviceForm({ ...deviceForm, serialNumber: e.target.value })}
                   placeholder="e.g. 5CD2348ABC or 356892110293845"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] font-mono focus:outline-none focus:border-[#059669]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Device Category *</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Device Category *</label>
                   <select
                     value={deviceForm.deviceType}
                     onChange={e => {
@@ -1003,7 +1002,7 @@ export default function DevicesPage() {
                         operatingSystem: t === 'SMARTPHONE' || t === 'TABLET' ? 'ANDROID' : 'WINDOWS'
                       });
                     }}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   >
                     <option value="LAPTOP">Laptop Computer</option>
                     <option value="DESKTOP">Desktop Computer</option>
@@ -1013,11 +1012,11 @@ export default function DevicesPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Operating System *</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Operating System *</label>
                   <select
                     value={deviceForm.operatingSystem}
                     onChange={e => setDeviceForm({ ...deviceForm, operatingSystem: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   >
                     <option value="WINDOWS">Windows (10 / 11)</option>
                     <option value="LINUX">Linux (Ubuntu / Fedora / Debian)</option>
@@ -1029,11 +1028,11 @@ export default function DevicesPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Manufacturer *</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Manufacturer *</label>
                   <select
                     value={deviceForm.manufacturer}
                     onChange={e => setDeviceForm({ ...deviceForm, manufacturer: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   >
                     <optgroup label="Computers">
                       <option value="HP">HP</option>
@@ -1056,34 +1055,34 @@ export default function DevicesPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Model Name *</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Model Name *</label>
                   <input
                     type="text"
                     required
                     value={deviceForm.model}
                     onChange={e => setDeviceForm({ ...deviceForm, model: e.target.value })}
                     placeholder="e.g. Camon 30 Pro or EliteBook 840"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Acquisition Cost (TZS)</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Acquisition Cost (TZS)</label>
                   <input
                     type="number"
                     value={deviceForm.purchasePrice}
                     onChange={e => setDeviceForm({ ...deviceForm, purchasePrice: Number(e.target.value) })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Physical Condition</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Physical Condition</label>
                   <select
                     value={deviceForm.condition}
                     onChange={e => setDeviceForm({ ...deviceForm, condition: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   >
                     <option value="EXCELLENT">Brand New / Factory Sealed</option>
                     <option value="GOOD">Refurbished - Grade A</option>
@@ -1093,17 +1092,17 @@ export default function DevicesPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Internal Notes</label>
+                <label className="block text-xs font-medium text-[#344054] mb-1">Internal Notes</label>
                 <input
                   type="text"
                   value={deviceForm.notes}
                   onChange={e => setDeviceForm({ ...deviceForm, notes: e.target.value })}
                   placeholder="Asset tag, branch allocation, financing tier"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsRegisterModalOpen(false)}
@@ -1126,55 +1125,55 @@ export default function DevicesPage() {
 
       {/* Remote Command Modal */}
       {commandModalOpen && selectedDevice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-navy-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-fade-in">
+          <div className="bg-white border border-[#EAECF0] rounded-2xl w-full max-w-md p-6 shadow-modal relative">
+            <div className="flex items-center justify-between pb-4 border-b border-[#EAECF0]">
               <div className="flex items-center gap-2">
-                <Key className="w-5 h-5 text-cyan-400" />
-                <h3 className="text-base font-semibold text-white">Device Access Control</h3>
+                <Key className="w-5 h-5 text-[#175CD3]" />
+                <h3 className="text-base font-semibold text-[#101828]">Device Access Control</h3>
               </div>
               <button
                 onClick={() => setCommandModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="space-y-4 mt-4">
-              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs">
+              <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Target Hardware:</span>
+                  <span className="text-[#667085]">Target Hardware:</span>
                   {selectedDevice.agentInfo?.isOnline ? (
-                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400">
+                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#059669]">
                       <span className="w-2 h-2 rounded-full bg-emerald-500" />
                       Agent Connected
                     </span>
                   ) : (
-                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-400">
+                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#B54708]">
                       <span className="w-2 h-2 rounded-full bg-amber-400" />
                       Agent Offline
                     </span>
                   )}
                 </div>
-                <div className="font-semibold text-white mt-1">
+                <div className="font-semibold text-[#101828] mt-1">
                   {selectedDevice.manufacturer} {selectedDevice.model}
                 </div>
-                <div className="font-mono text-cyan-400 text-[11px] mt-0.5">
+                <div className="font-mono text-[#175CD3] text-[11px] mt-0.5">
                   S/N: {selectedDevice.serialNumber}
                 </div>
               </div>
 
               {!selectedDevice.agentInfo?.isOnline && (
-                <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded-xl text-xs space-y-2">
-                  <div className="flex items-center gap-1.5 text-amber-300 font-semibold">
+                <div className="p-3 bg-[#FFFAEB] border border-[#FEDF89] rounded-xl text-xs space-y-2">
+                  <div className="flex items-center gap-1.5 text-[#B54708] font-semibold">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span>Hardware Agent Not Yet Connected</span>
                   </div>
 
                   {selectedDevice.currentOS === 'ANDROID' ? (
                     <div className="space-y-2">
-                      <p className="text-slate-300 text-[11px] leading-relaxed">
+                      <p className="text-[#344054] text-[11px] leading-relaxed">
                         The {commandType === 'RESTRICT' ? 'lock' : 'restore'} command will be queued cryptographically. To connect and enforce this on the Android phone, scan the QR code or tap <strong>1-Click Direct Cloud Enrollment</strong>:
                       </p>
                       <div className="flex items-center gap-2">
@@ -1185,7 +1184,7 @@ export default function DevicesPage() {
                             setProvisioningDevice(selectedDevice);
                             setAndroidTab('camera');
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                          className="px-3 py-1.5 rounded-lg bg-[#EFF8FF] hover:bg-[#EFF8FF] text-[#175CD3] border border-[#B2DDFF] text-xs font-semibold flex items-center gap-1.5 transition-colors"
                         >
                           <QrCode className="w-3.5 h-3.5" />
                           <span>Open Android Enrollment QR & Setup</span>
@@ -1194,7 +1193,7 @@ export default function DevicesPage() {
                     </div>
                   ) : selectedDevice.currentOS === 'IOS' || selectedDevice.currentOS === 'MACOS' ? (
                     <div className="space-y-2">
-                      <p className="text-slate-300 text-[11px] leading-relaxed">
+                      <p className="text-[#344054] text-[11px] leading-relaxed">
                         The command will be queued cryptographically. To enroll this Apple device with Supervised MDM:
                       </p>
                       <button
@@ -1203,7 +1202,7 @@ export default function DevicesPage() {
                           setCommandModalOpen(false);
                           setProvisioningDevice(selectedDevice);
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                        className="px-3 py-1.5 rounded-lg bg-[#EFF8FF] hover:bg-[#EFF8FF] text-[#175CD3] border border-[#B2DDFF] text-xs font-semibold flex items-center gap-1.5 transition-colors"
                       >
                         <QrCode className="w-3.5 h-3.5" />
                         <span>Open Apple Enrollment Setup</span>
@@ -1211,10 +1210,10 @@ export default function DevicesPage() {
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      <p className="text-slate-300 text-[11px] leading-relaxed">
+                      <p className="text-[#344054] text-[11px] leading-relaxed">
                         The {commandType === 'RESTRICT' ? 'lock' : 'restore'} command will be queued cryptographically. To enforce this directly on the physical {selectedDevice.manufacturer} machine, run this 1-line command in PowerShell (Run as Administrator):
                       </p>
-                      <div className="flex items-center gap-2 bg-slate-950 p-2 rounded-lg border border-slate-800">
+                      <div className="flex items-center gap-2 bg-[#F9FAFB] p-2 rounded-lg border border-[#EAECF0]">
                         <code className="text-[10px] text-cyan-300 font-mono flex-1 select-all break-all">
                           powershell -ExecutionPolicy Bypass -Command &quot;irm {API_BASE}/downloads/windows/install.ps1?deviceId={selectedDevice.id} | iex&quot;
                         </code>
@@ -1225,10 +1224,10 @@ export default function DevicesPage() {
                             setCopiedScript(true);
                             setTimeout(() => setCopiedScript(false), 2500);
                           }}
-                          className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0"
+                          className="p-1 rounded bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] shrink-0"
                           title="Copy 1-line command"
                         >
-                          {copiedScript ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copiedScript ? <Check className="w-3.5 h-3.5 text-[#059669]" /> : <Copy className="w-3.5 h-3.5" />}
                         </button>
                       </div>
                     </div>
@@ -1237,22 +1236,22 @@ export default function DevicesPage() {
               )}
 
               {selectedDevice.agentInfo?.isOnline && (
-                <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-xs flex items-center gap-2 text-emerald-300">
+                <div className="p-2.5 bg-[#ECFDF3] border border-[#ABEFC6] rounded-xl text-xs flex items-center gap-2 text-[#027A48]">
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   <span>Physical hardware agent is <strong>ONLINE</strong>. Lock command will be enforced immediately on the machine.</span>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Action Type</label>
+                <label className="block text-xs font-medium text-[#344054] mb-1">Action Type</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setCommandType('RESTRICT')}
                     className={`py-2 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-center gap-1.5 ${
                       commandType === 'RESTRICT'
-                        ? 'bg-rose-500/20 border-rose-500 text-rose-300'
-                        : 'border-slate-800 text-slate-400'
+                        ? 'bg-[#FEF3F2] border-rose-500 text-[#B42318]'
+                        : 'border-[#EAECF0] text-[#667085]'
                     }`}
                   >
                     <Lock className="w-3.5 h-3.5" />
@@ -1263,8 +1262,8 @@ export default function DevicesPage() {
                     onClick={() => setCommandType('RESTORE')}
                     className={`py-2 rounded-xl text-xs font-semibold border transition-colors flex items-center justify-center gap-1.5 ${
                       commandType === 'RESTORE'
-                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                        : 'border-slate-800 text-slate-400'
+                        ? 'bg-[#ECFDF3] border-emerald-500 text-[#027A48]'
+                        : 'border-[#EAECF0] text-[#667085]'
                     }`}
                   >
                     <Unlock className="w-3.5 h-3.5" />
@@ -1274,16 +1273,16 @@ export default function DevicesPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Reason for Command</label>
+                <label className="block text-xs font-medium text-[#344054] mb-1">Reason for Command</label>
                 <input
                   type="text"
                   value={commandReason}
                   onChange={e => setCommandReason(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setCommandModalOpen(false)}
@@ -1296,8 +1295,8 @@ export default function DevicesPage() {
                   disabled={executingCommand}
                   className={`inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium transition-colors disabled:opacity-50 ${
                     commandType === 'RESTRICT'
-                      ? 'bg-rose-500 hover:bg-rose-400'
-                      : 'bg-emerald-500 hover:bg-emerald-400'
+                      ? 'bg-[#D92D20] hover:bg-[#B42318] text-white'
+                      : 'bg-[#101828] hover:bg-[#1D2939] text-white'
                   }`}
                 >
                   {executingCommand ? 'Sending command...' : commandType === 'RESTRICT' ? 'Lock Device' : 'Restore Access'}
@@ -1310,17 +1309,17 @@ export default function DevicesPage() {
 
       {/* Provisioning Modal (Universal for Android, Apple, Windows, Linux) */}
       {provisioningDevice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-navy-950/80 backdrop-blur-sm animate-fade-in overflow-hidden">
-          <div className="bg-navy-900 border border-slate-800 rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl overflow-hidden relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-fade-in overflow-hidden">
+          <div className="bg-white border border-[#EAECF0] rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col shadow-modal overflow-hidden relative">
             {/* Modal Header - Pinned at top */}
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 shrink-0 bg-navy-950/50">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#EAECF0] shrink-0 bg-[#F9FAFB]">
               <div className="flex items-center gap-2 min-w-0">
                 {provisioningDevice.currentOS === 'ANDROID' || provisioningDevice.currentOS === 'IOS' ? (
-                  <Smartphone className="w-5 h-5 text-indigo-400 shrink-0" />
+                  <Smartphone className="w-5 h-5 text-[#175CD3] shrink-0" />
                 ) : (
-                  <Laptop className="w-5 h-5 text-cyan-400 shrink-0" />
+                  <Laptop className="w-5 h-5 text-[#175CD3] shrink-0" />
                 )}
-                <h3 className="text-sm sm:text-base font-bold text-white truncate">
+                <h3 className="text-sm sm:text-base font-bold text-[#101828] truncate">
                   {provisioningDevice.currentOS === 'ANDROID' && 'Android Smartphone Onboarding & MDM'}
                   {provisioningDevice.currentOS === 'IOS' && 'Apple iOS / iPadOS Supervised MDM'}
                   {provisioningDevice.currentOS === 'WINDOWS' && 'Windows Agent Provisioning (TPM 2.0)'}
@@ -1330,7 +1329,7 @@ export default function DevicesPage() {
               </div>
               <button
                 onClick={() => setProvisioningDevice(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800/60 transition-colors shrink-0 ml-2"
+                className="text-[#667085] hover:text-[#101828] p-1 rounded-lg hover:bg-[#F2F4F7] transition-colors shrink-0 ml-2"
                 title="Close"
               >
                 <X className="w-5 h-5" />
@@ -1340,20 +1339,20 @@ export default function DevicesPage() {
             {/* Modal Body - Scrollable */}
             <div className="overflow-y-auto px-5 py-4 space-y-3.5 text-xs flex-1 min-h-0">
               {/* Target Hardware Info */}
-              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800/80 flex items-center justify-between gap-2">
+              <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-[11px] text-slate-400">Target Device:</div>
-                  <div className="font-semibold text-white mt-0.5 truncate">
+                  <div className="text-[11px] text-[#667085]">Target Device:</div>
+                  <div className="font-semibold text-[#101828] mt-0.5 truncate">
                     {provisioningDevice.manufacturer} {provisioningDevice.model}{' '}
-                    <span className="text-slate-400 font-mono text-[11px] font-normal">
+                    <span className="text-[#667085] font-mono text-[11px] font-normal">
                       (S/N: {provisioningDevice.serialNumber})
                     </span>
                   </div>
                 </div>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
                   provisioningDevice.status === 'ACTIVE'
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                    ? 'bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6]'
+                    : 'bg-[#FFFAEB] text-[#B54708] border border-[#FEDF89]'
                 }`}>
                   {provisioningDevice.status}
                 </span>
@@ -1363,14 +1362,14 @@ export default function DevicesPage() {
               {provisioningDevice.currentOS === 'ANDROID' && (
                 <div className="space-y-3">
                   {/* Mode Tab Switcher */}
-                  <div className="flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+                  <div className="flex rounded-xl bg-[#F9FAFB] p-1 border border-[#EAECF0]">
                     <button
                       type="button"
                       onClick={() => setAndroidTab('camera')}
                       className={`flex-1 py-1.5 px-2 rounded-lg font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 ${
                         androidTab === 'camera'
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-xs'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6] shadow-xs'
+                          : 'text-[#667085] hover:text-[#344054]'
                       }`}
                     >
                       <Smartphone className="w-3.5 h-3.5" />
@@ -1381,8 +1380,8 @@ export default function DevicesPage() {
                       onClick={() => setAndroidTab('enterprise')}
                       className={`flex-1 py-1.5 px-2 rounded-lg font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 ${
                         androidTab === 'enterprise'
-                          ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 shadow-xs'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-[#EFF8FF] text-[#175CD3] border border-[#B2DDFF] shadow-xs'
+                          : 'text-[#667085] hover:text-[#344054]'
                       }`}
                     >
                       <QrCode className="w-3.5 h-3.5" />
@@ -1392,17 +1391,17 @@ export default function DevicesPage() {
 
                   {androidTab === 'camera' ? (
                     <div className="space-y-3">
-                      <div className="text-slate-300 leading-relaxed text-[11.5px]">
+                      <div className="text-[#344054] leading-relaxed text-[11.5px]">
                         Scan this QR code with <strong>any standard phone camera</strong> (Samsung Camera, Google Lens, or Barcode scanner) to open the mobile onboarding portal:
                       </div>
 
                       {/* Scannable Web URL QR Code Container */}
-                      <div className="flex flex-col items-center justify-center p-3.5 bg-slate-950 rounded-2xl border border-slate-800">
+                      <div className="flex flex-col items-center justify-center p-3.5 bg-[#F9FAFB] rounded-2xl border border-[#EAECF0]">
                         <div className="p-2.5 bg-white rounded-xl shadow-md border border-slate-200 flex items-center justify-center">
                           {loadingProfile ? (
                             <div className="flex flex-col items-center justify-center p-6 text-slate-800">
                               <RefreshCw className="w-7 h-7 animate-spin text-emerald-600 mb-2" />
-                              <span className="text-xs font-semibold text-slate-600">Generating QR...</span>
+                              <span className="text-xs font-semibold text-[#98A2B3]">Generating QR...</span>
                             </div>
                           ) : (
                             <img
@@ -1412,42 +1411,42 @@ export default function DevicesPage() {
                             />
                           )}
                         </div>
-                        <div className="text-[11px] text-emerald-400 font-medium mt-2 flex items-center gap-1.5 text-center">
+                        <div className="text-[11px] text-[#059669] font-medium mt-2 flex items-center gap-1.5 text-center">
                           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                           <span>Works with standard Android phone camera</span>
                         </div>
                       </div>
 
-                      <div className="p-3 bg-slate-950/70 rounded-xl border border-slate-800/80 space-y-2">
+                      <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-slate-200">Mobile Onboarding Link:</span>
+                          <span className="font-semibold text-[#344054]">Mobile Onboarding Link:</span>
                           <a
                             href={provisioningProfile?.cameraEnrollUrl || `${API_BASE}/api/v1/mdm/android/enroll-view/${provisioningDevice.id}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-cyan-400 hover:text-cyan-300 flex items-center gap-1 font-medium text-[11px]"
+                            className="text-[#175CD3] hover:text-[#175CD3] flex items-center gap-1 font-medium text-[11px]"
                           >
                             <span>Open on this PC</span>
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         </div>
-                        <div className="p-1.5 bg-slate-900 rounded border border-slate-800 font-mono text-[10px] text-slate-400 truncate select-all">
+                        <div className="p-1.5 bg-[#F9FAFB] rounded border border-[#EAECF0] font-mono text-[10px] text-[#667085] truncate select-all">
                           {provisioningProfile?.cameraEnrollUrl || `${API_BASE}/api/v1/mdm/android/enroll-view/${provisioningDevice.id}`}
                         </div>
                       </div>
 
                       {/* 1-Click Instant Activation for Technicians */}
-                      <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl space-y-2">
+                      <div className="p-3 bg-[#ECFDF3] border border-[#ABEFC6] rounded-xl space-y-2">
                         <div className="flex items-center justify-between">
                           <div>
-                            <div className="font-semibold text-emerald-300 text-xs">Direct Cloud Enrollment</div>
-                            <div className="text-[11px] text-slate-400">Activate protection immediately without scanning.</div>
+                            <div className="font-semibold text-[#027A48] text-xs">Direct Cloud Enrollment</div>
+                            <div className="text-[11px] text-[#667085]">Activate protection immediately without scanning.</div>
                           </div>
                           <button
                             type="button"
                             onClick={handleInstantActivate}
                             disabled={activatingProtection || directActivated}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-bold text-xs flex items-center gap-1.5 transition-colors disabled:opacity-60"
+                            className="btn-primary"
                           >
                             <Zap className="w-3.5 h-3.5" />
                             <span>{activatingProtection ? 'Activating...' : directActivated ? 'Enrolled' : '1-Click Activate'}</span>
@@ -1457,17 +1456,17 @@ export default function DevicesPage() {
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      <div className="text-slate-300 leading-relaxed text-[11.5px]">
+                      <div className="text-[#344054] leading-relaxed text-[11.5px]">
                         For <strong>unboxed or factory-reset</strong> smartphones as Fully Managed Device Owner:
                       </div>
 
                       {/* Scannable Android Enterprise DPC JSON QR Code */}
-                      <div className="flex flex-col items-center justify-center p-3.5 bg-slate-950 rounded-2xl border border-slate-800">
+                      <div className="flex flex-col items-center justify-center p-3.5 bg-[#F9FAFB] rounded-2xl border border-[#EAECF0]">
                         <div className="p-2.5 bg-white rounded-xl shadow-md border border-slate-200 flex items-center justify-center">
                           {loadingProfile ? (
                             <div className="flex flex-col items-center justify-center p-6 text-slate-800">
                               <RefreshCw className="w-7 h-7 animate-spin text-indigo-600 mb-2" />
-                              <span className="text-xs font-semibold text-slate-600">Generating DPC QR...</span>
+                              <span className="text-xs font-semibold text-[#98A2B3]">Generating DPC QR...</span>
                             </div>
                           ) : (
                             <img
@@ -1477,15 +1476,15 @@ export default function DevicesPage() {
                             />
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-400 font-medium mt-2 flex items-center gap-1.5 text-center">
-                          <ShieldCheck className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                        <div className="text-[11px] text-[#667085] font-medium mt-2 flex items-center gap-1.5 text-center">
+                          <ShieldCheck className="w-3.5 h-3.5 text-[#175CD3] shrink-0" />
                           <span>Google Setup Wizard QR Reader (RFC Compliant)</span>
                         </div>
                       </div>
 
-                      <div className="p-3 bg-slate-950/70 rounded-xl border border-slate-800/80 space-y-1 text-slate-300">
-                        <div className="font-semibold text-slate-200 text-xs">Setup Wizard Steps:</div>
-                        <ol className="list-decimal pl-4 space-y-0.5 text-slate-400 text-[11px] leading-relaxed">
+                      <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-1 text-[#344054]">
+                        <div className="font-semibold text-[#344054] text-xs">Setup Wizard Steps:</div>
+                        <ol className="list-decimal pl-4 space-y-0.5 text-[#667085] text-[11px] leading-relaxed">
                           <li>Power on the factory-reset or unboxed Samsung/Android device.</li>
                           <li>On the initial <strong>&quot;Welcome&quot;</strong> screen, tap any blank area <strong>6 times</strong>.</li>
                           <li>Connect to Wi-Fi when prompted.</li>
@@ -1497,19 +1496,19 @@ export default function DevicesPage() {
                   )}
 
                   {/* Offline Unlock Voucher Generator (Watu / PayGo Feature) */}
-                  <div className="p-3 bg-cyan-500/10 border border-cyan-500/25 rounded-xl space-y-2">
-                    <div className="flex items-center gap-1.5 font-semibold text-cyan-300 text-xs">
+                  <div className="p-3 bg-[#EFF8FF] border border-[#B2DDFF] rounded-xl space-y-2">
+                    <div className="flex items-center gap-1.5 font-semibold text-[#175CD3] text-xs">
                       <Key className="w-3.5 h-3.5" />
                       <span>Offline 12-Digit Unlock Voucher</span>
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
+                    <p className="text-[11px] text-[#667085] leading-relaxed">
                       Generate a single-use cryptographic code for a borrower whose phone has no internet connection.
                     </p>
                     <div className="flex items-center gap-2">
                       <select
                         value={offlineDuration}
                         onChange={e => setOfflineDuration(e.target.value as any)}
-                        className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500"
+                        className="flex-1 bg-[#F9FAFB] border border-[#D0D5DD] rounded-lg px-2.5 py-1.5 text-xs text-[#344054] focus:outline-none focus:border-[#059669]"
                       >
                         <option value="24H">24 Hours</option>
                         <option value="3D">3 Days</option>
@@ -1521,18 +1520,18 @@ export default function DevicesPage() {
                         type="button"
                         onClick={() => handleGenerateOfflineCode(provisioningDevice.id)}
                         disabled={generatingOfflineCode}
-                        className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-navy-950 font-bold text-xs transition-colors disabled:opacity-60"
+                        className="btn-primary"
                       >
                         {generatingOfflineCode ? 'Generating...' : 'Generate Code'}
                       </button>
                     </div>
                     {offlineVoucher && (
-                      <div className="flex items-center justify-between gap-2 bg-slate-950 border border-cyan-500/40 rounded-lg px-3 py-2">
+                      <div className="flex items-center justify-between gap-2 bg-[#F9FAFB] border border-[#B2DDFF] rounded-lg px-3 py-2">
                         <div>
-                          <div className="font-mono text-sm font-bold tracking-widest text-cyan-300 select-all">
+                          <div className="font-mono text-sm font-bold tracking-widest text-[#175CD3] select-all">
                             {offlineVoucher.code}
                           </div>
-                          <div className="text-[10px] text-slate-400">
+                          <div className="text-[10px] text-[#667085]">
                             Voucher #{offlineVoucher.counter} &bull; {offlineVoucher.duration} &bull; Single-use
                           </div>
                         </div>
@@ -1543,26 +1542,26 @@ export default function DevicesPage() {
                             setCopiedOfflineCode(true);
                             setTimeout(() => setCopiedOfflineCode(false), 2500);
                           }}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+                          className="p-1.5 rounded-lg bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054]"
                           title="Copy unlock code"
                         >
-                          {copiedOfflineCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copiedOfflineCode ? <Check className="w-3.5 h-3.5 text-[#059669]" /> : <Copy className="w-3.5 h-3.5" />}
                         </button>
                       </div>
                     )}
                   </div>
 
                   {/* Release Device Ownership (Clear Device Owner) */}
-                  <div className="p-3 bg-rose-500/5 border border-rose-500/20 rounded-xl flex items-center justify-between gap-2">
+                  <div className="p-3 bg-[#FEF3F2] border border-[#FECDCA] rounded-xl flex items-center justify-between gap-2">
                     <div>
-                      <div className="font-semibold text-rose-300 text-xs">Release Ownership</div>
-                      <div className="text-[10.5px] text-slate-400">Marks device CUSTOMER_OWNED and clears Device Owner on next sync.</div>
+                      <div className="font-semibold text-[#B42318] text-xs">Release Ownership</div>
+                      <div className="text-[10.5px] text-[#667085]">Marks device CUSTOMER_OWNED and clears Device Owner on next sync.</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleReleaseAndroidOwnership(provisioningDevice)}
                       disabled={releasingAndroid}
-                      className="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-semibold text-xs whitespace-nowrap disabled:opacity-60"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#FEF3F2] hover:bg-[#FEF3F2] border border-[#FDA29B] text-[#B42318] font-semibold text-xs whitespace-nowrap disabled:opacity-60"
                     >
                       {releasingAndroid ? 'Releasing...' : 'Release Device'}
                     </button>
@@ -1573,11 +1572,11 @@ export default function DevicesPage() {
               {/* ----------------- APPLE IOS / MACOS ONBOARDING ----------------- */}
               {(provisioningDevice.currentOS === 'IOS' || provisioningDevice.currentOS === 'MACOS') && (
                 <div className="space-y-3.5">
-                  <div className="text-slate-300 leading-relaxed text-[11.5px]">
+                  <div className="text-[#344054] leading-relaxed text-[11.5px]">
                     Scan this QR code with <strong>iPhone / iPad Camera</strong> to install the Apple Supervised MDM configuration profile in Safari:
                   </div>
 
-                  <div className="flex flex-col items-center justify-center p-3.5 bg-slate-950 rounded-2xl border border-slate-800">
+                  <div className="flex flex-col items-center justify-center p-3.5 bg-[#F9FAFB] rounded-2xl border border-[#EAECF0]">
                     <div className="p-2.5 bg-white rounded-xl shadow-md border border-slate-200 flex items-center justify-center">
                       <img
                         src={`${API_BASE}/api/v1/mdm/apple/enroll-qr/${provisioningDevice.id}`}
@@ -1585,15 +1584,15 @@ export default function DevicesPage() {
                         className="w-36 h-36 sm:w-44 sm:h-44 object-contain"
                       />
                     </div>
-                    <div className="text-[11px] text-slate-400 font-medium mt-2 flex items-center gap-1.5 text-center">
-                      <ShieldCheck className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                    <div className="text-[11px] text-[#667085] font-medium mt-2 flex items-center gap-1.5 text-center">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#175CD3] shrink-0" />
                       <span>Open in iOS Safari to download profile</span>
                     </div>
                   </div>
 
-                  <div className="p-3 bg-slate-950/70 rounded-xl border border-slate-800/80 space-y-1 text-slate-300">
-                    <div className="font-semibold text-slate-200 text-xs">iOS Enrollment Instructions:</div>
-                    <ol className="list-decimal pl-4 space-y-0.5 text-slate-400 text-[11px] leading-relaxed">
+                  <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-1 text-[#344054]">
+                    <div className="font-semibold text-[#344054] text-xs">iOS Enrollment Instructions:</div>
+                    <ol className="list-decimal pl-4 space-y-0.5 text-[#667085] text-[11px] leading-relaxed">
                       <li>Point iPhone camera at QR code and tap <strong>&quot;Open in Safari&quot;</strong>.</li>
                       <li>Tap <strong>&quot;Allow&quot;</strong> to download the HatLock configuration profile.</li>
                       <li>Open iOS <strong>Settings &rarr; Profile Downloaded &rarr; Install</strong>.</li>
@@ -1605,14 +1604,14 @@ export default function DevicesPage() {
               {/* ----------------- WINDOWS ONBOARDING ----------------- */}
               {provisioningDevice.currentOS === 'WINDOWS' && (
                 <div className="space-y-3.5">
-                  <div className="text-slate-300 leading-relaxed text-[11.5px]">
+                  <div className="text-[#344054] leading-relaxed text-[11.5px]">
                     Install the HatLock Windows Service with hardware TPM 2.0 and BitLocker lock binding:
                   </div>
 
-                  <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
-                    <div className="flex items-center justify-between text-slate-400">
+                  <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-2">
+                    <div className="flex items-center justify-between text-[#667085]">
                       <div className="flex items-center gap-1.5 font-medium text-[11px]">
-                        <Terminal className="w-3.5 h-3.5 text-cyan-400" />
+                        <Terminal className="w-3.5 h-3.5 text-[#175CD3]" />
                         <span>PowerShell (Run as Administrator)</span>
                       </div>
                       <button
@@ -1623,20 +1622,20 @@ export default function DevicesPage() {
                           setCopiedScript(true);
                           setTimeout(() => setCopiedScript(false), 3000);
                         }}
-                        className="text-cyan-400 hover:text-cyan-300 font-medium text-[11px] flex items-center gap-1"
+                        className="text-[#175CD3] hover:text-[#175CD3] font-medium text-[11px] flex items-center gap-1"
                       >
-                        {copiedScript ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        {copiedScript ? <Check className="w-3 h-3 text-[#059669]" /> : <Copy className="w-3 h-3" />}
                         <span>{copiedScript ? 'Copied' : 'Copy'}</span>
                       </button>
                     </div>
-                    <pre className="p-2.5 bg-slate-900 rounded-lg text-emerald-400 font-mono text-[11px] overflow-x-auto select-all leading-tight">
+                    <pre className="p-3 bg-[#0C111D] rounded-lg text-emerald-400 font-mono text-[11px] overflow-x-auto select-all leading-relaxed border border-[#1D2939]">
 powershell -ExecutionPolicy Bypass -Command &quot;irm {API_BASE}/downloads/windows/install.ps1?deviceId={provisioningDevice.id} | iex&quot;
                     </pre>
                   </div>
 
-                  <div className="p-3 bg-slate-950/70 rounded-xl border border-slate-800/80 space-y-1 text-slate-300">
-                    <div className="font-semibold text-slate-200 text-xs">Windows Instructions:</div>
-                    <ol className="list-decimal pl-4 space-y-0.5 text-slate-400 text-[11px] leading-relaxed">
+                  <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-1 text-[#344054]">
+                    <div className="font-semibold text-[#344054] text-xs">Windows Instructions:</div>
+                    <ol className="list-decimal pl-4 space-y-0.5 text-[#667085] text-[11px] leading-relaxed">
                       <li>Right-click Start menu and select <strong>Terminal (Admin)</strong> or <strong>PowerShell (Admin)</strong>.</li>
                       <li>Paste the one-line command above and press Enter.</li>
                       <li>The service will bind TPM keys, Secure Boot state, and connect to the dashboard.</li>
@@ -1648,14 +1647,14 @@ powershell -ExecutionPolicy Bypass -Command &quot;irm {API_BASE}/downloads/windo
               {/* ----------------- LINUX ONBOARDING ----------------- */}
               {provisioningDevice.currentOS === 'LINUX' && (
                 <div className="space-y-3.5">
-                  <div className="text-slate-300 leading-relaxed text-[11.5px]">
+                  <div className="text-[#344054] leading-relaxed text-[11.5px]">
                     Install the HatLock Linux Agent daemon with systemd and LUKS encryption lock support:
                   </div>
 
-                  <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
-                    <div className="flex items-center justify-between text-slate-400">
+                  <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-2">
+                    <div className="flex items-center justify-between text-[#667085]">
                       <div className="flex items-center gap-1.5 font-medium text-[11px]">
-                        <Terminal className="w-3.5 h-3.5 text-cyan-400" />
+                        <Terminal className="w-3.5 h-3.5 text-[#175CD3]" />
                         <span>Bash Terminal (Root / sudo)</span>
                       </div>
                       <button
@@ -1666,20 +1665,20 @@ powershell -ExecutionPolicy Bypass -Command &quot;irm {API_BASE}/downloads/windo
                           setCopiedScript(true);
                           setTimeout(() => setCopiedScript(false), 3000);
                         }}
-                        className="text-cyan-400 hover:text-cyan-300 font-medium text-[11px] flex items-center gap-1"
+                        className="text-[#175CD3] hover:text-[#175CD3] font-medium text-[11px] flex items-center gap-1"
                       >
-                        {copiedScript ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        {copiedScript ? <Check className="w-3 h-3 text-[#059669]" /> : <Copy className="w-3 h-3" />}
                         <span>{copiedScript ? 'Copied' : 'Copy'}</span>
                       </button>
                     </div>
-                    <pre className="p-2.5 bg-slate-900 rounded-lg text-emerald-400 font-mono text-[11px] overflow-x-auto select-all leading-tight">
+                    <pre className="p-3 bg-[#0C111D] rounded-lg text-emerald-400 font-mono text-[11px] overflow-x-auto select-all leading-relaxed border border-[#1D2939]">
 curl -fsSL {API_BASE}/downloads/linux/install.sh | sudo bash -s -- &quot;{provisioningDevice.id}&quot; &quot;{API_BASE}&quot;
                     </pre>
                   </div>
 
-                  <div className="p-3 bg-slate-950/70 rounded-xl border border-slate-800/80 space-y-1 text-slate-300">
-                    <div className="font-semibold text-slate-200 text-xs">Linux Instructions:</div>
-                    <ol className="list-decimal pl-4 space-y-0.5 text-slate-400 text-[11px] leading-relaxed">
+                  <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-1 text-[#344054]">
+                    <div className="font-semibold text-[#344054] text-xs">Linux Instructions:</div>
+                    <ol className="list-decimal pl-4 space-y-0.5 text-[#667085] text-[11px] leading-relaxed">
                       <li>Open a bash shell on the target Linux machine.</li>
                       <li>Paste the curl command and run with sudo privileges.</li>
                       <li>The <code>hatlock-agent.service</code> will be registered and started under systemd.</li>
@@ -1690,7 +1689,7 @@ curl -fsSL {API_BASE}/downloads/linux/install.sh | sudo bash -s -- &quot;{provis
             </div>
 
             {/* Modal Bottom Action Buttons - Pinned at bottom, always visible */}
-            <div className="px-5 py-3 border-t border-slate-800 bg-navy-950/90 shrink-0 flex items-center justify-between gap-2">
+            <div className="px-5 py-3 border-t border-[#EAECF0] bg-[#F9FAFB] shrink-0 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-1 min-w-0">
                 {provisioningDevice.currentOS === 'ANDROID' && (
                   <>
@@ -1701,18 +1700,18 @@ curl -fsSL {API_BASE}/downloads/linux/install.sh | sudo bash -s -- &quot;{provis
                       }
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium flex items-center justify-center gap-1.5 text-xs transition-colors border border-slate-700 shrink-0"
+                      className="py-2 px-3 rounded-xl bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] font-medium flex items-center justify-center gap-1.5 text-xs transition-colors border border-[#D0D5DD] shrink-0"
                     >
-                      <Download className="w-3.5 h-3.5 text-emerald-400" />
+                      <Download className="w-3.5 h-3.5 text-[#059669]" />
                       <span>{androidTab === 'camera' ? 'Open Portal' : 'Download QR'}</span>
                     </a>
 
                     <a
                       href={`${API_BASE}/downloads/android/HatLockEnterpriseAgent.apk`}
                       download="HatLockEnterpriseAgent.apk"
-                      className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium flex items-center justify-center gap-1.5 text-xs transition-colors border border-slate-700 shrink-0"
+                      className="py-2 px-3 rounded-xl bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] font-medium flex items-center justify-center gap-1.5 text-xs transition-colors border border-[#D0D5DD] shrink-0"
                     >
-                      <Download className="w-3.5 h-3.5 text-indigo-400" />
+                      <Download className="w-3.5 h-3.5 text-[#175CD3]" />
                       <span>Download APK</span>
                     </a>
                   </>
@@ -1722,7 +1721,7 @@ curl -fsSL {API_BASE}/downloads/linux/install.sh | sudo bash -s -- &quot;{provis
                   <a
                     href={`${API_BASE}/api/v1/mdm/apple/enroll.mobileconfig?deviceId=${provisioningDevice.id}`}
                     download
-                    className="py-2 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold flex items-center justify-center gap-1.5 text-xs transition-colors shrink-0"
+                    className="btn-secondary shrink-0"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download .mobileconfig</span>
@@ -1733,9 +1732,9 @@ curl -fsSL {API_BASE}/downloads/linux/install.sh | sudo bash -s -- &quot;{provis
                   <a
                     href={`${API_BASE}/downloads/windows/install.ps1`}
                     download="install-agent.ps1"
-                    className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium flex items-center justify-center gap-1.5 text-xs transition-colors border border-slate-700 shrink-0"
+                    className="py-2 px-3 rounded-xl bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] font-medium flex items-center justify-center gap-1.5 text-xs transition-colors border border-[#D0D5DD] shrink-0"
                   >
-                    <Download className="w-3.5 h-3.5 text-cyan-400" />
+                    <Download className="w-3.5 h-3.5 text-[#175CD3]" />
                     <span>Download install-agent.ps1</span>
                   </a>
                 )}
@@ -1744,9 +1743,9 @@ curl -fsSL {API_BASE}/downloads/linux/install.sh | sudo bash -s -- &quot;{provis
                   <a
                     href={`${API_BASE}/downloads/linux/install.sh`}
                     download="install.sh"
-                    className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium flex items-center justify-center gap-1.5 text-xs transition-colors border border-slate-700 shrink-0"
+                    className="py-2 px-3 rounded-xl bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] font-medium flex items-center justify-center gap-1.5 text-xs transition-colors border border-[#D0D5DD] shrink-0"
                   >
-                    <Download className="w-3.5 h-3.5 text-cyan-400" />
+                    <Download className="w-3.5 h-3.5 text-[#175CD3]" />
                     <span>Download install.sh</span>
                   </a>
                 )}

@@ -485,10 +485,10 @@ function TeamAndAccessContent() {
       {/* Compact Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-white tracking-tight">
+          <h1 className="text-xl font-semibold text-[#101828] tracking-tight">
             Team, Agents &amp; Access Control
           </h1>
-          <p className="text-slate-400 text-xs mt-0.5">
+          <p className="text-[#667085] text-xs mt-0.5">
             Manage employees and field agents, build custom role permission matrices, and configure your workspace.
           </p>
         </div>
@@ -520,32 +520,32 @@ function TeamAndAccessContent() {
 
       {/* Feedback banners */}
       {success && (
-        <div className="px-3.5 py-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs flex items-center gap-2">
+        <div className="px-3.5 py-2.5 rounded-lg bg-[#ECFDF3] border border-[#ABEFC6] text-[#027A48] text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{success}</span>
         </div>
       )}
       {error && (
-        <div className="px-3.5 py-2.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs flex items-center gap-2">
+        <div className="px-3.5 py-2.5 rounded-lg bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Compact Tab Bar */}
-      <div className="flex items-center gap-1 border-b border-slate-800/80 overflow-x-auto">
+      <div className="flex items-center gap-1 border-b border-[#EAECF0] overflow-x-auto">
         <button
           type="button"
           onClick={() => setActiveTab('team')}
           className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium border-b-2 transition-colors whitespace-nowrap ${
             activeTab === 'team'
-              ? 'border-emerald-500 text-white'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#101828] text-[#101828]'
+              : 'border-transparent text-[#667085] hover:text-[#344054]'
           }`}
         >
           <Users className="w-3.5 h-3.5" />
           Employees &amp; Agents
-          <span className="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300 tabular-nums">
+          <span className="ml-1 px-1.5 py-0.5 rounded bg-[#F2F4F7] text-[10px] text-[#344054] tabular-nums">
             {activeCount}/{employees.length}
           </span>
         </button>
@@ -555,13 +555,13 @@ function TeamAndAccessContent() {
           onClick={() => setActiveTab('roles')}
           className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium border-b-2 transition-colors whitespace-nowrap ${
             activeTab === 'roles'
-              ? 'border-emerald-500 text-white'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#101828] text-[#101828]'
+              : 'border-transparent text-[#667085] hover:text-[#344054]'
           }`}
         >
           <Shield className="w-3.5 h-3.5" />
           Roles &amp; Permissions
-          <span className="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300 tabular-nums">
+          <span className="ml-1 px-1.5 py-0.5 rounded bg-[#F2F4F7] text-[10px] text-[#344054] tabular-nums">
             {roles.length}
           </span>
         </button>
@@ -571,8 +571,8 @@ function TeamAndAccessContent() {
           onClick={() => setActiveTab('workspace')}
           className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium border-b-2 transition-colors whitespace-nowrap ${
             activeTab === 'workspace'
-              ? 'border-emerald-500 text-white'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#101828] text-[#101828]'
+              : 'border-transparent text-[#667085] hover:text-[#344054]'
           }`}
         >
           <Sliders className="w-3.5 h-3.5" />
@@ -586,7 +586,7 @@ function TeamAndAccessContent() {
           {/* Filters */}
           <div className="metis-card p-3 flex flex-col lg:flex-row lg:items-center gap-2.5">
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchTerm}
@@ -600,7 +600,7 @@ function TeamAndAccessContent() {
               <select
                 value={filterBranch}
                 onChange={(e) => setFilterBranch(e.target.value)}
-                className="h-8 px-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/70"
+                className="h-8 px-2.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] text-xs text-[#344054] focus:outline-none focus:border-[#059669]"
               >
                 <option value="ALL">All Branches</option>
                 <option value="UNASSIGNED">Unassigned / HQ</option>
@@ -614,7 +614,7 @@ function TeamAndAccessContent() {
               <select
                 value={filterRole}
                 onChange={(e) => setFilterRole(e.target.value)}
-                className="h-8 px-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/70"
+                className="h-8 px-2.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] text-xs text-[#344054] focus:outline-none focus:border-[#059669]"
               >
                 <option value="ALL">All Roles</option>
                 <option value="BUSINESS_OWNER">Owner</option>
@@ -629,7 +629,7 @@ function TeamAndAccessContent() {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value as any)}
-                className="h-8 px-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/70"
+                className="h-8 px-2.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] text-xs text-[#344054] focus:outline-none focus:border-[#059669]"
               >
                 <option value="ALL">All Status</option>
                 <option value="ACTIVE">Active</option>
@@ -641,15 +641,15 @@ function TeamAndAccessContent() {
           {/* Table */}
           <div className="metis-card overflow-hidden">
             {loading ? (
-              <div className="p-10 text-center text-xs text-slate-400">
+              <div className="p-10 text-center text-xs text-[#667085]">
                 <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2.5" />
                 Loading team directory...
               </div>
             ) : filteredEmployees.length === 0 ? (
-              <div className="p-10 text-center text-slate-400">
-                <Users className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                <div className="text-sm font-medium text-white">No matching members found</div>
-                <p className="text-xs text-slate-500 mt-1">
+              <div className="p-10 text-center text-[#667085]">
+                <Users className="w-8 h-8 text-[#98A2B3] mx-auto mb-2" />
+                <div className="text-sm font-medium text-[#101828]">No matching members found</div>
+                <p className="text-xs text-[#667085] mt-1">
                   Add employees or field agents and assign them custom branch and permission roles.
                 </p>
               </div>
@@ -666,7 +666,7 @@ function TeamAndAccessContent() {
                       <th className="py-2.5 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70">
+                  <tbody className="divide-y divide-[#EAECF0]">
                     {filteredEmployees.map((emp) => {
                       const initials = `${emp.firstName?.[0] || ''}${emp.lastName?.[0] || ''}`.toUpperCase() || 'TM';
                       const isProtected = emp.role === 'SUPER_ADMIN' || emp.role === 'BUSINESS_OWNER';
@@ -675,17 +675,17 @@ function TeamAndAccessContent() {
                         : emp.effectivePermissions?.length || 0;
 
                       return (
-                        <tr key={emp.id} className="hover:bg-white/[0.02] transition-colors">
+                        <tr key={emp.id} className="hover:bg-[#F9FAFB] transition-colors">
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-2.5">
-                              <div className="w-7 h-7 rounded-full bg-slate-800 border border-slate-700/80 text-slate-200 font-semibold text-[11px] flex items-center justify-center shrink-0">
+                              <div className="w-7 h-7 rounded-full bg-[#F2F4F7] border border-[#D0D5DD] text-[#344054] font-semibold text-[11px] flex items-center justify-center shrink-0">
                                 {initials}
                               </div>
                               <div className="min-w-0">
-                                <div className="font-medium text-white truncate">
+                                <div className="font-medium text-[#101828] truncate">
                                   {emp.firstName} {emp.lastName}
                                 </div>
-                                <div className="text-[11px] text-slate-400 truncate">
+                                <div className="text-[11px] text-[#667085] truncate">
                                   {emp.position || 'Team Member'}
                                 </div>
                               </div>
@@ -693,22 +693,22 @@ function TeamAndAccessContent() {
                           </td>
 
                           <td className="py-3 px-4">
-                            <div className="font-mono text-[11px] text-slate-200 truncate">
+                            <div className="font-mono text-[11px] text-[#344054] truncate">
                               {emp.email || emp.user?.email}
                             </div>
-                            <div className="text-[11px] text-slate-500 mt-0.5 font-mono">
+                            <div className="text-[11px] text-[#667085] mt-0.5 font-mono">
                               {emp.phone || '—'}
                             </div>
                           </td>
 
-                          <td className="py-3 px-4 text-slate-300">
+                          <td className="py-3 px-4 text-[#344054]">
                             {emp.branch?.name ? (
                               <span className="inline-flex items-center gap-1">
-                                <Building className="w-3 h-3 text-slate-500" />
+                                <Building className="w-3 h-3 text-[#667085]" />
                                 {emp.branch.name}
                               </span>
                             ) : (
-                              <span className="text-slate-500">All Branches</span>
+                              <span className="text-[#667085]">All Branches</span>
                             )}
                           </td>
 
@@ -717,10 +717,10 @@ function TeamAndAccessContent() {
                               <span
                                 className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${
                                   isProtected
-                                    ? 'bg-amber-500/10 text-amber-300 border-amber-500/25'
+                                    ? 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]'
                                     : emp.role === 'BUSINESS_ADMIN'
-                                    ? 'bg-sky-500/10 text-sky-300 border-sky-500/25'
-                                    : 'bg-slate-800 text-slate-300 border-slate-700'
+                                    ? 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]'
+                                    : 'bg-[#F2F4F7] text-[#344054] border-[#D0D5DD]'
                                 }`}
                               >
                                 {formatBaseRole(emp.role)}
@@ -728,12 +728,12 @@ function TeamAndAccessContent() {
                               {(emp.customRoles || []).map((cr) => (
                                 <span
                                   key={cr.id}
-                                  className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20"
+                                  className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#ECFDF3] text-[#027A48] border border-[#ABEFC6]"
                                 >
                                   {cr.name}
                                 </span>
                               ))}
-                              <span className="text-[10px] text-slate-500 ml-1 tabular-nums">
+                              <span className="text-[10px] text-[#667085] ml-1 tabular-nums">
                                 {emp.isWildcardAccess ? 'Full access' : `${permCount} perms`}
                               </span>
                             </div>
@@ -741,12 +741,12 @@ function TeamAndAccessContent() {
 
                           <td className="py-3 px-4">
                             {emp.isActive ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6]">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                                 Active
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA]">
                                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                                 Suspended
                               </span>
@@ -770,8 +770,8 @@ function TeamAndAccessContent() {
                                   onClick={() => handleToggleMemberActive(emp)}
                                   className={`h-7 px-2 rounded-lg text-[11px] font-medium border inline-flex items-center gap-1 transition-colors ${
                                     emp.isActive
-                                      ? 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border-rose-500/25'
-                                      : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/25'
+                                      ? 'bg-[#FEF3F2] hover:bg-[#FEF3F2] text-[#B42318] border-[#FECDCA]'
+                                      : 'bg-[#ECFDF3] hover:bg-[#ECFDF3] text-[#027A48] border-[#ABEFC6]'
                                   }`}
                                   title={emp.isActive ? 'Suspend account' : 'Reactivate account'}
                                 >
@@ -807,13 +807,13 @@ function TeamAndAccessContent() {
           {/* Left Role List */}
           <div className="lg:col-span-4 space-y-2">
             <div className="flex items-center justify-between px-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
                 Tenant Roles ({roles.length})
               </span>
               <button
                 type="button"
                 onClick={startNewRole}
-                className="text-xs text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1 font-medium"
+                className="text-xs text-[#059669] hover:text-[#027A48] inline-flex items-center gap-1 font-medium"
               >
                 <Plus className="w-3 h-3" />
                 Create
@@ -829,21 +829,21 @@ function TeamAndAccessContent() {
                     onClick={() => selectRole(r)}
                     className={`p-3 rounded-lg border cursor-pointer transition-colors ${
                       isSelected
-                        ? 'bg-emerald-500/10 border-emerald-500/40'
-                        : 'bg-[#11151d] border-slate-800/80 hover:border-slate-700'
+                        ? 'bg-[#ECFDF3] border-[#6CE9A6]'
+                        : 'bg-white border-[#EAECF0] hover:border-[#D0D5DD]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-white truncate flex items-center gap-1.5">
+                        <div className="text-xs font-semibold text-[#101828] truncate flex items-center gap-1.5">
                           <ShieldCheck
                             className={`w-3.5 h-3.5 shrink-0 ${
-                              isSelected ? 'text-emerald-400' : 'text-slate-500'
+                              isSelected ? 'text-[#059669]' : 'text-[#667085]'
                             }`}
                           />
                           {r.name}
                         </div>
-                        <p className="text-[11px] text-slate-400 mt-1 line-clamp-2">
+                        <p className="text-[11px] text-[#667085] mt-1 line-clamp-2">
                           {r.description || 'Custom workspace role'}
                         </p>
                       </div>
@@ -852,7 +852,7 @@ function TeamAndAccessContent() {
                           type="button"
                           onClick={() => duplicateRole(r)}
                           title="Duplicate role"
-                          className="p-1 rounded text-slate-500 hover:text-white hover:bg-slate-800"
+                          className="p-1 rounded text-[#667085] hover:text-[#101828] hover:bg-[#F2F4F7]"
                         >
                           <Copy className="w-3 h-3" />
                         </button>
@@ -861,7 +861,7 @@ function TeamAndAccessContent() {
                             type="button"
                             onClick={() => handleDeleteRole(r)}
                             title="Delete role"
-                            className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/10"
+                            className="p-1 rounded text-[#667085] hover:text-[#B42318] hover:bg-[#FEF3F2]"
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
@@ -869,7 +869,7 @@ function TeamAndAccessContent() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 mt-2 pt-2 border-t border-slate-800/70 text-[10.5px] text-slate-400 tabular-nums">
+                    <div className="flex items-center gap-3 mt-2 pt-2 border-t border-[#EAECF0] text-[10.5px] text-[#667085] tabular-nums">
                       <span>{r.permissions.length} permissions</span>
                       <span>{r.employeeCount} assigned</span>
                     </div>
@@ -878,7 +878,7 @@ function TeamAndAccessContent() {
               })}
 
               {roles.length === 0 && !loading && (
-                <div className="p-6 text-center rounded-lg border border-dashed border-slate-800 text-xs text-slate-500">
+                <div className="p-6 text-center rounded-lg border border-dashed border-[#EAECF0] text-xs text-[#667085]">
                   No custom roles yet. Click &quot;New Role&quot; to create one.
                 </div>
               )}
@@ -887,12 +887,12 @@ function TeamAndAccessContent() {
 
           {/* Right Permission Matrix Editor */}
           <form onSubmit={handleSaveRole} className="lg:col-span-8 metis-card p-4 sm:p-5 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#EAECF0]">
               <div>
-                <h2 className="text-sm font-semibold text-white">
+                <h2 className="text-sm font-semibold text-[#101828]">
                   {isCreatingRole ? 'Create Custom Role' : `Edit Role: ${roleForm.name || 'Select a role'}`}
                 </h2>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+                <p className="text-[11px] text-[#667085] mt-0.5">
                   Configure exact permissions granted to any employee or agent holding this role.
                 </p>
               </div>
@@ -928,7 +928,7 @@ function TeamAndAccessContent() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Role Name *</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Role Name *</label>
                 <input
                   type="text"
                   required
@@ -939,7 +939,7 @@ function TeamAndAccessContent() {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Description</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Description</label>
                 <input
                   type="text"
                   value={roleForm.description}
@@ -960,19 +960,19 @@ function TeamAndAccessContent() {
                 return (
                   <div
                     key={group.id}
-                    className="rounded-lg bg-slate-950/70 border border-slate-800/80 p-3 space-y-2"
+                    className="rounded-lg bg-[#F9FAFB] border border-[#EAECF0] p-3 space-y-2"
                   >
-                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-800/60">
+                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#EAECF0]">
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-slate-200 truncate">{group.label}</div>
-                        <div className="text-[10px] text-slate-500 tabular-nums">
+                        <div className="text-xs font-semibold text-[#344054] truncate">{group.label}</div>
+                        <div className="text-[10px] text-[#667085] tabular-nums">
                           {selectedInGroup} of {groupKeys.length} enabled
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => togglePermissionGroup(group)}
-                        className="text-[10.5px] font-medium text-emerald-400 hover:text-emerald-300 shrink-0"
+                        className="text-[10.5px] font-medium text-[#059669] hover:text-[#027A48] shrink-0"
                       >
                         {allSelected ? 'None' : 'All'}
                       </button>
@@ -988,22 +988,22 @@ function TeamAndAccessContent() {
                             onClick={() => togglePermissionKey(perm.key)}
                             className={`w-full text-left px-2 py-1.5 rounded-md flex items-start gap-2 transition-colors ${
                               checked
-                                ? 'bg-emerald-500/10 text-emerald-100'
-                                : 'hover:bg-slate-800/50 text-slate-400'
+                                ? 'bg-[#ECFDF3] text-[#027A48]'
+                                : 'hover:bg-[#F2F4F7] text-[#667085]'
                             }`}
                           >
                             <span
                               className={`w-3.5 h-3.5 mt-0.5 rounded border flex items-center justify-center shrink-0 transition-colors ${
                                 checked
-                                  ? 'bg-emerald-500 border-emerald-500 text-[#0a0c10]'
-                                  : 'border-slate-600 bg-transparent'
+                                  ? 'bg-emerald-500 border-[#101828] text-[#101828]'
+                                  : 'border-[#D0D5DD] bg-transparent'
                               }`}
                             >
                               {checked && <Check className="w-2.5 h-2.5" />}
                             </span>
                             <div className="min-w-0">
                               <div className="text-[11px] font-medium leading-tight">{perm.label}</div>
-                              <div className="text-[10px] text-slate-500 leading-tight mt-0.5">
+                              <div className="text-[10px] text-[#667085] leading-tight mt-0.5">
                                 {perm.description}
                               </div>
                             </div>
@@ -1016,8 +1016,8 @@ function TeamAndAccessContent() {
               })}
             </div>
 
-            <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-3">
-              <span className="text-[11px] text-slate-400 tabular-nums">
+            <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-between gap-3">
+              <span className="text-[11px] text-[#667085] tabular-nums">
                 {roleForm.permissions.length} / {allPermissionKeys.length} permissions selected
               </span>
               <button type="submit" disabled={savingRole} className="btn-primary">
@@ -1033,16 +1033,16 @@ function TeamAndAccessContent() {
       {activeTab === 'workspace' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <form onSubmit={handleSaveWorkspace} className="lg:col-span-2 metis-card p-5 space-y-4">
-            <div className="pb-3 border-b border-slate-800/80">
-              <h2 className="text-sm font-semibold text-white">Organization Profile</h2>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+            <div className="pb-3 border-b border-[#EAECF0]">
+              <h2 className="text-sm font-semibold text-[#101828]">Organization Profile</h2>
+              <p className="text-[11px] text-[#667085] mt-0.5">
                 Details shown on financing contracts, customer lock screens, and payment notices.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Business Name *</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Business Name *</label>
                 <input
                   type="text"
                   required
@@ -1053,7 +1053,7 @@ function TeamAndAccessContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Contact Email *</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Contact Email *</label>
                 <input
                   type="email"
                   required
@@ -1064,7 +1064,7 @@ function TeamAndAccessContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Support Phone *</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Support Phone *</label>
                 <input
                   type="text"
                   required
@@ -1075,7 +1075,7 @@ function TeamAndAccessContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">City</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">City</label>
                 <input
                   type="text"
                   value={workspaceForm.city}
@@ -1085,7 +1085,7 @@ function TeamAndAccessContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Country</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Country</label>
                 <input
                   type="text"
                   value={workspaceForm.country}
@@ -1095,7 +1095,7 @@ function TeamAndAccessContent() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Street Address</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Street Address</label>
                 <input
                   type="text"
                   value={workspaceForm.address}
@@ -1105,7 +1105,7 @@ function TeamAndAccessContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Registration Number</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Registration Number</label>
                 <input
                   type="text"
                   value={workspaceForm.registrationNumber}
@@ -1115,7 +1115,7 @@ function TeamAndAccessContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Tax / TIN Number</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Tax / TIN Number</label>
                 <input
                   type="text"
                   value={workspaceForm.taxNumber}
@@ -1125,7 +1125,7 @@ function TeamAndAccessContent() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Logo URL (optional)</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Logo URL (optional)</label>
                 <input
                   type="url"
                   value={workspaceForm.logoUrl}
@@ -1136,7 +1136,7 @@ function TeamAndAccessContent() {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-800/80 flex justify-end">
+            <div className="pt-3 border-t border-[#EAECF0] flex justify-end">
               <button type="submit" disabled={savingWorkspace} className="btn-primary">
                 <Save className="w-3.5 h-3.5" />
                 {savingWorkspace ? 'Saving...' : 'Save Workspace Settings'}
@@ -1146,34 +1146,34 @@ function TeamAndAccessContent() {
 
           {/* Plan & Quota Summary */}
           <div className="metis-card p-5 space-y-4 h-fit">
-            <div className="pb-3 border-b border-slate-800/80">
-              <h3 className="text-sm font-semibold text-white">Plan &amp; Capacity</h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">Live tenant resource utilization.</p>
+            <div className="pb-3 border-b border-[#EAECF0]">
+              <h3 className="text-sm font-semibold text-[#101828]">Plan &amp; Capacity</h3>
+              <p className="text-[11px] text-[#667085] mt-0.5">Live tenant resource utilization.</p>
             </div>
 
             <div className="space-y-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-slate-400">Status</span>
-                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span className="text-[#667085]">Status</span>
+                <span className="px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6]">
                   {business?.status || 'ACTIVE'}
                 </span>
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="text-slate-400">Subscription Plan</span>
-                <span className="font-medium text-white">
+                <span className="text-[#667085]">Subscription Plan</span>
+                <span className="font-medium text-[#101828]">
                   {business?.subscription?.plan?.name || 'Enterprise'}
                 </span>
               </div>
 
-              <div className="pt-2 border-t border-slate-800/70 space-y-1.5">
+              <div className="pt-2 border-t border-[#EAECF0] space-y-1.5">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400">Enrolled Devices</span>
-                  <span className="font-mono text-white tabular-nums">
+                  <span className="text-[#667085]">Enrolled Devices</span>
+                  <span className="font-mono text-[#101828] tabular-nums">
                     {usedDevices} / {maxDevices}
                   </span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-[#F2F4F7] overflow-hidden">
                   <div
                     className="h-full bg-emerald-500 rounded-full transition-all"
                     style={{ width: `${quotaPct}%` }}
@@ -1182,23 +1182,23 @@ function TeamAndAccessContent() {
               </div>
 
               <div className="grid grid-cols-3 gap-2 pt-2">
-                <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800/80 text-center">
-                  <div className="text-sm font-semibold text-white tabular-nums">
+                <div className="p-2.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] text-center">
+                  <div className="text-sm font-semibold text-[#101828] tabular-nums">
                     {business?._count?.employees ?? employees.length}
                   </div>
-                  <div className="text-[10px] text-slate-500">Team</div>
+                  <div className="text-[10px] text-[#667085]">Team</div>
                 </div>
-                <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800/80 text-center">
-                  <div className="text-sm font-semibold text-white tabular-nums">
+                <div className="p-2.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] text-center">
+                  <div className="text-sm font-semibold text-[#101828] tabular-nums">
                     {business?._count?.branches ?? branches.length}
                   </div>
-                  <div className="text-[10px] text-slate-500">Branches</div>
+                  <div className="text-[10px] text-[#667085]">Branches</div>
                 </div>
-                <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800/80 text-center">
-                  <div className="text-sm font-semibold text-white tabular-nums">
+                <div className="p-2.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] text-center">
+                  <div className="text-sm font-semibold text-[#101828] tabular-nums">
                     {business?._count?.customers ?? 0}
                   </div>
-                  <div className="text-[10px] text-slate-500">Customers</div>
+                  <div className="text-[10px] text-[#667085]">Customers</div>
                 </div>
               </div>
             </div>
@@ -1208,19 +1208,19 @@ function TeamAndAccessContent() {
 
       {/* ===================== CREATE / EDIT MEMBER MODAL ===================== */}
       {memberModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px]">
           <div className="modal-panel w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between shrink-0">
+            <div className="px-5 py-3.5 border-b border-[#EAECF0] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-sm font-semibold text-white">
+                <UserPlus className="w-4 h-4 text-[#059669]" />
+                <h3 className="text-sm font-semibold text-[#101828]">
                   {editingMember ? 'Edit Team Member & Permissions' : 'Add Employee or Field Agent'}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setMemberModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1229,7 +1229,7 @@ function TeamAndAccessContent() {
             <form onSubmit={handleSaveMember} className="overflow-y-auto px-5 py-4 space-y-4 text-xs flex-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-300 mb-1">First Name *</label>
+                  <label className="block text-[11px] font-medium text-[#344054] mb-1">First Name *</label>
                   <input
                     type="text"
                     required
@@ -1239,7 +1239,7 @@ function TeamAndAccessContent() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-300 mb-1">Last Name *</label>
+                  <label className="block text-[11px] font-medium text-[#344054] mb-1">Last Name *</label>
                   <input
                     type="text"
                     required
@@ -1252,7 +1252,7 @@ function TeamAndAccessContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-300 mb-1">Work Email *</label>
+                  <label className="block text-[11px] font-medium text-[#344054] mb-1">Work Email *</label>
                   <input
                     type="email"
                     required
@@ -1264,7 +1264,7 @@ function TeamAndAccessContent() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-300 mb-1">Phone</label>
+                  <label className="block text-[11px] font-medium text-[#344054] mb-1">Phone</label>
                   <input
                     type="text"
                     value={memberForm.phone}
@@ -1276,7 +1276,7 @@ function TeamAndAccessContent() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Position / Title</label>
+                <label className="block text-[11px] font-medium text-[#344054] mb-1">Position / Title</label>
                 <input
                   type="text"
                   value={memberForm.position}
@@ -1292,8 +1292,8 @@ function TeamAndAccessContent() {
                       onClick={() => setMemberForm({ ...memberForm, position: preset })}
                       className={`px-2 py-0.5 rounded text-[10.5px] border transition-colors ${
                         memberForm.position === preset
-                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
-                          : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+                          ? 'bg-[#ECFDF3] text-[#027A48] border-[#6CE9A6]'
+                          : 'bg-[#F9FAFB] text-[#667085] border-[#EAECF0] hover:text-[#344054]'
                       }`}
                     >
                       {preset}
@@ -1304,7 +1304,7 @@ function TeamAndAccessContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                  <label className="block text-[11px] font-medium text-[#344054] mb-1">
                     {editingMember ? 'Reset Password (optional)' : 'Initial Password *'}
                   </label>
                   <div className="relative">
@@ -1320,7 +1320,7 @@ function TeamAndAccessContent() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#667085] hover:text-[#344054]"
                     >
                       {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     </button>
@@ -1328,7 +1328,7 @@ function TeamAndAccessContent() {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-300 mb-1">Assigned Branch</label>
+                  <label className="block text-[11px] font-medium text-[#344054] mb-1">Assigned Branch</label>
                   <select
                     value={memberForm.branchId}
                     onChange={(e) => setMemberForm({ ...memberForm, branchId: e.target.value })}
@@ -1348,31 +1348,31 @@ function TeamAndAccessContent() {
               {(!editingMember ||
                 (editingMember.role !== 'BUSINESS_OWNER' && editingMember.role !== 'SUPER_ADMIN')) && (
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-300 mb-1">Base Access Level</label>
+                  <label className="block text-[11px] font-medium text-[#344054] mb-1">Base Access Level</label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setMemberForm({ ...memberForm, role: 'BUSINESS_EMPLOYEE' })}
                       className={`p-2.5 rounded-lg border text-left transition-colors ${
                         memberForm.role === 'BUSINESS_EMPLOYEE'
-                          ? 'bg-emerald-500/10 border-emerald-500/40 text-white'
-                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                          ? 'bg-[#ECFDF3] border-[#6CE9A6] text-[#101828]'
+                          : 'bg-[#F9FAFB] border-[#EAECF0] text-[#667085] hover:text-[#344054]'
                       }`}
                     >
                       <div className="font-medium text-xs">Staff / Agent</div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">Controlled by custom roles below</div>
+                      <div className="text-[10px] text-[#667085] mt-0.5">Controlled by custom roles below</div>
                     </button>
                     <button
                       type="button"
                       onClick={() => setMemberForm({ ...memberForm, role: 'BUSINESS_ADMIN' })}
                       className={`p-2.5 rounded-lg border text-left transition-colors ${
                         memberForm.role === 'BUSINESS_ADMIN'
-                          ? 'bg-sky-500/10 border-sky-500/40 text-white'
-                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                          ? 'bg-[#EFF8FF] border-[#84CAFF] text-[#101828]'
+                          : 'bg-[#F9FAFB] border-[#EAECF0] text-[#667085] hover:text-[#344054]'
                       }`}
                     >
                       <div className="font-medium text-xs">Workspace Admin</div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">Full tenant access if no role picked</div>
+                      <div className="text-[10px] text-[#667085] mt-0.5">Full tenant access if no role picked</div>
                     </button>
                   </div>
                 </div>
@@ -1381,10 +1381,10 @@ function TeamAndAccessContent() {
               {/* Custom Role Assignment */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] font-medium text-slate-300">
+                  <label className="text-[11px] font-medium text-[#344054]">
                     Assigned Custom Roles ({memberForm.customRoleIds.length})
                   </label>
-                  <span className="text-[10.5px] text-emerald-400 tabular-nums">
+                  <span className="text-[10.5px] text-[#059669] tabular-nums">
                     {previewPermissionCount} effective perms
                   </span>
                 </div>
@@ -1398,20 +1398,20 @@ function TeamAndAccessContent() {
                         onClick={() => toggleMemberCustomRole(r.id)}
                         className={`p-2 rounded-lg border text-left flex items-start gap-2 transition-colors ${
                           selected
-                            ? 'bg-emerald-500/10 border-emerald-500/40 text-white'
-                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                            ? 'bg-[#ECFDF3] border-[#6CE9A6] text-[#101828]'
+                            : 'bg-[#F9FAFB] border-[#EAECF0] text-[#667085] hover:border-[#D0D5DD]'
                         }`}
                       >
                         <span
                           className={`w-3.5 h-3.5 mt-0.5 rounded border flex items-center justify-center shrink-0 ${
-                            selected ? 'bg-emerald-500 border-emerald-500 text-[#0a0c10]' : 'border-slate-600'
+                            selected ? 'bg-emerald-500 border-[#101828] text-[#101828]' : 'border-[#D0D5DD]'
                           }`}
                         >
                           {selected && <Check className="w-2.5 h-2.5" />}
                         </span>
                         <div className="min-w-0">
                           <div className="text-[11px] font-medium truncate">{r.name}</div>
-                          <div className="text-[10px] text-slate-500 tabular-nums">
+                          <div className="text-[10px] text-[#667085] tabular-nums">
                             {r.permissions.length} permissions
                           </div>
                         </div>
@@ -1421,7 +1421,7 @@ function TeamAndAccessContent() {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setMemberModalOpen(false)}
@@ -1446,7 +1446,7 @@ export default function EmployeesPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="p-10 text-center text-xs text-slate-400">
+        <div className="p-10 text-center text-xs text-[#667085]">
           <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2.5" />
           Loading team management...
         </div>

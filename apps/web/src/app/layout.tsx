@@ -22,8 +22,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-navy-950 text-slate-100 antialiased">
+    <html lang="en">
+      <body className="min-h-screen bg-[#F7F8FA] text-[#101828] antialiased selection:bg-emerald-100 selection:text-emerald-900">
         <DashboardShell>{children}</DashboardShell>
       </body>
     </html>

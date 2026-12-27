@@ -66,7 +66,7 @@ export default function SuperAdminPage() {
     const nextStatus = currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
     try {
       await apiSuperAdmin.updateStatus(id, nextStatus as any);
-      setStatusMessage(`Tenant status updated to ${nextStatus} in PostgreSQL.`);
+      setStatusMessage(`Tenant status updated to ${nextStatus}.`);
       await loadData();
       setTimeout(() => setStatusMessage(null), 4000);
     } catch (err: any) {
@@ -96,12 +96,11 @@ export default function SuperAdminPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <ShieldAlert className="w-6 h-6 text-yellow-400" />
-            Luxeenet Super-Admin Platform Console
+          <h1 className="text-xl font-semibold text-[#101828] tracking-[-0.02em]">
+            Platform Admin
           </h1>
-          <p className="text-slate-400 text-sm mt-0.5">
-            Cross-tenant governance, business onboarding approval, and global fleet quotas.
+          <p className="text-[#667085] text-[13px] mt-0.5">
+            Manage tenant workspaces, activation status, and device quotas.
           </p>
         </div>
 
@@ -112,7 +111,7 @@ export default function SuperAdminPage() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 text-xs font-semibold">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FFFAEB] border border-[#FEDF89] text-[#B54708] text-xs font-semibold">
             <Activity className="w-3.5 h-3.5" />
             Global Health: Online
           </div>
@@ -120,14 +119,14 @@ export default function SuperAdminPage() {
       </div>
 
       {statusMessage && (
-        <div className="p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/30 text-yellow-200 text-sm flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-[#FFFAEB] border border-[#FEDF89] text-[#B54708] text-sm flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
           <span>{statusMessage}</span>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-sm flex items-center gap-2">
           <AlertCircle className="w-5 h-5 flex-shrink-0" />
           <span>{error}</span>
         </div>
@@ -135,53 +134,53 @@ export default function SuperAdminPage() {
 
       {/* Global SaaS Platform KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="metis-card p-5 rounded-xl border border-slate-800/80">
-          <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Total SaaS Tenants</div>
-          <div className="text-2xl font-bold text-white mt-1">
+        <div className="metis-card p-5 rounded-xl border border-[#EAECF0]">
+          <div className="text-xs text-[#667085] font-semibold uppercase tracking-wider">Total SaaS Tenants</div>
+          <div className="text-xl font-semibold tracking-[-0.02em] text-[#101828] mt-1">
             {platformOverview.totalBusinesses || tenants.length}
           </div>
         </div>
-        <div className="metis-card p-5 rounded-xl border border-slate-800/80">
-          <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Active Business Accounts</div>
-          <div className="text-2xl font-bold text-emerald-400 mt-1">
+        <div className="metis-card p-5 rounded-xl border border-[#EAECF0]">
+          <div className="text-xs text-[#667085] font-semibold uppercase tracking-wider">Active Business Accounts</div>
+          <div className="text-xl font-semibold tracking-[-0.02em] text-[#059669] mt-1">
             {platformOverview.activeBusinesses || tenants.filter(t => t.status === 'ACTIVE').length}
           </div>
         </div>
-        <div className="metis-card p-5 rounded-xl border border-slate-800/80">
-          <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Global Enrolled Laptops</div>
-          <div className="text-2xl font-bold text-cyan-400 mt-1">
+        <div className="metis-card p-5 rounded-xl border border-[#EAECF0]">
+          <div className="text-xs text-[#667085] font-semibold uppercase tracking-wider">Global Enrolled Laptops</div>
+          <div className="text-xl font-semibold tracking-[-0.02em] text-[#175CD3] mt-1">
             {platformOverview.totalDevicesGlobal}
           </div>
         </div>
-        <div className="metis-card p-5 rounded-xl border border-slate-800/80">
-          <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Global Financing Volume</div>
-          <div className="text-2xl font-bold text-indigo-400 mt-1">
+        <div className="metis-card p-5 rounded-xl border border-[#EAECF0]">
+          <div className="text-xs text-[#667085] font-semibold uppercase tracking-wider">Global Financing Volume</div>
+          <div className="text-xl font-semibold tracking-[-0.02em] text-[#175CD3] mt-1">
             TZS {(platformOverview.globalGrossVolumeTZS || 0).toLocaleString()}
           </div>
         </div>
       </div>
 
       {/* Tenant Directory */}
-      <div className="metis-card rounded-xl border border-slate-800/90 overflow-hidden">
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-white">Registered Multi-Tenant Workspaces</h2>
-          <span className="text-xs text-slate-400">PostgreSQL Tenant Isolation</span>
+      <div className="metis-card rounded-xl border border-[#EAECF0] overflow-hidden">
+        <div className="p-4 border-b border-[#EAECF0] flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-[#101828]">Registered Multi-Tenant Workspaces</h2>
+          <span className="text-xs text-[#667085]">Multi-tenant isolation</span>
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-slate-400">
+          <div className="p-12 text-center text-[#667085]">
             <div className="w-8 h-8 border-2 border-yellow-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
             Connecting to Super-Admin endpoints...
           </div>
         ) : tenants.length === 0 ? (
-          <div className="p-12 text-center text-slate-400">
-            <Building2 className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-            <div className="text-base font-semibold text-white">No tenants registered</div>
+          <div className="p-12 text-center text-[#667085]">
+            <Building2 className="w-12 h-12 text-[#98A2B3] mx-auto mb-3" />
+            <div className="text-base font-semibold text-[#101828]">No tenants registered</div>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-900/60 border-b border-slate-800 text-slate-400 text-xs font-semibold uppercase tracking-wider">
+              <thead className="bg-[#F9FAFB] border-b border-[#EAECF0] text-[#667085] text-xs font-semibold uppercase tracking-wider">
                 <tr>
                   <th className="p-4 pl-6">Business Entity</th>
                   <th className="p-4">Tenant Status</th>
@@ -190,28 +189,28 @@ export default function SuperAdminPage() {
                   <th className="p-4 text-right pr-6">Super-Admin Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-200">
+              <tbody className="divide-y divide-[#EAECF0] text-[#344054]">
                 {tenants.map(tenant => (
-                  <tr key={tenant.id} className="hover:bg-slate-800/30 transition-colors">
+                  <tr key={tenant.id} className="hover:bg-[#F9FAFB] transition-colors">
                     <td className="p-4 pl-6">
-                      <div className="font-semibold text-white">{tenant.name}</div>
-                      <div className="text-xs text-slate-400">{tenant.email} &bull; {tenant.country}</div>
+                      <div className="font-semibold text-[#101828]">{tenant.name}</div>
+                      <div className="text-xs text-[#667085]">{tenant.email} &bull; {tenant.country}</div>
                     </td>
 
                     <td className="p-4">
                       {tenant.status === 'ACTIVE' && (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1 w-fit">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6] flex items-center gap-1 w-fit">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Active & Verified
                         </span>
                       )}
                       {tenant.status === 'PENDING_VERIFICATION' && (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 flex items-center gap-1 w-fit">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FFFAEB] text-[#B54708] border border-[#FEDF89] flex items-center gap-1 w-fit">
                           Pending KYC Review
                         </span>
                       )}
                       {tenant.status === 'SUSPENDED' && (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center gap-1 w-fit">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] flex items-center gap-1 w-fit">
                           <XCircle className="w-3.5 h-3.5" />
                           Suspended
                         </span>
@@ -219,12 +218,12 @@ export default function SuperAdminPage() {
                     </td>
 
                     <td className="p-4">
-                      <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-indigo-300 border border-slate-700">
+                      <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#F2F4F7] text-[#175CD3] border border-[#D0D5DD]">
                         {tenant.subscription?.plan?.name || 'Enterprise'}
                       </span>
                     </td>
 
-                    <td className="p-4 text-xs font-mono text-slate-300">
+                    <td className="p-4 text-xs font-mono text-[#344054]">
                       <strong>{tenant._count?.devices || 0}</strong> / {tenant.subscription?.plan?.maxDevices || 250} devices
                     </td>
 
@@ -235,7 +234,7 @@ export default function SuperAdminPage() {
                             setQuotaModalTenant(tenant);
                             setDeviceQuota(tenant.subscription?.plan?.maxDevices || 250);
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1 border border-slate-700 transition-colors"
+                          className="px-2.5 py-1 rounded-lg bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] text-xs font-semibold flex items-center gap-1 border border-[#D0D5DD] transition-colors"
                         >
                           <Sliders className="w-3 h-3" />
                           Quota
@@ -244,14 +243,14 @@ export default function SuperAdminPage() {
                         {tenant.status === 'ACTIVE' ? (
                           <button
                             onClick={() => handleToggleStatus(tenant.id, tenant.status)}
-                            className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold transition-colors"
+                            className="px-2.5 py-1 rounded-lg bg-[#FEF3F2] hover:bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] text-xs font-semibold transition-colors"
                           >
                             Suspend
                           </button>
                         ) : (
                           <button
                             onClick={() => handleToggleStatus(tenant.id, tenant.status)}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition-colors"
+                            className="px-2.5 py-1 rounded-lg bg-[#ECFDF3] hover:bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6] text-xs font-semibold transition-colors"
                           >
                             Verify / Activate
                           </button>
@@ -268,36 +267,36 @@ export default function SuperAdminPage() {
 
       {/* Quota Modal */}
       {quotaModalTenant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#11151d] border border-slate-800 rounded-xl w-full max-w-sm p-5 shadow-2xl relative">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-              <h3 className="text-base font-bold text-white">Override Device Quota</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-in fade-in">
+          <div className="bg-white border border-[#EAECF0] rounded-xl w-full max-w-sm p-5 shadow-modal relative">
+            <div className="flex items-center justify-between pb-4 border-b border-[#EAECF0]">
+              <h3 className="text-base font-bold text-[#101828]">Override Device Quota</h3>
               <button
                 onClick={() => setQuotaModalTenant(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleUpdateQuota} className="space-y-4 mt-4">
-              <div className="text-xs text-slate-400">
-                Tenant: <strong className="text-white">{quotaModalTenant.name}</strong>
+              <div className="text-xs text-[#667085]">
+                Tenant: <strong className="text-[#101828]">{quotaModalTenant.name}</strong>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Max Enrolled Devices Quota</label>
+                <label className="block text-xs font-medium text-[#344054] mb-1">Max Enrolled Devices Quota</label>
                 <input
                   type="number"
                   min={1}
                   max={5000}
                   value={deviceQuota}
                   onChange={e => setDeviceQuota(Number(e.target.value))}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-yellow-500"
+                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] font-mono focus:outline-none focus:border-[#059669]"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setQuotaModalTenant(null)}

@@ -13,23 +13,30 @@ module.exports = {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {
+        canvas: '#F7F8FA',
+        surface: '#FFFFFF',
+        subtle: '#F9FAFB',
+        hairline: '#EAECF0',
+        'border-strong': '#D0D5DD',
+        ink: {
+          DEFAULT: '#101828',
+          secondary: '#344054',
+          muted: '#667085',
+          subtle: '#98A2B3',
+        },
         brand: {
-          50: '#f0fdf4',
-          100: '#dcfce7',
-          500: '#10b981',
+          50: '#ECFDF3',
+          100: '#D1FADF',
+          500: '#12B76A',
           600: '#059669',
           700: '#047857',
-          900: '#064e3b',
+          900: '#064E3B',
         },
-        navy: {
-          800: '#181d27',
-          900: '#11151d',
-          950: '#0a0c10',
-        }
       },
       boxShadow: {
-        'metis': '0 1px 2px rgba(0, 0, 0, 0.3)',
-        'metis-lg': '0 10px 30px rgba(0, 0, 0, 0.35)',
+        card: '0 1px 2px rgba(16, 24, 40, 0.04)',
+        dropdown: '0 12px 24px -4px rgba(16, 24, 40, 0.08), 0 4px 8px -2px rgba(16, 24, 40, 0.03)',
+        modal: '0 20px 24px -4px rgba(16, 24, 40, 0.08), 0 8px 8px -4px rgba(16, 24, 40, 0.03)',
       }
     },
   },
