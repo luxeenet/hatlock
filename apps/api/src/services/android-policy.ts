@@ -187,7 +187,7 @@ export async function buildSignedAndroidPolicy(deviceId: string): Promise<Signed
   const businessContact = device.business?.phone || '+255 700 000 000';
   const paymentInstructions =
     activeRestriction?.paymentInstructions ||
-    `Make your payment via HatPesa / SonicPesa mobile money referencing ${agreementNumber}, or contact ${businessName} at ${businessContact}.`;
+    `Make your payment via SonicPesa mobile money or card referencing ${agreementNumber}, or contact ${businessName} at ${businessContact}.`;
 
   const lockScreenInfo = isReleased
     ? `Ownership released by ${businessName}. Thank you!`

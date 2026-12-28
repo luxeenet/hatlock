@@ -59,7 +59,7 @@ public class HatLockService extends Service {
     }
 
     private void startForegroundCompat() {
-        Notification notification = buildNotification("HatLock protection active");
+        Notification notification = buildNotification("ido protection active");
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -75,10 +75,10 @@ public class HatLockService extends Service {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
-                "HatLock Device Protection",
+                "ido Device Protection",
                 NotificationManager.IMPORTANCE_LOW
             );
-            channel.setDescription("Keeps HatLock financing protection synced.");
+            channel.setDescription("Keeps ido financing protection synced.");
             NotificationManager nm = getSystemService(NotificationManager.class);
             if (nm != null) {
                 nm.createNotificationChannel(channel);
@@ -91,9 +91,9 @@ public class HatLockService extends Service {
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
         return builder
-            .setContentTitle("HatLock Enterprise")
+            .setContentTitle("ido Device Protection")
             .setContentText(text)
-            .setSmallIcon(android.R.drawable.ic_lock_lock)
+            .setSmallIcon(R.drawable.ic_stat_ido)
             .setOngoing(true)
             .build();
     }

@@ -26,7 +26,7 @@ import java.util.Locale;
 public final class SyncEngine {
     private static final String TAG = "HatLockSync";
     public static final String ACTION_STATUS_UPDATED = "com.luxeenet.hatlock.mdm.ACTION_STATUS_UPDATED";
-    public static final String AGENT_VERSION = "2.0.0";
+    public static final String AGENT_VERSION = "2.1.0";
 
     private SyncEngine() {}
 
@@ -72,6 +72,7 @@ public final class SyncEngine {
 
             String now = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date());
             ConfigStore.setLastSync(ctx, now);
+            ConfigStore.setLastSyncError(ctx, "");
 
             boolean isLockedNow = PolicyEnforcer.shouldBeLocked(ctx);
             PolicyEnforcer.applyPolicies(ctx, isLockedNow && !wasLocked);
@@ -79,10 +80,20 @@ public final class SyncEngine {
             broadcastStatusUpdated(ctx);
             return true;
         } catch (Exception e) {
-            Log.w(TAG, "Sync cycle error: " + e.getMessage());
+            String errMsg = e.getMessage() != null && !e.getMessage().isEmpty()
+                ? e.getMessage()
+                : e.getClass().getSimpleName();
+            if (errMsg.toLowerCase(Locale.US).contains("unable to resolve host")
+                || errMsg.toLowerCase(Locale.US).contains("failed to connect")
+                || errMsg.toLowerCase(Locale.US).contains("network is unreachable")) {
+                errMsg = "No internet connection";
+            }
+            ConfigStore.setLastSyncError(ctx, errMsg);
+            Log.w(TAG, "Sync cycle error: " + errMsg);
             // Even when offline, still enforce offline grace-expiry auto-lock!
             boolean isLockedNow = PolicyEnforcer.shouldBeLocked(ctx);
             PolicyEnforcer.applyPolicies(ctx, isLockedNow && !wasLocked);
+            broadcastStatusUpdated(ctx);
             return false;
         }
     }
@@ -177,6 +188,8 @@ public final class SyncEngine {
         payload.put("adbEnabled", tamper.adbEnabled);
         payload.put("clockTampered", tamper.clockTampered);
         payload.put("offlineLockActive", !ConfigStore.isRestricted(ctx) && PolicyEnforcer.shouldBeLocked(ctx));
+        payload.put("lastOfflineCounter", ConfigStore.getLastOfflineCounter(ctx));
+        payload.put("offlineOverrideActive", ConfigStore.getOfflineOverrideRemainingMs(ctx) > 0L);
 
         return httpPostJson(apiUrl + "/api/v1/mdm/android/heartbeat", payload.toString(), deviceToken);
     }
@@ -188,6 +201,7 @@ public final class SyncEngine {
 
         // ZERO-LOOPHOLE CHECK: Reject unsigned or forged policy payloads!
         if (!CryptoVerifier.verifyPolicySignature(policyJson, signature, spki)) {
+            ConfigStore.setLastSyncError(ctx, "Policy signature invalid");
             Log.e(TAG, "REJECTED unsigned or invalidly signed Android policy payload!");
             return;
         }
@@ -322,9 +336,13 @@ public final class SyncEngine {
         conn.setConnectTimeout(10000);
         conn.setReadTimeout(10000);
         int code = conn.getResponseCode();
-        String result = (code >= 200 && code < 300) ? readStream(conn) : null;
+        if (code >= 200 && code < 300) {
+            String result = readStream(conn);
+            conn.disconnect();
+            return result;
+        }
         conn.disconnect();
-        return result;
+        throw new Exception("HTTP " + code);
     }
 
     private static String httpPostJson(String urlStr, String jsonBody, String bearerToken) throws Exception {
@@ -341,9 +359,13 @@ public final class SyncEngine {
             os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
         }
         int code = conn.getResponseCode();
-        String result = (code >= 200 && code < 300) ? readStream(conn) : null;
+        if (code >= 200 && code < 300) {
+            String result = readStream(conn);
+            conn.disconnect();
+            return result;
+        }
         conn.disconnect();
-        return result;
+        throw new Exception("HTTP " + code);
     }
 
     private static String readStream(HttpURLConnection conn) throws Exception {

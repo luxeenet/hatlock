@@ -1,9 +1,10 @@
 package com.luxeenet.hatlock.mdm;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.admin.DevicePolicyManager;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -13,25 +14,24 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.text.NumberFormat;
-import java.util.Locale;
-
 public class LockScreenActivity extends Activity {
+    private TextView agreementRefView;
+    private TextView balanceAmountView;
+    private TextView nextDueView;
     private TextView messageView;
-    private TextView balanceView;
     private TextView instructionsView;
+    private TextView orgContactView;
 
     private final BroadcastReceiver unlockReceiver = new BroadcastReceiver() {
         @Override
@@ -68,57 +68,146 @@ public class LockScreenActivity extends Activity {
         );
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.parseColor("#080c14"));
+        scroll.setBackgroundColor(Color.parseColor("#080C14"));
         scroll.setFillViewport(true);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER);
-        root.setPadding(56, 64, 56, 64);
+        root.setGravity(Gravity.CENTER_VERTICAL);
+        int padH = UiKit.dp(this, 22);
+        int padV = UiKit.dp(this, 24);
+        root.setPadding(padH, padV, padH, padV);
 
-        applyEdgeToEdgeInsets(root);
+        applyEdgeToEdgeInsets(root, padH, padV);
 
-        TextView badge = new TextView(this);
-        badge.setText("HATLOCK PRO DEVICE SECURITY");
-        badge.setTextColor(Color.parseColor("#38bdf8"));
-        badge.setTextSize(12);
-        badge.setTypeface(null, Typeface.BOLD);
-        badge.setGravity(Gravity.CENTER);
-        root.addView(badge);
+        // Top Brand Row
+        LinearLayout topBrand = new LinearLayout(this);
+        topBrand.setOrientation(LinearLayout.HORIZONTAL);
+        topBrand.setGravity(Gravity.CENTER);
 
-        TextView title = new TextView(this);
-        title.setText("DEVICE RESTRICTED");
-        title.setTextColor(Color.parseColor("#f87171"));
-        title.setTextSize(26);
-        title.setTypeface(null, Typeface.BOLD);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(0, 20, 0, 12);
-        root.addView(title);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.ic_launcher_ido);
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(UiKit.dp(this, 38), UiKit.dp(this, 38));
+        logoLp.setMargins(0, 0, UiKit.dp(this, 10), 0);
+        logo.setLayoutParams(logoLp);
+        topBrand.addView(logo);
 
-        balanceView = new TextView(this);
-        balanceView.setTextColor(Color.parseColor("#34d399"));
-        balanceView.setTextSize(18);
-        balanceView.setTypeface(null, Typeface.BOLD);
-        balanceView.setGravity(Gravity.CENTER);
-        balanceView.setPadding(24, 20, 24, 20);
-        balanceView.setBackgroundColor(Color.parseColor("#0f172a"));
-        root.addView(balanceView);
+        TextView brand = new TextView(this);
+        brand.setText("ido");
+        brand.setTextColor(Color.WHITE);
+        brand.setTextSize(22);
+        brand.setTypeface(Typeface.DEFAULT_BOLD);
+        topBrand.addView(brand);
+        root.addView(topBrand);
+
+        LinearLayout badgeWrap = new LinearLayout(this);
+        badgeWrap.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        blp.setMargins(0, UiKit.dp(this, 14), 0, UiKit.dp(this, 16));
+        badgeWrap.setLayoutParams(blp);
+        badgeWrap.addView(UiKit.pillBadge(this, "DEVICE RESTRICTED", "#450A0A", "#DC2626", "#FCA5A5"));
+        root.addView(badgeWrap);
+
+        // Amount Due Card
+        LinearLayout amountCard = new LinearLayout(this);
+        amountCard.setOrientation(LinearLayout.VERTICAL);
+        amountCard.setBackground(UiKit.roundedCard(this, "#111827", "#1F2937", 14, 1));
+        amountCard.setPadding(UiKit.dp(this, 18), UiKit.dp(this, 18), UiKit.dp(this, 18), UiKit.dp(this, 18));
+
+        TextView dueLabel = new TextView(this);
+        dueLabel.setText("OUTSTANDING BALANCE");
+        dueLabel.setTextColor(Color.parseColor("#64748B"));
+        dueLabel.setTextSize(10.5f);
+        dueLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        dueLabel.setLetterSpacing(0.06f);
+        dueLabel.setGravity(Gravity.CENTER);
+        amountCard.addView(dueLabel);
+
+        balanceAmountView = new TextView(this);
+        balanceAmountView.setTextColor(Color.WHITE);
+        balanceAmountView.setTextSize(28);
+        balanceAmountView.setTypeface(Typeface.DEFAULT_BOLD);
+        balanceAmountView.setGravity(Gravity.CENTER);
+        balanceAmountView.setPadding(0, UiKit.dp(this, 4), 0, UiKit.dp(this, 2));
+        amountCard.addView(balanceAmountView);
+
+        nextDueView = new TextView(this);
+        nextDueView.setTextColor(Color.parseColor("#34D399"));
+        nextDueView.setTextSize(13);
+        nextDueView.setTypeface(Typeface.DEFAULT_BOLD);
+        nextDueView.setGravity(Gravity.CENTER);
+        amountCard.addView(nextDueView);
+
+        amountCard.addView(UiKit.divider(this));
+
+        // Agreement Reference Row + Copy button
+        LinearLayout refRow = new LinearLayout(this);
+        refRow.setOrientation(LinearLayout.HORIZONTAL);
+        refRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        agreementRefView = new TextView(this);
+        agreementRefView.setTextColor(Color.parseColor("#F8FAFC"));
+        agreementRefView.setTextSize(13);
+        agreementRefView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        agreementRefView.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        refRow.addView(agreementRefView);
+
+        TextView copyRefBtn = UiKit.pillBadge(this, "Copy Ref", "#1E293B", "#334155", "#E2E8F0");
+        copyRefBtn.setOnClickListener(v -> {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("ido Agreement Ref", ConfigStore.getAgreementNumber(this)));
+                Toast.makeText(this, "Agreement reference copied", Toast.LENGTH_SHORT).show();
+            }
+        });
+        refRow.addView(copyRefBtn);
+        amountCard.addView(refRow);
 
         messageView = new TextView(this);
-        messageView.setTextColor(Color.parseColor("#e2e8f0"));
-        messageView.setTextSize(14);
-        messageView.setGravity(Gravity.CENTER);
-        messageView.setPadding(0, 20, 0, 12);
-        root.addView(messageView);
+        messageView.setTextColor(Color.parseColor("#CBD5E1"));
+        messageView.setTextSize(12.5f);
+        messageView.setPadding(0, UiKit.dp(this, 10), 0, 0);
+        amountCard.addView(messageView);
+
+        root.addView(amountCard);
+
+        // Payment Instructions Card
+        LinearLayout payCard = new LinearLayout(this);
+        payCard.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams pclp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        pclp.setMargins(0, UiKit.dp(this, 12), 0, UiKit.dp(this, 6));
+        payCard.setLayoutParams(pclp);
+        payCard.setBackground(UiKit.roundedCard(this, "#0F172A", "#1E293B", 14, 1));
+        payCard.setPadding(UiKit.dp(this, 16), UiKit.dp(this, 14), UiKit.dp(this, 16), UiKit.dp(this, 14));
+
+        TextView payHeading = new TextView(this);
+        payHeading.setText("HOW TO UNLOCK");
+        payHeading.setTextColor(Color.parseColor("#38BDF8"));
+        payHeading.setTextSize(10.5f);
+        payHeading.setTypeface(Typeface.DEFAULT_BOLD);
+        payHeading.setLetterSpacing(0.06f);
+        payCard.addView(payHeading);
 
         instructionsView = new TextView(this);
-        instructionsView.setTextColor(Color.parseColor("#94a3b8"));
-        instructionsView.setTextSize(13);
-        instructionsView.setGravity(Gravity.CENTER);
-        instructionsView.setPadding(0, 8, 0, 32);
-        root.addView(instructionsView);
+        instructionsView.setTextColor(Color.parseColor("#CBD5E1"));
+        instructionsView.setTextSize(12.5f);
+        instructionsView.setPadding(0, UiKit.dp(this, 6), 0, UiKit.dp(this, 6));
+        payCard.addView(instructionsView);
 
-        root.addView(makeButton("Check Payment Status (Sync Now)", "#34d399", "#080c14", v -> {
+        orgContactView = new TextView(this);
+        orgContactView.setTextColor(Color.parseColor("#94A3B8"));
+        orgContactView.setTextSize(11.5f);
+        payCard.addView(orgContactView);
+        root.addView(payCard);
+
+        // Primary Actions
+        root.addView(UiKit.makeButton(this, "Check Payment Status", "#10B981", null, "#052E1E", v -> {
             HatLockSyncJobService.scheduleImmediate(this);
             try {
                 Intent svc = new Intent(this, HatLockService.class);
@@ -128,38 +217,41 @@ public class LockScreenActivity extends Activity {
             Toast.makeText(this, "Checking payment status...", Toast.LENGTH_SHORT).show();
         }));
 
-        root.addView(makeButton("Enter Offline Unlock Code", "#38bdf8", "#080c14", v -> showOfflineCodeDialog()));
-
-        root.addView(makeButton("Call Support", "#1e293b", "#f8fafc", v -> {
-            String phone = ConfigStore.getBusinessContact(this);
-            Intent dial = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone));
-            startActivity(dial);
+        root.addView(UiKit.makeButton(this, "Enter Offline Unlock Code", "#0C4A6E", "#0284C7", "#E0F2FE", v -> {
+            UiKit.showOfflineVoucherDialog(this, () -> {
+                try {
+                    stopLockTask();
+                } catch (Exception ignored) {}
+                finish();
+            });
         }));
 
+        root.addView(UiKit.makeButton(this, "Call Support", "#1E293B", "#334155", "#F8FAFC", v -> {
+            String phone = ConfigStore.getBusinessContact(this);
+            startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone)));
+        }));
+
+        // Bottom 2-column Row: Emergency & Secure Internet Panel
         LinearLayout bottomRow = new LinearLayout(this);
         bottomRow.setOrientation(LinearLayout.HORIZONTAL);
         bottomRow.setGravity(Gravity.CENTER);
 
-        Button emergencyBtn = makeButton("Emergency (112)", "#7f1d1d", "#fecaca", v -> {
-            Intent dial = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:112"));
-            startActivity(dial);
+        Button emergencyBtn = UiKit.makeButton(this, "Emergency (112)", "#450A0A", "#991B1B", "#FECACA", v -> {
+            startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")));
         });
-        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        half.setMargins(0, 12, 8, 0);
-        emergencyBtn.setLayoutParams(half);
+        LinearLayout.LayoutParams half1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        half1.setMargins(0, UiKit.dp(this, 10), UiKit.dp(this, 5), 0);
+        emergencyBtn.setLayoutParams(half1);
         bottomRow.addView(emergencyBtn);
 
-        Button wifiBtn = makeButton("Wi-Fi Settings", "#1e293b", "#cbd5e1", v -> {
-            try {
-                startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
-            } catch (Exception ignored) {}
-        });
+        Button netBtn = UiKit.makeButton(this, "Internet / Wi-Fi", "#0F172A", "#1F2937", "#CBD5E1", v -> openConnectivityPanel());
         LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        half2.setMargins(8, 12, 0, 0);
-        wifiBtn.setLayoutParams(half2);
-        bottomRow.addView(wifiBtn);
+        half2.setMargins(UiKit.dp(this, 5), UiKit.dp(this, 10), 0, 0);
+        netBtn.setLayoutParams(half2);
+        bottomRow.addView(netBtn);
 
         root.addView(bottomRow);
+
         scroll.addView(root);
         setContentView(scroll);
 
@@ -167,69 +259,41 @@ public class LockScreenActivity extends Activity {
         enterLockTaskIfAllowed();
     }
 
-    private Button makeButton(String text, String bgHex, String fgHex, View.OnClickListener listener) {
-        Button btn = new Button(this);
-        btn.setText(text);
-        btn.setBackgroundColor(Color.parseColor(bgHex));
-        btn.setTextColor(Color.parseColor(fgHex));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        );
-        lp.setMargins(0, 12, 0, 0);
-        btn.setLayoutParams(lp);
-        btn.setOnClickListener(listener);
-        return btn;
-    }
-
-    private void showOfflineCodeDialog() {
-        EditText input = new EditText(this);
-        input.setHint("XXXX-XXXX-XXXX");
-        input.setInputType(InputType.TYPE_CLASS_PHONE);
-        input.setGravity(Gravity.CENTER);
-
-        new AlertDialog.Builder(this)
-            .setTitle("Offline Unlock Code")
-            .setMessage("Enter the 12-digit unlock voucher code provided by " + ConfigStore.getBusinessName(this) + ":")
-            .setView(input)
-            .setPositiveButton("Unlock", (dialog, which) -> {
-                String code = input.getText().toString();
-                CryptoVerifier.OfflineResult result = CryptoVerifier.verifyOfflineUnlockCode(this, code);
-                Toast.makeText(this, result.message, Toast.LENGTH_LONG).show();
-                if (result.valid) {
-                    PolicyEnforcer.applyPolicies(this, false);
-                    try {
-                        stopLockTask();
-                    } catch (Exception ignored) {}
-                    finish();
-                }
-            })
-            .setNegativeButton("Cancel", null)
-            .show();
+    private void openConnectivityPanel() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startActivity(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY));
+            } else {
+                startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
+            }
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
+            } catch (Exception ignored) {}
+        }
     }
 
     private void updateDisplayedInfo() {
-        NumberFormat nf = NumberFormat.getIntegerInstance(Locale.US);
         long balance = ConfigStore.getOutstandingBalanceTZS(this);
         long nextDue = ConfigStore.getNextDueAmountTZS(this);
 
-        if (balanceView != null) {
-            String balText = "Agreement: " + ConfigStore.getAgreementNumber(this)
-                + "\nBalance: TZS " + nf.format(balance);
-            if (nextDue > 0) {
-                balText += "  •  Due: TZS " + nf.format(nextDue);
-            }
-            balanceView.setText(balText);
+        if (balanceAmountView != null) {
+            balanceAmountView.setText(UiKit.formatTzs(balance));
+        }
+        if (nextDueView != null) {
+            nextDueView.setText(nextDue > 0 ? ("Next Instalment: " + UiKit.formatTzs(nextDue)) : "Contact provider to restore access");
+        }
+        if (agreementRefView != null) {
+            agreementRefView.setText("Ref: " + ConfigStore.getAgreementNumber(this));
         }
         if (messageView != null) {
             messageView.setText(ConfigStore.getLockMessage(this));
         }
         if (instructionsView != null) {
-            instructionsView.setText(
-                ConfigStore.getPaymentInstructions(this)
-                    + "\n\nOrganization: " + ConfigStore.getBusinessName(this)
-                    + "\nSupport: " + ConfigStore.getBusinessContact(this)
-            );
+            instructionsView.setText(ConfigStore.getPaymentInstructions(this));
+        }
+        if (orgContactView != null) {
+            orgContactView.setText(ConfigStore.getBusinessName(this) + " • Support: " + ConfigStore.getBusinessContact(this));
         }
     }
 
@@ -242,11 +306,11 @@ public class LockScreenActivity extends Activity {
         }
     }
 
-    private void applyEdgeToEdgeInsets(View root) {
+    private void applyEdgeToEdgeInsets(View root, final int padH, final int padV) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             root.setOnApplyWindowInsetsListener((v, insets) -> {
                 android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
-                v.setPadding(56 + bars.left, 48 + bars.top, 56 + bars.right, 48 + bars.bottom);
+                v.setPadding(padH + bars.left, padV + bars.top, padH + bars.right, padV + bars.bottom);
                 return insets;
             });
         }

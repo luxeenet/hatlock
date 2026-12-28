@@ -51,7 +51,9 @@ const AndroidHeartbeatSchema = z.object({
   rootDetected: z.boolean().optional(),
   adbEnabled: z.boolean().optional(),
   clockTampered: z.boolean().optional(),
-  offlineLockActive: z.boolean().optional()
+  offlineLockActive: z.boolean().optional(),
+  lastOfflineCounter: z.number().int().min(0).max(99).optional(),
+  offlineOverrideActive: z.boolean().optional()
 });
 
 const AndroidAckSchema = z.object({
@@ -164,7 +166,7 @@ export async function androidMdmRoutes(server: FastifyInstance) {
     const agreementNumber =
       device.financingAgreements[0]?.agreementNumber ||
       device.rentalAgreements[0]?.agreementNumber ||
-      'HATLOCK-FINANCED';
+      'IDO-FINANCED';
 
     // RFC-compliant URL-safe Base64 SHA-256 signature checksum (without padding '=')
     const checksumBase64Url = getAndroidApkSignatureChecksum();
@@ -491,7 +493,7 @@ h2{color:#f87171;margin-bottom:8px;}</style>
         <span>Download ido Agent APK</span>
       </a>
 
-      <a href="hatlock://enroll?deviceId=${device.id}&apiUrl=${encodeURIComponent(baseUrl)}" class="btn btn-outline">
+      <a href="hatlock://enroll?deviceId=${device.id}&apiUrl=${encodeURIComponent(baseUrl)}&provisioningToken=${encodeURIComponent(computeProvisioningToken(device.id))}" class="btn btn-outline">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
         <span>Open Installed ido App</span>
       </a>
@@ -607,7 +609,7 @@ h2{color:#f87171;margin-bottom:8px;}</style>
     const agreementNumber =
       device.financingAgreements[0]?.agreementNumber ||
       device.rentalAgreements[0]?.agreementNumber ||
-      'HATLOCK-FINANCED';
+      'IDO-FINANCED';
 
     const checksumBase64Url = getAndroidApkSignatureChecksum();
 
@@ -939,6 +941,15 @@ h2{color:#f87171;margin-bottom:8px;}</style>
       }
     });
 
+    const networkMeta: Record<string, any> = {};
+    if (data.simOperator) networkMeta.simOperator = data.simOperator;
+    if (typeof data.lastOfflineCounter === 'number' && data.lastOfflineCounter > 0) {
+      networkMeta.lastOfflineCounter = data.lastOfflineCounter;
+    }
+    if (data.offlineOverrideActive) {
+      networkMeta.offlineOverrideActive = true;
+    }
+
     // Record heartbeat telemetry
     await prisma.deviceHeartbeat.create({
       data: {
@@ -949,7 +960,7 @@ h2{color:#f87171;margin-bottom:8px;}</style>
         batteryPercent: data.batteryLevel,
         ipAddress: request.ip,
         isRestricted: data.isRestricted ?? false,
-        networkJson: data.simOperator ? { simOperator: data.simOperator } : undefined
+        networkJson: Object.keys(networkMeta).length > 0 ? networkMeta : undefined
       }
     });
 

@@ -19,7 +19,7 @@ public class HatLockDeviceAdminReceiver extends DeviceAdminReceiver {
     @Override
     public void onEnabled(Context context, Intent intent) {
         super.onEnabled(context, intent);
-        Log.i(TAG, "HatLock Device Admin enabled");
+        Log.i(TAG, "ido Device Admin enabled");
         HatLockSyncJobService.schedulePeriodic(context);
         HatLockSyncJobService.scheduleImmediate(context);
     }
@@ -73,6 +73,6 @@ public class HatLockDeviceAdminReceiver extends DeviceAdminReceiver {
 
     @Override
     public CharSequence onDisableRequested(Context context, Intent intent) {
-        return "Disabling HatLock Enterprise will report a tamper alert to your financing provider.";
+        return "Disabling ido device protection will report a tamper alert to your financing provider.";
     }
 }

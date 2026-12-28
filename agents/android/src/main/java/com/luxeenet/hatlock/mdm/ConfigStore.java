@@ -41,9 +41,10 @@ public final class ConfigStore {
     private static final String KEY_LOCK_MESSAGE = "lock_message";
     private static final String KEY_ENROLLED = "enrolled";
     private static final String KEY_LAST_SYNC = "last_sync";
+    private static final String KEY_LAST_SYNC_ERROR = "last_sync_error";
     private static final String KEY_LAST_NOTIF_DAY = "last_notif_day";
 
-    public static final String DEFAULT_API_URL = "https://api.luxeenet.com";
+    public static final String DEFAULT_API_URL = "https://ido.luxeenet.com";
 
     private ConfigStore() {}
 
@@ -143,6 +144,13 @@ public final class ConfigStore {
         prefs(ctx).edit().putLong(KEY_OFFLINE_OVERRIDE_UNTIL, epochMs).apply();
     }
 
+    public static long getOfflineOverrideRemainingMs(Context ctx) {
+        long until = getOfflineOverrideUntilMs(ctx);
+        if (until <= 0L) return 0L;
+        long now = getEffectiveNowMs(ctx);
+        return Math.max(0L, until - now);
+    }
+
     public static int getFailedOfflineAttempts(Context ctx) {
         return prefs(ctx).getInt(KEY_FAILED_OFFLINE_ATTEMPTS, 0);
     }
@@ -218,7 +226,7 @@ public final class ConfigStore {
     }
 
     public static String getBusinessName(Context ctx) {
-        return prefs(ctx).getString(KEY_BUSINESS_NAME, "HatLock Financed Device");
+        return prefs(ctx).getString(KEY_BUSINESS_NAME, "ido Financed Device");
     }
 
     public static void setBusinessName(Context ctx, String name) {
@@ -234,7 +242,7 @@ public final class ConfigStore {
     }
 
     public static String getAgreementNumber(Context ctx) {
-        return prefs(ctx).getString(KEY_AGREEMENT_NUMBER, "HATLOCK-SECURED");
+        return prefs(ctx).getString(KEY_AGREEMENT_NUMBER, "IDO-SECURED");
     }
 
     public static void setAgreementNumber(Context ctx, String agreementNumber) {
@@ -344,6 +352,14 @@ public final class ConfigStore {
 
     public static void setLastSync(Context ctx, String timestamp) {
         prefs(ctx).edit().putString(KEY_LAST_SYNC, timestamp).apply();
+    }
+
+    public static String getLastSyncError(Context ctx) {
+        return prefs(ctx).getString(KEY_LAST_SYNC_ERROR, "");
+    }
+
+    public static void setLastSyncError(Context ctx, String message) {
+        prefs(ctx).edit().putString(KEY_LAST_SYNC_ERROR, message != null ? message : "").apply();
     }
 
     public static int getLastNotifDay(Context ctx) {

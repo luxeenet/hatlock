@@ -1,5 +1,5 @@
 ﻿# ==============================================================================
-# HatLock Enterprise Android DPC v2.0.0 — Reproducible Signed APK Builder
+# ido Android Enterprise DPC v2.1.0 — Reproducible Signed APK Builder
 # Targets Android 8.0 (API 26) through Android 15/16 (targetSdk 35, compileSdk 36)
 # Uses Android SDK CLI tools (aapt2, javac, d8, zipalign, apksigner)
 # Outputs: apps/api/public/downloads/android/HatLockEnterpriseAgent.apk
@@ -99,7 +99,7 @@ $ResZip = Join-Path $BuildDir "resources.zip"
 if ($LASTEXITCODE -ne 0) { throw "aapt2 compile failed" }
 
 # 3. Link manifest + resources & generate R.java (targetSdk 35 for Android 15/16)
-Write-Host "[3/7] Linking manifest (minSdk=26, targetSdk=35, versionCode=2, versionName=2.0.0)..." -ForegroundColor Cyan
+Write-Host "[3/7] Linking manifest (minSdk=26, targetSdk=35, versionCode=3, versionName=2.1.0)..." -ForegroundColor Cyan
 $UnalignedApk = Join-Path $BuildDir "unsigned-unaligned.apk"
 & $Aapt2 link `
     -o $UnalignedApk `
@@ -109,8 +109,8 @@ $UnalignedApk = Join-Path $BuildDir "unsigned-unaligned.apk"
     --auto-add-overlay `
     --min-sdk-version 26 `
     --target-sdk-version 35 `
-    --version-code 2 `
-    --version-name "2.0.0" `
+    --version-code 3 `
+    --version-name "2.1.0" `
     $ResZip
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
@@ -164,7 +164,7 @@ $Base64UrlChecksum = [Convert]::ToBase64String([byte[]]$Bytes).TrimEnd('=').Repl
 
 $ApkSize = (Get-Item $FinalApk).Length
 Write-Host ""
-Write-Host "SUCCESS! Signed Android Enterprise DPC v2.0.0 APK built:" -ForegroundColor Green
+Write-Host "SUCCESS! Signed ido Android Enterprise DPC v2.1.0 APK built:" -ForegroundColor Green
 Write-Host "  Path     : $FinalApk" -ForegroundColor White
 Write-Host "  Size     : $ApkSize bytes" -ForegroundColor White
 Write-Host "  SHA-256  : $HexDigest" -ForegroundColor Cyan

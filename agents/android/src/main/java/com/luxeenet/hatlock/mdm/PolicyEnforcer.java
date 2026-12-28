@@ -95,6 +95,17 @@ public final class PolicyEnforcer {
             dpm.setOrganizationName(admin, ConfigStore.getBusinessName(ctx));
             dpm.setDeviceOwnerLockScreenInfo(admin, ConfigStore.getLockMessage(ctx));
 
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                try {
+                    dpm.setPermissionGrantState(
+                        admin,
+                        pkg,
+                        "android.permission.POST_NOTIFICATIONS",
+                        DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED
+                    );
+                } catch (Exception ignored) {}
+            }
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 // Prevent Force Stop and Clear Data in Android 11-16 Settings
                 dpm.setUserControlDisabledPackages(admin, Collections.singletonList(pkg));
@@ -173,7 +184,7 @@ public final class PolicyEnforcer {
 
     @SuppressWarnings("deprecation")
     private static void releaseDevice(Context ctx, DevicePolicyManager dpm, ComponentName admin, String pkg, boolean isOwner) {
-        Log.i(TAG, "Releasing HatLock ownership and clearing Device Owner");
+        Log.i(TAG, "Releasing ido ownership and clearing Device Owner");
 
         Intent unlockIntent = new Intent(ACTION_UNLOCK_BROADCAST);
         unlockIntent.setPackage(pkg);
@@ -193,7 +204,18 @@ public final class PolicyEnforcer {
                 dpm.setDeviceOwnerLockScreenInfo(admin, null);
                 dpm.setLockTaskPackages(admin, new String[0]);
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                try {
+                    dpm.setPermissionGrantState(
+                        admin,
+                        pkg,
+                        "android.permission.POST_NOTIFICATIONS",
+                        DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED
+                    );
+                } catch (Exception ignored) {}
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     dpm.setUserControlDisabledPackages(admin, Collections.emptyList());
                     dpm.setFactoryResetProtectionPolicy(admin, null);
                 }
@@ -267,7 +289,7 @@ public final class PolicyEnforcer {
                 REMINDER_NOTIFICATION_ID,
                 b.setContentTitle(title)
                     .setContentText(text)
-                    .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                    .setSmallIcon(R.drawable.ic_stat_ido)
                     .setAutoCancel(true)
                     .build()
             );
