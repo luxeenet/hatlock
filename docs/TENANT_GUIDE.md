@@ -1,6 +1,6 @@
-# ido Tenant Operations Guide
+# ido Operations Guide
 
-Welcome to **ido** by Luxeenet — your multi-tenant device financing, repayment tracking, and remote lock management workspace.
+Welcome to **ido** by Luxeenet — your device financing, repayment tracking, and remote lock management workspace.
 
 - **Admin Dashboard:** `https://ido.luxeenet.com`
 - **Customer Self-Service Portal:** `https://ido.luxeenet.com/portal/`
@@ -21,7 +21,7 @@ Welcome to **ido** by Luxeenet — your multi-tenant device financing, repayment
 
 ## 2. Payments & SonicPesa Setup
 
-Each tenant connects **its own SonicPesa business account** so customer payments settle directly to you.
+Each business connects **its own SonicPesa account** so customer payments settle directly to you.
 
 1. Open the **SonicPesa app → Developers → New key**. Copy your **API Key** (shown once) and **Business ID** (`Siliconie-Container`).
 2. In **ido**, open **Payments → SonicPesa Setup** and copy your **Dedicated Webhook URL**:

@@ -61,7 +61,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/branches': 'Branches',
   '/audit-logs': 'Audit Logs',
   '/profile': 'Settings',
-  '/guide': 'Tenant Guide',
+  '/guide': 'Operations Guide',
   '/super-admin': 'Platform Admin'
 };
 
@@ -253,7 +253,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     { href: '/branches', label: 'Branches', icon: Building },
     { href: '/audit-logs', label: 'Audit Logs', icon: Lock },
     { href: '/profile', label: 'Settings', icon: User },
-    { href: '/guide', label: 'Tenant Guide', icon: Info }
+    { href: '/guide', label: 'User Guide', icon: Info }
   ];
 
   const searchableRoutes = [
@@ -269,9 +269,9 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     { href: '/branches', title: 'Branches', category: 'Org', icon: Building, keywords: 'offices stores locations' },
     { href: '/audit-logs', title: 'Audit Logs', category: 'Org', icon: Lock, keywords: 'security compliance trail' },
     { href: '/profile', title: 'Account & 2FA Settings', category: 'Org', icon: User, keywords: 'password mfa profile' },
-    { href: '/guide', title: 'Tenant Guide & Documentation', category: 'Org', icon: Info, keywords: 'docs guide help manual setup sonicpesa android offline voucher windows agents roles tutorial' },
+    { href: '/guide', title: 'User Guide & Documentation', category: 'Org', icon: Info, keywords: 'docs guide help manual setup sonicpesa android offline voucher windows agents roles tutorial' },
     ...(user?.role === 'SUPER_ADMIN'
-      ? [{ href: '/super-admin', title: 'Platform Admin', category: 'Platform', icon: ShieldAlert, keywords: 'tenants quotas governance' }]
+      ? [{ href: '/super-admin', title: 'Platform Admin', category: 'Platform', icon: ShieldAlert, keywords: 'organizations businesses quotas governance' }]
       : [])
   ];
 

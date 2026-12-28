@@ -129,7 +129,7 @@ export async function superAdminRoutes(server: FastifyInstance) {
     if (!parse.success) {
       return reply.status(400).send({
         error: 'VALIDATION_ERROR',
-        message: 'Please review the tenant details and try again.',
+        message: 'Please review the business details and try again.',
         details: parse.error.flatten()
       });
     }
@@ -165,7 +165,7 @@ export async function superAdminRoutes(server: FastifyInstance) {
       if (existingBusiness) {
         return reply.status(409).send({
           error: 'REGISTRATION_NUMBER_EXISTS',
-          message: `A tenant with registration number "${registrationNumber}" already exists.`
+          message: `A business with registration number "${registrationNumber}" already exists.`
         });
       }
     }
@@ -350,7 +350,7 @@ export async function superAdminRoutes(server: FastifyInstance) {
       include: { subscription: { include: { plan: true } } }
     });
     if (!business) {
-      return reply.status(404).send({ error: 'BUSINESS_NOT_FOUND', message: 'Tenant business not found.' });
+      return reply.status(404).send({ error: 'BUSINESS_NOT_FOUND', message: 'Business not found.' });
     }
 
     const tier: PlanTierKey =

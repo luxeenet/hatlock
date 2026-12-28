@@ -677,8 +677,8 @@ function ProfileContent() {
         <div className="metis-card p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#EAECF0]">
             <div>
-              <h2 className="text-sm font-semibold text-[#101828]">Workspace &amp; Tenancy</h2>
-              <p className="text-[11px] text-[#667085] mt-0.5">Organization profile and tenant metadata.</p>
+              <h2 className="text-sm font-semibold text-[#101828]">Workspace &amp; Organization</h2>
+              <p className="text-[11px] text-[#667085] mt-0.5">Organization profile and account details.</p>
             </div>
             <Link href="/employees?tab=workspace" className="btn-secondary">
               Edit Settings
@@ -693,7 +693,7 @@ function ProfileContent() {
 
             <div className="p-3.5 rounded-lg bg-[#F9FAFB] border border-[#EAECF0]">
               <div className="flex items-center justify-between">
-                <span className="text-[10.5px] uppercase text-[#667085] font-semibold">Tenant UUID</span>
+                <span className="text-[10.5px] uppercase text-[#667085] font-semibold">Workspace ID</span>
                 {workspaceId && (
                   <button
                     type="button"
@@ -739,7 +739,7 @@ function ProfileContent() {
               <div className="text-[10.5px] uppercase text-[#667085] font-semibold">Effective Permissions</div>
               <div className="text-[#344054] mt-1 tabular-nums">
                 {profile?.isWildcardAccess
-                  ? 'Full tenant permissions'
+                  ? 'Full organization permissions'
                   : `${profile?.permissions?.length || 0} granted permissions`}
               </div>
             </div>
@@ -752,7 +752,7 @@ function ProfileContent() {
         <div className="metis-card p-5 space-y-3">
           <div className="pb-3 border-b border-[#EAECF0]">
             <h2 className="text-sm font-semibold text-[#101828]">Security &amp; Signing Subsystem</h2>
-            <p className="text-[11px] text-[#667085] mt-0.5">Active cryptographic controls securing tenant commands.</p>
+            <p className="text-[11px] text-[#667085] mt-0.5">Active cryptographic controls securing device commands.</p>
           </div>
 
           {[
@@ -769,8 +769,8 @@ function ProfileContent() {
               icon: KeyRound
             },
             {
-              title: 'Tenant Isolation',
-              desc: 'Strict businessId verification on every staff, agent, and MDM API request.',
+              title: 'Workspace Isolation',
+              desc: 'Strict organization scoping on every staff, agent, and device API request.',
               badge: 'Enforced',
               icon: Lock
             }

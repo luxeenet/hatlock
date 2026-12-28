@@ -177,10 +177,10 @@ export default function SuperAdminPage() {
       const res = await apiSuperAdmin.createBusiness(payload);
       setAddModalOpen(false);
       setCreatedResult(res);
-      setStatusMessage(`Tenant "${res.business.name}" created and ready for onboarding.`);
+      setStatusMessage(`Business "${res.business.name}" created and ready for onboarding.`);
       await loadData();
     } catch (err: any) {
-      setFormError(err.message || 'Unable to create tenant workspace.');
+      setFormError(err.message || 'Unable to create business workspace.');
     } finally {
       setCreating(false);
     }
@@ -190,11 +190,11 @@ export default function SuperAdminPage() {
     const nextStatus = currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
     try {
       await apiSuperAdmin.updateStatus(id, nextStatus);
-      setStatusMessage(`Tenant status updated to ${nextStatus === 'ACTIVE' ? 'Active' : 'Suspended'}.`);
+      setStatusMessage(`Business status updated to ${nextStatus === 'ACTIVE' ? 'Active' : 'Suspended'}.`);
       await loadData();
       setTimeout(() => setStatusMessage(null), 4000);
     } catch (err: any) {
-      setError(err.message || 'Failed to update tenant status.');
+      setError(err.message || 'Failed to update business status.');
     }
   };
 
@@ -225,7 +225,7 @@ export default function SuperAdminPage() {
       await loadData();
       setTimeout(() => setStatusMessage(null), 4000);
     } catch (err: any) {
-      setError(err.message || 'Failed to update tenant plan and quota.');
+      setError(err.message || 'Failed to update business plan and quota.');
     } finally {
       setUpdatingQuota(false);
     }
@@ -263,18 +263,18 @@ export default function SuperAdminPage() {
             Platform Admin
           </h1>
           <p className="text-[13px] text-[#667085] mt-0.5">
-            Create and manage tenant organizations, subscription plans, and device quotas.
+            Create and manage organizations, subscription plans, and device quotas.
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button onClick={loadData} disabled={loading} className="btn-secondary" title="Refresh tenants">
+          <button onClick={loadData} disabled={loading} className="btn-secondary" title="Refresh businesses">
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
           <button onClick={openAddModal} className="btn-primary">
             <Plus className="w-3.5 h-3.5" />
-            Add Tenant
+            Add Business
           </button>
         </div>
       </div>
@@ -309,7 +309,7 @@ export default function SuperAdminPage() {
         <div className="p-4">
           <div className="text-[11.5px] font-medium text-[#667085] flex items-center gap-1.5">
             <Building2 className="w-3.5 h-3.5" />
-            Total Tenants
+            Total Businesses
           </div>
           <div className="text-xl font-semibold text-[#101828] tabular-nums mt-1">
             {platformOverview.totalBusinesses || tenants.length}
@@ -318,7 +318,7 @@ export default function SuperAdminPage() {
         <div className="p-4">
           <div className="text-[11.5px] font-medium text-[#667085] flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5" />
-            Active Tenants
+            Active Businesses
           </div>
           <div className="text-xl font-semibold text-[#059669] tabular-nums mt-1">
             {platformOverview.activeBusinesses || counts.ACTIVE}
@@ -390,24 +390,24 @@ export default function SuperAdminPage() {
       <div className="surface-card overflow-hidden">
         {loading ? (
           <div className="py-12 text-center text-[12.5px] text-[#667085]">
-            Loading tenant organizations...
+            Loading business accounts...
           </div>
         ) : filteredTenants.length === 0 ? (
           <div className="py-12 text-center space-y-2">
             <Building2 className="w-8 h-8 text-[#98A2B3] mx-auto" />
             <div className="text-[13.5px] font-medium text-[#101828]">
-              {tenants.length === 0 ? 'No tenants registered yet' : 'No matching tenants found'}
+              {tenants.length === 0 ? 'No businesses registered yet' : 'No matching businesses found'}
             </div>
             <p className="text-[12px] text-[#667085]">
               {tenants.length === 0
-                ? 'Click Add Tenant to create your first organization and owner login.'
+                ? 'Click Add Business to create your first organization and owner login.'
                 : 'Try adjusting your search query or status filter.'}
             </p>
             {tenants.length === 0 && (
               <div className="pt-2">
                 <button onClick={openAddModal} className="btn-primary">
                   <Plus className="w-3.5 h-3.5" />
-                  Add Tenant
+                  Add Business
                 </button>
               </div>
             )}
@@ -507,7 +507,7 @@ export default function SuperAdminPage() {
           <div className="modal-panel w-full max-w-2xl p-5 my-8 space-y-4">
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#EAECF0]">
               <div>
-                <h3 className="text-[15px] font-semibold text-[#101828]">Add New Tenant Organization</h3>
+                <h3 className="text-[15px] font-semibold text-[#101828]">Add New Business</h3>
                 <p className="text-[12px] text-[#667085]">
                   Creates an isolated workspace, default branch, subscription plan, and owner login in one step.
                 </p>
@@ -701,7 +701,7 @@ export default function SuperAdminPage() {
               <div className="pt-4 border-t border-[#EAECF0] space-y-3">
                 <div className="text-[11.5px] font-semibold text-[#667085] uppercase tracking-wider flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5" />
-                  Initial Tenant Owner Login
+                  Initial Business Owner Login
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -778,7 +778,7 @@ export default function SuperAdminPage() {
                     autoComplete="new-password"
                   />
                   <p className="text-[11px] text-[#667085] mt-1">
-                    Credentials are shown once after creation so you can share them securely with the tenant owner.
+                    Credentials are shown once after creation so you can share them securely with the business owner.
                   </p>
                 </div>
               </div>
@@ -789,7 +789,7 @@ export default function SuperAdminPage() {
                 </button>
                 <button type="submit" disabled={creating} className="btn-primary">
                   <Plus className="w-3.5 h-3.5" />
-                  {creating ? 'Creating Tenant...' : 'Create Tenant'}
+                  {creating ? 'Creating Business...' : 'Create Business'}
                 </button>
               </div>
             </form>
@@ -807,7 +807,7 @@ export default function SuperAdminPage() {
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-[15px] font-semibold text-[#101828]">Tenant Ready</h3>
+                  <h3 className="text-[15px] font-semibold text-[#101828]">Business Ready</h3>
                   <p className="text-[12px] text-[#667085]">{createdResult.business.name}</p>
                 </div>
               </div>
@@ -863,7 +863,7 @@ export default function SuperAdminPage() {
               </div>
 
               <div className="p-3 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] text-[11.5px] text-[#475467] space-y-1">
-                <div className="font-medium text-[#101828]">Next steps for this tenant owner:</div>
+                <div className="font-medium text-[#101828]">Next steps for this business owner:</div>
                 <ol className="list-decimal list-inside space-y-0.5">
                   <li>Sign in at the URL above and update their password.</li>
                   <li>Configure their SonicPesa keys in Payments → SonicPesa Setup.</li>
@@ -943,7 +943,7 @@ export default function SuperAdminPage() {
                   className="input-compact w-full font-mono tabular-nums"
                 />
                 <p className="text-[11px] text-[#667085] mt-1">
-                  Custom limits apply only to this tenant and will not affect other workspaces.
+                  Custom limits apply only to this organization and will not affect other accounts.
                 </p>
               </div>
 

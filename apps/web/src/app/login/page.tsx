@@ -167,7 +167,7 @@ function LoginForm() {
         <div className="flex items-center justify-between gap-3 text-xs text-[#98A2B3]">
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            Multi-tenant asset financing &amp; device control
+            Asset financing &amp; device control
           </div>
           <IdoLogo variant="mark" size="xs" tone="dark" />
         </div>

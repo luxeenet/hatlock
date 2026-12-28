@@ -68,7 +68,7 @@ const GUIDE_SECTIONS: GuideSection[] = [
     notes: [
       {
         kind: 'ok',
-        text: 'Your tenant data is fully isolated. Your customers, devices, staff, and SonicPesa settlements are separated from every other organization on ido.'
+        text: 'Your organization data is completely private and isolated. Your customers, devices, staff, and SonicPesa settlements belong exclusively to your business.'
       }
     ]
   },
@@ -273,7 +273,7 @@ const GUIDE_SECTIONS: GuideSection[] = [
       },
       {
         heading: 'Review Audit Logs',
-        detail: 'Every lock/unlock command, offline unlock voucher, ownership release, credential change, payout, and tenant update is logged permanently under Audit Logs.'
+        detail: 'Every lock/unlock command, offline unlock voucher, ownership release, credential change, payout, and organization update is logged permanently under Audit Logs.'
       }
     ]
   },
@@ -341,7 +341,7 @@ export default function TenantGuidePage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-[#101828] tracking-[-0.02em]">
-            Tenant Operations Guide
+            Operations Guide
           </h1>
           <p className="text-[13px] text-[#667085] mt-0.5">
             Step-by-step documentation for SonicPesa payments, Android Enterprise locking, offline vouchers, agents, and daily operations.

@@ -35,7 +35,7 @@ export const PERMISSION_GROUPS: Array<{ id: string; label: string; description: 
 export const PERMISSION_CATALOG: PermissionDefinition[] = [
   // Devices
   { key: 'devices:read', resource: 'devices', action: 'read', group: 'devices', label: 'View Devices', description: 'Inspect device inventory, telemetry, and status.' },
-  { key: 'devices:create', resource: 'devices', action: 'create', group: 'devices', label: 'Register Devices', description: 'Add new hardware units into tenant inventory.' },
+  { key: 'devices:create', resource: 'devices', action: 'create', group: 'devices', label: 'Register Devices', description: 'Add new hardware units into organization inventory.' },
   { key: 'devices:update', resource: 'devices', action: 'update', group: 'devices', label: 'Edit Devices', description: 'Modify notes, condition, branch assignment, and pricing.' },
   { key: 'devices:delete', resource: 'devices', action: 'delete', group: 'devices', label: 'Retire Devices', description: 'Retire unused hardware from active inventory.' },
   { key: 'devices:lock', resource: 'devices', action: 'lock', group: 'devices', label: 'Lock Devices', description: 'Dispatch signed remote restriction/lock commands.' },
@@ -60,7 +60,7 @@ export const PERMISSION_CATALOG: PermissionDefinition[] = [
   { key: 'rentals:manage', resource: 'rentals', action: 'manage', group: 'rentals', label: 'Manage Rentals', description: 'Modify rental terms and handle renewals.' },
 
   // Payments
-  { key: 'payments:read', resource: 'payments', action: 'read', group: 'payments', label: 'View Ledger', description: 'Read reconciled HatPesa and SonicPesa transactions.' },
+  { key: 'payments:read', resource: 'payments', action: 'read', group: 'payments', label: 'View Ledger', description: 'Read reconciled SonicPesa transactions.' },
   { key: 'payments:initiate', resource: 'payments', action: 'initiate', group: 'payments', label: 'Collect Repayments', description: 'Trigger mobile money repayment prompts.' },
   { key: 'payments:payout', resource: 'payments', action: 'payout', group: 'payments', label: 'Dispatch Payouts', description: 'Authorize outgoing vendor/partner disbursements.' },
   { key: 'payments:configure', resource: 'payments', action: 'configure', group: 'payments', label: 'Configure Gateways', description: 'Edit provider API keys and test connectivity.' },
@@ -85,7 +85,7 @@ export const PERMISSION_CATALOG: PermissionDefinition[] = [
 
   // Roles
   { key: 'roles:read', resource: 'roles', action: 'read', group: 'roles', label: 'View Roles', description: 'Inspect custom roles and permission matrices.' },
-  { key: 'roles:manage', resource: 'roles', action: 'manage', group: 'roles', label: 'Manage Roles', description: 'Create, edit, and delete custom tenant roles.' },
+  { key: 'roles:manage', resource: 'roles', action: 'manage', group: 'roles', label: 'Manage Roles', description: 'Create, edit, and delete custom organization roles.' },
 
   // Audit
   { key: 'audit:read', resource: 'audit', action: 'read', group: 'audit', label: 'View Audit Trail', description: 'Review immutable security and operational logs.' },

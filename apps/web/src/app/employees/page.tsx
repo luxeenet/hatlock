@@ -808,7 +808,7 @@ function TeamAndAccessContent() {
           <div className="lg:col-span-4 space-y-2">
             <div className="flex items-center justify-between px-1">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
-                Tenant Roles ({roles.length})
+                Custom Roles ({roles.length})
               </span>
               <button
                 type="button"
@@ -1148,7 +1148,7 @@ function TeamAndAccessContent() {
           <div className="metis-card p-5 space-y-4 h-fit">
             <div className="pb-3 border-b border-[#EAECF0]">
               <h3 className="text-sm font-semibold text-[#101828]">Plan &amp; Capacity</h3>
-              <p className="text-[11px] text-[#667085] mt-0.5">Live tenant resource utilization.</p>
+              <p className="text-[11px] text-[#667085] mt-0.5">Live organization resource utilization.</p>
             </div>
 
             <div className="space-y-3 text-xs">
@@ -1372,7 +1372,7 @@ function TeamAndAccessContent() {
                       }`}
                     >
                       <div className="font-medium text-xs">Workspace Admin</div>
-                      <div className="text-[10px] text-[#667085] mt-0.5">Full tenant access if no role picked</div>
+                      <div className="text-[10px] text-[#667085] mt-0.5">Full organization access if no role picked</div>
                     </button>
                   </div>
                 </div>

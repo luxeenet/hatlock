@@ -364,7 +364,7 @@ export default function PaymentsPage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#101828]">Payments</h1>
           <p className="text-[13px] text-[#667085] mt-0.5">
-            SonicPesa mobile money &amp; card collections, payouts, refunds, and per-tenant credentials.
+            SonicPesa mobile money &amp; card collections, payouts, refunds, and gateway credentials.
           </p>
         </div>
 
