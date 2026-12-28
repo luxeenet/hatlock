@@ -13,7 +13,7 @@ import DashboardShell from '../components/DashboardShell';
 import { ThemeProvider } from '../components/ThemeProvider';
 
 export const metadata = {
-  title: 'HatLock | Device Financing & Fleet Management',
+  title: 'ido | Device Financing & Fleet Management',
   description: 'Manage financed devices, payment schedules, and remote access controls.'
 };
 

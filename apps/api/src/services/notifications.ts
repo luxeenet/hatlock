@@ -24,7 +24,7 @@ export async function scheduleNotification(payload: NotificationPayload) {
   try {
     logger.info({ payload }, 'Scheduling notification');
 
-    const subject = payload.subject || payload.title || 'HatLock Notification';
+    const subject = payload.subject || payload.title || 'ido Notification';
     const body = payload.body || payload.message || '';
     const channel = payload.channel || payload.channels?.[0] || NotificationChannel.IN_APP;
 

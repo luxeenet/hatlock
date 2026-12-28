@@ -153,7 +153,7 @@ export default function FinancingPage() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `HatLock_Ownership_Certificate_${agr.agreementNumber}.pdf`;
+      a.download = `ido_Ownership_Certificate_${agr.agreementNumber}.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

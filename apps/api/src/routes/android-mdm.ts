@@ -182,7 +182,7 @@ export async function androidMdmRoutes(server: FastifyInstance) {
         deviceId: device.id,
         serialNumber: device.serialNumber,
         businessId: device.businessId,
-        businessName: device.business?.name || 'HatLock Financed Device',
+        businessName: device.business?.name || 'ido Financed Device',
         businessContact: device.business?.phone || '+255700000000',
         agreementNumber,
         provisioningToken: computeProvisioningToken(device.id),
@@ -277,17 +277,17 @@ export async function androidMdmRoutes(server: FastifyInstance) {
       reply.header('Content-Type', 'text/html; charset=utf-8');
       return reply.status(404).send(`<!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Device Not Found - HatLock</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Device Not Found - ido</title>
 <style>body{background:#0b0f19;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;padding:30px;text-align:center;}
 .box{background:#121927;border:1px solid #1e293b;border-radius:16px;padding:30px;max-width:400px;margin:50px auto;}
 h2{color:#f87171;margin-bottom:8px;}</style>
-</head><body><div class="box"><h2>Device Not Found</h2><p>This device registration could not be located in HatLock.</p></div></body></html>`);
+</head><body><div class="box"><h2>Device Not Found</h2><p>This device registration could not be located in ido.</p></div></body></html>`);
     }
 
     const agreementNumber =
       device.financingAgreements[0]?.agreementNumber ||
       device.rentalAgreements[0]?.agreementNumber ||
-      'HATLOCK-SECURED';
+      'IDO-SECURED';
 
     const isAlreadyActive = device.status === 'ACTIVE' || device.complianceStatus === 'COMPLIANT';
 
@@ -296,7 +296,7 @@ h2{color:#f87171;margin-bottom:8px;}</style>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>HatLockPRO — Mobile Device Onboarding</title>
+  <title>ido — Mobile Device Onboarding</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -442,8 +442,14 @@ h2{color:#f87171;margin-bottom:8px;}</style>
   <div class="container">
     <div class="header">
       <div class="logo-badge">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span>HATLOCKPRO SECURITY</span>
+        <svg width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8.5" fill="#0C111D" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+          <circle cx="9.2" cy="9.4" r="2.05" fill="#10B981"/>
+          <rect x="7.55" y="13.7" width="3.3" height="10.5" rx="1.65" fill="#FFFFFF"/>
+          <circle cx="19.1" cy="18.8" r="3.9" stroke="#FFFFFF" stroke-width="3.1" fill="none"/>
+          <rect x="21.45" y="7.55" width="3.1" height="16.65" rx="1.55" fill="#FFFFFF"/>
+        </svg>
+        <span>ido SECURITY</span>
       </div>
     </div>
 
@@ -482,12 +488,12 @@ h2{color:#f87171;margin-bottom:8px;}</style>
 
       <a href="${baseUrl}/downloads/android/HatLockEnterpriseAgent.apk" class="btn btn-secondary" download>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Download HatLock Agent APK</span>
+        <span>Download ido Agent APK</span>
       </a>
 
       <a href="hatlock://enroll?deviceId=${device.id}&apiUrl=${encodeURIComponent(baseUrl)}" class="btn btn-outline">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-        <span>Open Installed HatLock App</span>
+        <span>Open Installed ido App</span>
       </a>
 
       <div id="statusBox" class="status-box status-success"></div>
@@ -501,13 +507,13 @@ h2{color:#f87171;margin-bottom:8px;}</style>
           <li>On the initial <strong>"Welcome"</strong> screen, tap any blank area <strong>6 times</strong>.</li>
           <li>Connect to Wi-Fi when prompted.</li>
           <li>Scan the <strong>Android Enterprise QR</strong> from the admin dashboard.</li>
-          <li>The HatLock Device Owner security suite will automatically bind.</li>
+          <li>The ido Device Owner security suite will automatically bind.</li>
         </ol>
       </div>
     </div>
 
     <div class="footer-note">
-      HatLockPRO Cryptographic Fleet Protection &bull; Luxeenet
+      ido Cryptographic Fleet Protection &bull; Luxeenet
     </div>
   </div>
 
@@ -543,7 +549,7 @@ h2{color:#f87171;margin-bottom:8px;}</style>
           badge.innerText = 'Active & Protected';
           statusBox.className = 'status-box status-success';
           statusBox.style.display = 'block';
-          statusBox.innerText = 'Protection activated. Device is now secured in HatLock.';
+          statusBox.innerText = 'Protection activated. Device is now secured in ido.';
           btn.innerText = 'Device Activated';
         } else {
           throw new Error('Server returned ' + res.status);
@@ -617,7 +623,7 @@ h2{color:#f87171;margin-bottom:8px;}</style>
         deviceId: device.id,
         serialNumber: device.serialNumber,
         businessId: device.businessId,
-        businessName: device.business?.name || 'HatLock Financed Device',
+        businessName: device.business?.name || 'ido Financed Device',
         businessContact: device.business?.phone || '+255700000000',
         agreementNumber,
         provisioningToken: computeProvisioningToken(device.id),

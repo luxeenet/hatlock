@@ -12,6 +12,7 @@ import {
 } from '../../components/SolarIcons';
 import { API_BASE } from '../../lib/api';
 import { ThemeSwitcherPopover } from '../../components/ThemeSwitcher';
+import { IdoLogo } from '../../components/IdoLogo';
 
 function LoginForm() {
   const router = useRouter();
@@ -75,24 +76,7 @@ function LoginForm() {
       {/* Left: Crisp Minimal Sign-In */}
       <div className="flex flex-col justify-between p-6 sm:p-10 lg:p-14">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div
-              className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
-              style={{ backgroundColor: 'var(--brand-mark-bg)' }}
-            >
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M8 1.5L13.5 4V8.5C13.5 11.7 11.1 13.9 8 14.8C4.9 13.9 2.5 11.7 2.5 8.5V4L8 1.5Z" stroke="var(--brand-mark-stroke)" strokeWidth="1.5" strokeLinejoin="round" />
-                <circle cx="8" cy="7.5" r="1.5" fill="var(--brand-mark-accent)" />
-                <path d="M8 9V11.2" stroke="var(--brand-mark-accent)" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </div>
-            <span className="font-display font-semibold text-[15px] text-[#101828] tracking-[-0.02em]">
-              HatLock
-            </span>
-            <span className="text-[10px] font-semibold tracking-wider px-1.5 py-0.5 rounded bg-[#F2F4F7] text-[#475467] border border-[#EAECF0]">
-              PRO
-            </span>
-          </div>
+          <IdoLogo size="md" tone="theme" />
           <ThemeSwitcherPopover align="right" />
         </div>
 
@@ -167,7 +151,7 @@ function LoginForm() {
         </div>
 
         <div className="text-xs text-[#98A2B3]">
-          &copy; {new Date().getFullYear()} Luxeenet · HatLock Device Financing Platform
+          &copy; {new Date().getFullYear()} Luxeenet · ido Device Financing Platform
         </div>
       </div>
 
@@ -180,9 +164,12 @@ function LoginForm() {
           backgroundSize: '24px 24px'
         }}
       >
-        <div className="flex items-center gap-2 text-xs text-[#98A2B3]">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-          Multi-tenant asset financing &amp; device control
+        <div className="flex items-center justify-between gap-3 text-xs text-[#98A2B3]">
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            Multi-tenant asset financing &amp; device control
+          </div>
+          <IdoLogo variant="mark" size="xs" tone="dark" />
         </div>
 
         <div className="max-w-md space-y-8">

@@ -11,6 +11,7 @@ import {
   AlertCircle
 } from '../../components/SolarIcons';
 import { customerApi } from '../../lib/api';
+import { IdoLogo } from '../../components/IdoLogo';
 
 function CustomerLoginForm() {
   const router = useRouter();
@@ -74,11 +75,11 @@ function CustomerLoginForm() {
     <div className="min-h-[75vh] flex flex-col justify-center items-center px-4 py-10 text-slate-100">
       <div className="w-full max-w-md">
         <div className="text-center mb-7">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 mb-4">
-            <ShieldCheck className="w-6 h-6" />
+          <div className="flex justify-center mb-4">
+            <IdoLogo variant="mark" size="xl" tone="dark" />
           </div>
           <h1 className="font-display text-2xl font-semibold text-white tracking-tight">
-            Customer Portal
+            ido Customer Portal
           </h1>
           <p className="text-sm text-slate-400 mt-1">
             View agreements, pay instalments, and check your device status.
@@ -195,7 +196,7 @@ function CustomerLoginForm() {
         </div>
 
         <div className="mt-8 text-center text-xs text-slate-500">
-          Protected by HatLock Cryptographic Device Lock &copy; {new Date().getFullYear()} Luxeenet
+          Protected by ido Cryptographic Device Lock &copy; {new Date().getFullYear()} Luxeenet
         </div>
       </div>
     </div>

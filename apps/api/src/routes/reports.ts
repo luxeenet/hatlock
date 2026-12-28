@@ -37,7 +37,7 @@ export async function reportRoutes(server: FastifyInstance) {
     ].join(',')).join('\n');
 
     reply.header('Content-Type', 'text/csv');
-    reply.header('Content-Disposition', 'attachment; filename="HatLock-Device-Inventory.csv"');
+    reply.header('Content-Disposition', 'attachment; filename="ido-Device-Inventory.csv"');
     return reply.send(headers + rows);
   });
 
@@ -73,7 +73,7 @@ export async function reportRoutes(server: FastifyInstance) {
     ].join(',')).join('\n');
 
     reply.header('Content-Type', 'text/csv');
-    reply.header('Content-Disposition', 'attachment; filename="HatLock-Payments-Report.csv"');
+    reply.header('Content-Disposition', 'attachment; filename="ido-Payments-Report.csv"');
     return reply.send(headers + rows);
   });
 }

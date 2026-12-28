@@ -63,9 +63,9 @@ export async function appleMdmRoutes(server: FastifyInstance) {
             <key>IdentityCertificateUUID</key>
             <string>e9d6d397-25e1-456f-801b-c74143df65e4</string>
             <key>PayloadDescription</key>
-            <string>Configures HatLock Device Security and Financing Management.</string>
+            <string>Configures ido Device Security and Financing Management.</string>
             <key>PayloadDisplayName</key>
-            <string>HatLock MDM Service</string>
+            <string>ido MDM Service</string>
             <key>PayloadIdentifier</key>
             <string>com.luxeenet.hatlock.mdm.service</string>
             <key>PayloadType</key>
@@ -87,13 +87,13 @@ export async function appleMdmRoutes(server: FastifyInstance) {
         </dict>
     </array>
     <key>PayloadDescription</key>
-    <string>HatLock Financed Device Security Profile</string>
+    <string>ido Financed Device Security Profile</string>
     <key>PayloadDisplayName</key>
-    <string>HatLock Device Enrollment (${deviceIdentifier})</string>
+    <string>ido Device Enrollment (${deviceIdentifier})</string>
     <key>PayloadIdentifier</key>
     <string>com.luxeenet.hatlock.profile</string>
     <key>PayloadOrganization</key>
-    <string>HatLock by Luxeenet</string>
+    <string>ido by Luxeenet</string>
     <key>PayloadRemovalDisallowed</key>
     <true/>
     <key>PayloadType</key>
@@ -106,7 +106,7 @@ export async function appleMdmRoutes(server: FastifyInstance) {
 </plist>`;
 
     reply.header('Content-Type', 'application/x-apple-aspen-config');
-    reply.header('Content-Disposition', 'attachment; filename="hatlock-enroll.mobileconfig"');
+    reply.header('Content-Disposition', 'attachment; filename="ido-enroll.mobileconfig"');
     return reply.send(mobileconfig);
   });
 
@@ -261,7 +261,7 @@ export async function appleMdmRoutes(server: FastifyInstance) {
         <key>RequestType</key>
         <string>DeviceLock</string>
         <key>Message</key>
-        <string>HatLock Security Notice: This financed device is locked for overdue payment. Please contact your financing provider to unlock.</string>
+        <string>ido Security Notice: This financed device is locked for overdue payment. Please contact your financing provider to unlock.</string>
         <key>PhoneNumber</key>
         <string>+255700000000</string>
     </dict>
@@ -282,7 +282,7 @@ export async function appleMdmRoutes(server: FastifyInstance) {
   server.post('/release/:deviceId', {
     schema: {
       tags: ['Apple MDM'],
-      summary: 'Release iPhone/iPad from HatLock MDM management upon contract completion'
+      summary: 'Release iPhone/iPad from ido MDM management upon contract completion'
     }
   }, async (request: FastifyRequest<{ Params: { deviceId: string } }>, reply: FastifyReply) => {
     const { deviceId } = request.params;

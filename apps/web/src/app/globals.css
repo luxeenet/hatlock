@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* ============================================================
-   HATLOCK PRO MULTI-THEME DESIGN SYSTEM
+   IDO MULTI-THEME DESIGN SYSTEM
    5 Curated Themes: Alabaster Light, Warm Paper, Obsidian Dark,
    Midnight Graphite, Forest Slate
    ============================================================ */
@@ -263,9 +263,9 @@
   --btn-primary-hover: #34D399;
   --btn-primary-fg: #052E1E;
 
-  --brand-mark-bg: #10B981;
-  --brand-mark-stroke: #052E1E;
-  --brand-mark-accent: #052E1E;
+  --brand-mark-bg: #064E3B;
+  --brand-mark-stroke: #ECFDF5;
+  --brand-mark-accent: #34D399;
 
   --accent: #10B981;
   --accent-hover: #34D399;

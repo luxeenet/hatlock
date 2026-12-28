@@ -28,6 +28,7 @@ import {
   User,
   ShieldAlert
 } from '../components/SolarIcons';
+import { IdoLogo } from '../components/IdoLogo';
 
 export default function CustomerDashboard() {
   const router = useRouter();
@@ -178,7 +179,7 @@ export default function CustomerDashboard() {
   };
 
   const handleDownloadReceipt = (ref: string, amount: number) => {
-    const receiptContent = `HATLOCK PAYMENT RECEIPT\n---------------------------------\nTransaction Reference: ${ref}\nCustomer: ${customer ? `${customer.firstName} ${customer.lastName}` : 'Verified Customer'}\nPhone: ${customer?.phone || 'N/A'}\nAmount Paid: TZS ${amount.toLocaleString()}\nStatus: VERIFIED & RECONCILED\nDate: ${new Date().toISOString()}\nSecured by HatLock Cryptographic Device Security\n`;
+    const receiptContent = `IDO PAYMENT RECEIPT\n---------------------------------\nTransaction Reference: ${ref}\nCustomer: ${customer ? `${customer.firstName} ${customer.lastName}` : 'Verified Customer'}\nPhone: ${customer?.phone || 'N/A'}\nAmount Paid: TZS ${amount.toLocaleString()}\nStatus: VERIFIED & RECONCILED\nDate: ${new Date().toISOString()}\nSecured by ido Cryptographic Device Security\n`;
     const blob = new Blob([receiptContent], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -195,7 +196,7 @@ export default function CustomerDashboard() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `hatlock-payments-${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `ido-payments-${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -241,13 +242,11 @@ export default function CustomerDashboard() {
       {/* Header */}
       <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-slate-800">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
+          <div className="flex items-center gap-3">
+            <IdoLogo variant="mark" size="md" tone="dark" />
             <div>
               <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-                HatLock Borrower Portal
+                ido Borrower Portal
               </h1>
               <p className="text-xs text-slate-400">
                 {customer?.businessName ? `Financed via ${customer.businessName}` : 'Secure Device Lease & Payment Management'}

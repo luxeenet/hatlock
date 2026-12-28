@@ -35,7 +35,7 @@ export async function generateOwnershipCertificate(agreementId: string): Promise
     doc.fillColor('#ffffff').fontSize(22).font('Helvetica-Bold')
       .text('CERTIFICATE OF OWNERSHIP TRANSFER', 50, 35, { align: 'center' });
     doc.fontSize(11).font('Helvetica')
-      .text('HatLock by Luxeenet — Official Financial Discharge', { align: 'center' });
+      .text('ido by Luxeenet — Official Financial Discharge', { align: 'center' });
 
     doc.moveDown(4);
     doc.fillColor('#1e293b').fontSize(14).font('Helvetica-Bold')
@@ -74,7 +74,7 @@ export async function generateOwnershipCertificate(agreementId: string): Promise
 
     doc.moveDown(5);
     doc.fontSize(10).font('Helvetica-Oblique').fillColor('#64748b')
-      .text('Authorized Digital Signature — HatLock Platform Automated Ledger', 50, doc.y + 40);
+      .text('Authorized Digital Signature — ido Platform Automated Ledger', 50, doc.y + 40);
 
     doc.end();
   });

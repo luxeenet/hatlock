@@ -390,7 +390,7 @@ export async function dispatchDeviceCommand(params: {
       {
         type: 'RESTRICT',
         restrictionType: 'OVERLAY_LOCK',
-        businessName: params.payload.businessName || 'HatLock Financed Laptop',
+        businessName: params.payload.businessName || 'ido Financed Laptop',
         agreementNumber: params.payload.agreementNumber || 'AGR',
         agreementType: agreementType === AgreementType.HIRE_PURCHASE ? 'HIRE_PURCHASE' : 'RENTAL',
         deviceDetails: `${device.manufacturer} ${device.model}`,

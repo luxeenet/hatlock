@@ -31,6 +31,7 @@ import {
 } from './SolarIcons';
 import { apiAudit, apiAuth } from '../lib/api';
 import { ThemeSwitcherPopover } from './ThemeSwitcher';
+import { IdoLogo } from './IdoLogo';
 
 interface UserInfo {
   id?: string;
@@ -304,25 +305,8 @@ export default function DashboardShell({ children }: { children: React.ReactNode
       >
         {/* Brand Header */}
         <div className="px-4 h-[52px] border-b border-[#EAECF0] flex items-center justify-between shrink-0">
-          <Link href="/" className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors"
-              style={{ backgroundColor: 'var(--brand-mark-bg)' }}
-            >
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M8 1.5L13.5 4V8.5C13.5 11.7 11.1 13.9 8 14.8C4.9 13.9 2.5 11.7 2.5 8.5V4L8 1.5Z" stroke="var(--brand-mark-stroke)" strokeWidth="1.5" strokeLinejoin="round" />
-                <circle cx="8" cy="7.5" r="1.5" fill="var(--brand-mark-accent)" />
-                <path d="M8 9V11.2" stroke="var(--brand-mark-accent)" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </div>
-            <div className="min-w-0 flex items-center gap-1.5">
-              <span className="font-display font-semibold text-[14px] text-[#101828] tracking-[-0.02em] truncate">
-                HatLock
-              </span>
-              <span className="text-[9.5px] font-semibold tracking-wider px-1.5 py-0.5 rounded bg-[#F2F4F7] text-[#475467] border border-[#EAECF0]">
-                PRO
-              </span>
-            </div>
+          <Link href="/" className="flex items-center min-w-0">
+            <IdoLogo size="sm" tone="theme" />
           </Link>
           <button
             type="button"

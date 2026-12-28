@@ -386,7 +386,7 @@ export async function authRoutes(server: FastifyInstance) {
     if (user.mfaEnabled) return reply.status(409).send({ error: 'MFA_ALREADY_ENABLED' });
 
     const totp = new TOTP({
-      issuer: 'HatLock by Luxeenet',
+      issuer: 'ido by Luxeenet',
       label: user.email,
       algorithm: 'SHA1',
       digits: 6,

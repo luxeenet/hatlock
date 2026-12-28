@@ -198,8 +198,8 @@ async function buildServer() {
   await server.register(swagger, {
     openapi: {
       info: {
-        title: 'HatLock API',
-        description: 'HatLock by Luxeenet — Device Financing, Hire Purchase, Rental & Protection API',
+        title: 'ido API',
+        description: 'ido by Luxeenet — Device Financing, Hire Purchase, Rental & Protection API',
         version: '1.0.0',
         contact: {
           name: 'Luxeenet Support',
@@ -492,7 +492,7 @@ async function start() {
     logger.info('Background workers started');
 
     await activeApp.listen({ port: env.PORT, host: '0.0.0.0' });
-    logger.info(`HatLock API running on port ${env.PORT}`);
+    logger.info(`ido API running on port ${env.PORT}`);
     logger.info(`API docs: http://localhost:${env.PORT}/docs`);
   } catch (err) {
     logger.error(err, 'Failed to start server');

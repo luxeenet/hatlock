@@ -121,7 +121,7 @@ export async function paymentRoutes(server: FastifyInstance) {
     let businessId = '';
     let customerId = '';
     let customerEmail = email || '';
-    let customerName = 'HatLock Customer';
+    let customerName = 'ido Customer';
     let agreementNumber = '';
     let deviceId: string | null = null;
     let customerPhoneOnRecord: string | null = null;
@@ -239,7 +239,7 @@ export async function paymentRoutes(server: FastifyInstance) {
         email: customerEmail || undefined,
         payer: method === 'card' ? { name: customerName } : undefined,
         return_url: method === 'card' ? (returnUrl || `${env.API_BASE_URL}/portal/`) : undefined,
-        description: description || `HatLock payment for ${agreementNumber}`,
+        description: description || `ido payment for ${agreementNumber}`,
         currency: 'TZS',
         idempotencyKey: reference
       });
@@ -630,7 +630,7 @@ export async function paymentRoutes(server: FastifyInstance) {
         amount,
         phone: recipientPhone,
         name: recipientName,
-        description: remarks || `HatLock payout`,
+        description: remarks || `ido payout`,
         idempotencyKey: reference
       });
 

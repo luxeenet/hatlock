@@ -314,7 +314,7 @@ export default function DevicesPage() {
         reason: commandReason,
         lockScreenMessage:
           commandType === 'RESTRICT'
-            ? 'HatLock Security Policy Enforced: Device restricted due to overdue payment. Please settle instalment to restore immediate access.'
+            ? 'ido Security Policy Enforced: Device restricted due to overdue payment. Please settle instalment to restore immediate access.'
             : 'Account in good standing. Lock released.'
       });
 
@@ -1471,7 +1471,7 @@ export default function DevicesPage() {
                           ) : (
                             <img
                               src={provisioningProfile?.qrDataUrl || `${API_BASE}/api/v1/mdm/android/provisioning-qr/${provisioningDevice.id}`}
-                              alt={`HatLock Device Owner QR Code for ${provisioningDevice.model}`}
+                              alt={`ido Device Owner QR Code for ${provisioningDevice.model}`}
                               className="w-36 h-36 sm:w-44 sm:h-44 object-contain"
                             />
                           )}
@@ -1489,7 +1489,7 @@ export default function DevicesPage() {
                           <li>On the initial <strong>&quot;Welcome&quot;</strong> screen, tap any blank area <strong>6 times</strong>.</li>
                           <li>Connect to Wi-Fi when prompted.</li>
                           <li>Scan the <strong>Device Owner QR</strong> code above.</li>
-                          <li>The HatLock Enterprise Agent installs automatically with kiosk locks.</li>
+                          <li>The ido Enterprise Agent installs automatically with kiosk locks.</li>
                         </ol>
                       </div>
                     </div>
@@ -1594,7 +1594,7 @@ export default function DevicesPage() {
                     <div className="font-semibold text-[#344054] text-xs">iOS Enrollment Instructions:</div>
                     <ol className="list-decimal pl-4 space-y-0.5 text-[#667085] text-[11px] leading-relaxed">
                       <li>Point iPhone camera at QR code and tap <strong>&quot;Open in Safari&quot;</strong>.</li>
-                      <li>Tap <strong>&quot;Allow&quot;</strong> to download the HatLock configuration profile.</li>
+                      <li>Tap <strong>&quot;Allow&quot;</strong> to download the ido configuration profile.</li>
                       <li>Open iOS <strong>Settings &rarr; Profile Downloaded &rarr; Install</strong>.</li>
                     </ol>
                   </div>
@@ -1605,7 +1605,7 @@ export default function DevicesPage() {
               {provisioningDevice.currentOS === 'WINDOWS' && (
                 <div className="space-y-3.5">
                   <div className="text-[#344054] leading-relaxed text-[11.5px]">
-                    Install the HatLock Windows Service with hardware TPM 2.0 and BitLocker lock binding:
+                    Install the ido Windows Service with hardware TPM 2.0 and BitLocker lock binding:
                   </div>
 
                   <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-2">
@@ -1648,7 +1648,7 @@ powershell -ExecutionPolicy Bypass -Command &quot;irm {API_BASE}/downloads/windo
               {provisioningDevice.currentOS === 'LINUX' && (
                 <div className="space-y-3.5">
                   <div className="text-[#344054] leading-relaxed text-[11.5px]">
-                    Install the HatLock Linux Agent daemon with systemd and LUKS encryption lock support:
+                    Install the ido Linux Agent daemon with systemd and LUKS encryption lock support:
                   </div>
 
                   <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-2">

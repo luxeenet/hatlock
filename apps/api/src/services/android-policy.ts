@@ -135,7 +135,7 @@ export async function buildSignedAndroidPolicy(deviceId: string): Promise<Signed
   const hp = device.financingAgreements[0] || null;
   const rental = device.rentalAgreements[0] || null;
 
-  let agreementNumber = 'HATLOCK-SECURED';
+  let agreementNumber = 'IDO-SECURED';
   let agreementType: 'HIRE_PURCHASE' | 'RENTAL' | 'NONE' = 'NONE';
   let outstandingBalanceTZS = 0;
   let nextDueAmountTZS = 0;
@@ -183,7 +183,7 @@ export async function buildSignedAndroidPolicy(deviceId: string): Promise<Signed
     }
   }
 
-  const businessName = device.business?.name || 'HatLock Financed Device';
+  const businessName = device.business?.name || 'ido Financed Device';
   const businessContact = device.business?.phone || '+255 700 000 000';
   const paymentInstructions =
     activeRestriction?.paymentInstructions ||
