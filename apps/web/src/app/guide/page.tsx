@@ -187,24 +187,34 @@ const GUIDE_SECTIONS: GuideSection[] = [
   },
   {
     id: 'other-os',
-    title: 'Windows, Apple & Linux Devices',
-    summary: 'Protect laptops, MacBooks, iPhones, iPads, and Linux machines alongside Android phones.',
+    title: 'Windows Laptops, Apple & Linux',
+    summary: '4-layer hardware, firmware, BitLocker, and Autopilot protection so financed laptops cannot be wiped, swapped, or bypassed.',
     icon: Laptop,
     ctaLabel: 'Open Devices',
     ctaHref: '/devices',
-    keywords: 'windows powershell tpm bitlocker apple ios macos mobileconfig linux systemd luks',
+    keywords: 'windows laptop bios uefi supervisor password usb boot bitlocker tpm autopilot hash ssd ram swap winre reset safe mode absolute computrace apple ios macos linux',
     steps: [
       {
-        heading: 'Windows Laptops & Desktops',
-        detail: 'Open Devices → Enroll on a Windows record and copy the 1-line PowerShell command. Run it in Terminal/PowerShell (Run as Administrator) on the laptop to install the signed background agent, bind TPM 2.0/BitLocker telemetry, and enable remote lock/unlock.'
+        heading: 'Layer 1 — UEFI / BIOS Firmware Lockdown (Prevents USB Boot & OS Reinstall)',
+        detail: 'Before handing over any laptop, enter BIOS/UEFI (Lenovo F1, Dell F2, HP F10): set a strong Supervisor/Admin Password, disable USB & PXE Network Boot, keep Secure Boot ON, and save the password encrypted in Devices → Enroll → BIOS Supervisor Password Vault.'
       },
       {
-        heading: 'Apple iOS & macOS',
-        detail: 'Scan the Apple MDM QR code with iPhone/iPad Camera to open Safari, download the ido .mobileconfig profile, and install it under Settings → Profile Downloaded → Install.'
+        heading: 'Layer 2 — Windows Autopilot 4K Hardware Hash (Survives SSD Swap & Full Wipe)',
+        detail: 'The ido v3.0.0 installer automatically captures the motherboard’s 4K Autopilot hash (MDM_DevDetail_Ext01). Click Export Autopilot CSV in Devices → Enroll and import it into Microsoft Intune / Endpoint Manager so even after a full SSD replacement or fresh Windows install, setup forces re-enrollment. For commercial ThinkPad/Latitude/EliteBook fleets, optionally enable Absolute Persistence (Computrace) in BIOS.'
       },
       {
-        heading: 'Linux Workstations',
-        detail: 'Run the provided curl | sudo bash enrollment command from Devices → Enroll to register the systemd agent service and LUKS status reporting.'
+        heading: 'Layer 3 — Hardened ido v3.0.0 Windows Agent',
+        detail: 'Run the 1-line admin PowerShell command (with Auto-enable BitLocker checked). It encrypts C: with TPM + escrows the 48-digit BitLocker recovery key, disables Windows Reset/WinRE & Safe Mode (reagentc /disable), monitors SSD & RAM serials for swaps, locks files to SYSTEM-only ACLs with a hidden idoVault backup + twin watchdogs, enforces offline grace-period auto-lock, blocks Alt+Tab/Alt+F4/Win/TaskMgr when locked, and accepts 12-digit Offline Unlock Vouchers.'
+      },
+      {
+        heading: 'Layer 4 — Clean Ownership Release & Apple / Linux',
+        detail: 'Once paid off, click Release Laptop (or issue a Permanent offline voucher) to reveal recovery keys for handover, re-enable WinRE recovery, and uninstall the agent cleanly. Apple iOS/macOS uses Camera QR (.mobileconfig); Linux uses the curl | sudo bash systemd installer.'
+      }
+    ],
+    notes: [
+      {
+        kind: 'warn',
+        text: 'Reality check: OS-only software can always be bypassed by swapping the SSD if BIOS USB Boot is left unlocked. Combining BIOS Supervisor Password + Disabled USB Boot + BitLocker + Windows Autopilot closes the physical wipe/swap gap.'
       }
     ]
   },

@@ -1077,6 +1077,72 @@ export const apiMdm = {
 };
 
 // ----------------------------------------------------------------------------
+// Laptop 4-Layer Hardware Security Vault & Autopilot Export
+// ----------------------------------------------------------------------------
+export interface LaptopSecurityCheck {
+  key: string;
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface LaptopSecurityScorecard {
+  deviceId: string;
+  serialNumber: string;
+  readiness: {
+    score: number;
+    level: 'FORTRESS' | 'HARDENED' | 'STANDARD' | 'BASIC';
+    checks: LaptopSecurityCheck[];
+  };
+  bitlockerStatus: string;
+  winreDisabled: boolean;
+  hasBitlockerKey: boolean;
+  hasBiosPassword: boolean;
+  biosUsbBootBlocked: boolean;
+  biosNotes: string;
+  hasAutopilotHash: boolean;
+  storageSerials: string[];
+  ramCapacityGB: number | null;
+  recentEvents: Array<{
+    id: string;
+    eventType: string;
+    details: Record<string, any>;
+    createdAt: string;
+  }>;
+}
+
+export const apiLaptopSecurity = {
+  getScorecard: (deviceId: string) =>
+    request<LaptopSecurityScorecard>(`/devices/${encodeURIComponent(deviceId)}/laptop-security`),
+  saveBiosVault: (
+    deviceId: string,
+    data: { supervisorPassword?: string; biosUsbBootBlocked: boolean; notes?: string }
+  ) =>
+    request<{ status: string; hasBiosPassword: boolean; biosUsbBootBlocked: boolean }>(
+      `/devices/${encodeURIComponent(deviceId)}/laptop-security/bios-vault`,
+      {
+        method: 'POST',
+        body: JSON.stringify(data)
+      }
+    ),
+  revealSecrets: (deviceId: string) =>
+    request<{
+      bitlockerRecoveryKey: string | null;
+      biosSupervisorPassword: string | null;
+      biosNotes: string;
+    }>(`/devices/${encodeURIComponent(deviceId)}/laptop-security/reveal-secrets`, {
+      method: 'POST'
+    }),
+  downloadAutopilotCsv: (deviceId: string) =>
+    request<Blob>(`/devices/${encodeURIComponent(deviceId)}/laptop-security/autopilot-csv`),
+  releaseDevice: (deviceId: string) =>
+    request<{ status: string; deviceId: string; message: string }>(
+      `/devices/${encodeURIComponent(deviceId)}/release`,
+      { method: 'POST' }
+    )
+};
+
+// ----------------------------------------------------------------------------
 // Auth & Profile
 // ----------------------------------------------------------------------------
 export interface UserProfile {

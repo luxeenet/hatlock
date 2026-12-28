@@ -4,9 +4,23 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
-import { DeviceStatus, DeviceOS, AgreementType } from '@prisma/client';
+import { DeviceStatus, DeviceOS, AgreementType, AuditAction } from '@prisma/client';
 import { issueRestrictionCommand, issueUnrestrictionCommand } from '../services/device-commands.js';
 import { requirePermission, checkRequestPermission } from '../middleware/permissions.js';
+import { auditLog } from '../services/audit.js';
+import {
+  computeLaptopReadinessScore,
+  formatAutopilotCsv,
+  hasActiveDeviceSecret,
+  readEncryptedDeviceSecret,
+  saveEncryptedDeviceSecret
+} from '../services/laptop-vault.js';
+
+const BiosVaultSchema = z.object({
+  supervisorPassword: z.string().trim().min(4).max(128).optional().or(z.literal('')),
+  biosUsbBootBlocked: z.boolean().default(false),
+  notes: z.string().trim().max(300).optional()
+});
 
 const DeviceCreateSchema = z.object({
   serialNumber: z.string().min(2),
@@ -400,5 +414,290 @@ export async function deviceRoutes(server: FastifyInstance) {
     });
 
     return reply.send({ message: 'Device retired successfully' });
+  });
+
+  // --------------------------------------------------------------------------
+  // Laptop 4-Layer Hardware Security Scorecard, BIOS Vault & Autopilot Export
+  // --------------------------------------------------------------------------
+  server.get<{ Params: { deviceId: string } }>('/:deviceId/laptop-security', {
+    preHandler: [requirePermission('devices', 'read')],
+    schema: {
+      tags: ['Devices'],
+      summary: 'Get 4-layer hardware security readiness scorecard for a laptop'
+    }
+  }, async (request, reply: FastifyReply) => {
+    const businessId = (request as any).businessId;
+    const { deviceId } = request.params;
+    const where: any = { id: deviceId };
+    if (businessId) where.businessId = businessId;
+
+    const device = await prisma.device.findFirst({
+      where,
+      include: {
+        identity: true,
+        heartbeats: { orderBy: { receivedAt: 'desc' }, take: 1 },
+        events: {
+          where: { eventType: { in: ['HARDWARE_TAMPER_DETECTED', 'SSD_CHANGE_DETECTED', 'OS_CHANGED', 'BITLOCKER_ESCROWED'] } },
+          orderBy: { occurredAt: 'desc' },
+          take: 10
+        }
+      }
+    });
+
+    if (!device) {
+      return reply.status(404).send({ error: 'DEVICE_NOT_FOUND', message: 'Device not found' });
+    }
+
+    const latestHbMeta = (device.heartbeats[0]?.storageJson as Record<string, any>) || {};
+    const bitlockerStatus = String(latestHbMeta.bitlockerStatus || device.identity?.encryptionStatus || '');
+    const bitlockerEncrypted = /encrypt|on|protected|active|full/i.test(bitlockerStatus);
+    const winreDisabled = Boolean(latestHbMeta.winreDisabled);
+
+    const [hasBitlockerKey, hasAutopilotHash, biosMeta] = await Promise.all([
+      hasActiveDeviceSecret(device.id, 'BITLOCKER_RECOVERY_KEY'),
+      hasActiveDeviceSecret(device.id, 'AUTOPILOT_HARDWARE_HASH'),
+      readEncryptedDeviceSecret<{ supervisorPassword?: string; biosUsbBootBlocked?: boolean; notes?: string }>(
+        device.id,
+        'BIOS_SUPERVISOR_PASSWORD'
+      )
+    ]);
+
+    const hasBiosPassword = Boolean(biosMeta?.supervisorPassword);
+    const biosUsbBootBlocked = Boolean(biosMeta?.biosUsbBootBlocked);
+
+    const readiness = computeLaptopReadinessScore({
+      tpmPresent: Boolean(device.identity?.tpmPresent),
+      secureBoot: Boolean(device.identity?.secureBoot),
+      uefiEnabled: Boolean(device.identity?.uefiEnabled ?? device.identity?.secureBoot),
+      bitlockerEncrypted,
+      hasBitlockerKey,
+      winreDisabled,
+      hasBiosPassword,
+      biosUsbBootBlocked,
+      hasAutopilotHash
+    });
+
+    return reply.send({
+      deviceId: device.id,
+      serialNumber: device.serialNumber,
+      readiness,
+      bitlockerStatus: bitlockerStatus || 'UNKNOWN',
+      winreDisabled,
+      hasBitlockerKey,
+      hasBiosPassword,
+      biosUsbBootBlocked,
+      biosNotes: biosMeta?.notes || '',
+      hasAutopilotHash,
+      storageSerials: device.identity?.storageSerials || [],
+      ramCapacityGB: latestHbMeta.ramCapacityGB ?? null,
+      recentEvents: device.events.map((e) => ({
+        id: e.id,
+        eventType: e.eventType,
+        details: e.details,
+        createdAt: e.occurredAt
+      }))
+    });
+  });
+
+  server.post<{ Params: { deviceId: string } }>('/:deviceId/laptop-security/bios-vault', {
+    preHandler: [requirePermission('devices', 'update')],
+    schema: {
+      tags: ['Devices'],
+      summary: 'Save encrypted BIOS Supervisor Password & USB boot lock status'
+    }
+  }, async (request, reply: FastifyReply) => {
+    const businessId = (request as any).businessId;
+    const caller = (request as any).user;
+    const { deviceId } = request.params;
+    const where: any = { id: deviceId };
+    if (businessId) where.businessId = businessId;
+
+    const parse = BiosVaultSchema.safeParse(request.body || {});
+    if (!parse.success) {
+      return reply.status(400).send({ error: 'VALIDATION_ERROR', details: parse.error.flatten() });
+    }
+
+    const device = await prisma.device.findFirst({ where });
+    if (!device) {
+      return reply.status(404).send({ error: 'DEVICE_NOT_FOUND', message: 'Device not found' });
+    }
+
+    const existing = await readEncryptedDeviceSecret<{
+      supervisorPassword?: string;
+      biosUsbBootBlocked?: boolean;
+      notes?: string;
+    }>(device.id, 'BIOS_SUPERVISOR_PASSWORD');
+
+    const nextPassword = parse.data.supervisorPassword?.trim() || existing?.supervisorPassword || '';
+
+    await saveEncryptedDeviceSecret(device.id, 'BIOS_SUPERVISOR_PASSWORD', {
+      supervisorPassword: nextPassword,
+      biosUsbBootBlocked: parse.data.biosUsbBootBlocked,
+      notes: parse.data.notes ?? existing?.notes ?? '',
+      updatedAt: new Date().toISOString()
+    });
+
+    await auditLog({
+      actorId: caller?.sub,
+      actorRole: caller?.role,
+      businessId: device.businessId,
+      action: AuditAction.UPDATE,
+      resource: 'Device',
+      resourceId: device.id,
+      metadata: { action: 'BIOS_VAULT_UPDATED', biosUsbBootBlocked: parse.data.biosUsbBootBlocked }
+    });
+
+    return reply.send({
+      status: 'SAVED',
+      hasBiosPassword: Boolean(nextPassword),
+      biosUsbBootBlocked: parse.data.biosUsbBootBlocked
+    });
+  });
+
+  server.post<{ Params: { deviceId: string } }>('/:deviceId/laptop-security/reveal-secrets', {
+    preHandler: [requirePermission('devices', 'release')],
+    schema: {
+      tags: ['Devices'],
+      summary: 'Decrypt escrowed BitLocker recovery key and BIOS Supervisor Password (audited)'
+    }
+  }, async (request, reply: FastifyReply) => {
+    const businessId = (request as any).businessId;
+    const caller = (request as any).user;
+    const { deviceId } = request.params;
+    const where: any = { id: deviceId };
+    if (businessId) where.businessId = businessId;
+
+    const device = await prisma.device.findFirst({ where });
+    if (!device) {
+      return reply.status(404).send({ error: 'DEVICE_NOT_FOUND', message: 'Device not found' });
+    }
+
+    const [bl, bios] = await Promise.all([
+      readEncryptedDeviceSecret<{ recoveryKey?: string }>(device.id, 'BITLOCKER_RECOVERY_KEY'),
+      readEncryptedDeviceSecret<{ supervisorPassword?: string; notes?: string }>(device.id, 'BIOS_SUPERVISOR_PASSWORD')
+    ]);
+
+    await auditLog({
+      actorId: caller?.sub,
+      actorRole: caller?.role,
+      businessId: device.businessId,
+      action: AuditAction.VIEW,
+      resource: 'Device',
+      resourceId: device.id,
+      metadata: { action: 'REVEALED_LAPTOP_RECOVERY_SECRETS' }
+    });
+
+    return reply.send({
+      bitlockerRecoveryKey: bl?.recoveryKey || null,
+      biosSupervisorPassword: bios?.supervisorPassword || null,
+      biosNotes: bios?.notes || ''
+    });
+  });
+
+  server.get<{ Params: { deviceId: string } }>('/:deviceId/laptop-security/autopilot-csv', {
+    preHandler: [requirePermission('devices', 'read')],
+    schema: {
+      tags: ['Devices'],
+      summary: 'Export Microsoft Intune Windows Autopilot 4K Hardware Hash CSV'
+    }
+  }, async (request, reply: FastifyReply) => {
+    const businessId = (request as any).businessId;
+    const caller = (request as any).user;
+    const { deviceId } = request.params;
+    const where: any = { id: deviceId };
+    if (businessId) where.businessId = businessId;
+
+    const device = await prisma.device.findFirst({ where });
+    if (!device) {
+      return reply.status(404).send({ error: 'DEVICE_NOT_FOUND', message: 'Device not found' });
+    }
+
+    const ap = await readEncryptedDeviceSecret<{ serialNumber?: string; hardwareHash?: string }>(
+      device.id,
+      'AUTOPILOT_HARDWARE_HASH'
+    );
+
+    if (!ap?.hardwareHash) {
+      return reply.status(404).send({
+        error: 'AUTOPILOT_HASH_NOT_FOUND',
+        message: 'Autopilot hardware hash has not been captured yet. Run the Windows v3.0.0 installer on this laptop.'
+      });
+    }
+
+    const csv = formatAutopilotCsv([
+      {
+        serialNumber: ap.serialNumber || device.serialNumber,
+        hardwareHash: ap.hardwareHash
+      }
+    ]);
+
+    await auditLog({
+      actorId: caller?.sub,
+      actorRole: caller?.role,
+      businessId: device.businessId,
+      action: AuditAction.EXPORT,
+      resource: 'Device',
+      resourceId: device.id,
+      metadata: { format: 'AUTOPILOT_CSV' }
+    });
+
+    const safeSerial = device.serialNumber.replace(/[^A-Za-z0-9_-]/g, '_');
+    reply.header('Content-Type', 'text/csv; charset=utf-8');
+    reply.header('Content-Disposition', `attachment; filename="ido-Autopilot-${safeSerial}.csv"`);
+    return reply.send(csv);
+  });
+
+  // Generic device ownership release (works for Windows, Linux, and Android)
+  server.post<{ Params: { deviceId: string } }>('/:deviceId/release', {
+    preHandler: [requirePermission('devices', 'release')],
+    schema: {
+      tags: ['Devices'],
+      summary: 'Release device ownership (CUSTOMER_OWNED) and signal agent to uninstall cleanly'
+    }
+  }, async (request, reply: FastifyReply) => {
+    const businessId = (request as any).businessId;
+    const caller = (request as any).user;
+    const { deviceId } = request.params;
+    const where: any = { id: deviceId };
+    if (businessId) where.businessId = businessId;
+
+    const device = await prisma.device.findFirst({ where });
+    if (!device) {
+      return reply.status(404).send({ error: 'DEVICE_NOT_FOUND', message: 'Device not found' });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.device.update({
+        where: { id: device.id },
+        data: { status: DeviceStatus.CUSTOMER_OWNED, complianceStatus: 'RELEASED' }
+      });
+      await tx.deviceRestriction.updateMany({
+        where: { deviceId: device.id, isActive: true },
+        data: { isActive: false, liftedAt: new Date(), auditNotes: 'Ownership released by administrator' }
+      });
+      await tx.deviceEvent.create({
+        data: {
+          deviceId: device.id,
+          eventType: 'DEVICE_OWNERSHIP_RELEASED',
+          details: { releasedBy: caller?.sub || 'OPERATOR', releasedAt: new Date().toISOString() }
+        }
+      });
+    });
+
+    await auditLog({
+      actorId: caller?.sub,
+      actorRole: caller?.role,
+      businessId: device.businessId,
+      action: AuditAction.TRANSFER_OWNERSHIP,
+      resource: 'Device',
+      resourceId: device.id,
+      metadata: { action: 'DEVICE_OWNERSHIP_RELEASED', os: device.currentOS }
+    });
+
+    return reply.send({
+      status: 'RELEASED',
+      deviceId: device.id,
+      message: 'Ownership released. On the next sync (or Permanent offline code), the agent will restore recovery settings and uninstall cleanly.'
+    });
   });
 }

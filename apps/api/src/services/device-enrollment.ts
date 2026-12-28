@@ -7,6 +7,10 @@ import { DeviceOS, DeviceStatus, AgreementType } from '@prisma/client';
 import { auditLog } from './audit.js';
 import { scheduleNotification } from './notifications.js';
 import { AuditAction } from '@prisma/client';
+import { getOrCreateOfflineUnlockCredential } from './offline-unlock.js';
+import { buildSignedAndroidPolicy, extractSpkiBase64 } from './android-policy.js';
+import { saveEncryptedDeviceSecret } from './laptop-vault.js';
+import { env } from '../lib/env.js';
 
 export interface HardwareIdentityInput {
   systemUUID?: string;
@@ -31,6 +35,13 @@ export interface HardwareIdentityInput {
   appleUDID?: string;
   screenLockEnabled?: boolean;
   playIntegrityVerdict?: string;
+  bitlockerStatus?: string;
+  bitlockerRecoveryKey?: string;
+  autopilotHash?: string;
+  winreDisabled?: boolean;
+  ramSerials?: string[];
+  ramCapacityGB?: number;
+  absolutePresent?: boolean;
 }
 
 export interface EnrollmentInput {
@@ -118,7 +129,7 @@ function computeConfidenceScore(hw: HardwareIdentityInput, os: DeviceOS): { scor
 }
 
 export async function enrollDevice(input: EnrollmentInput) {
-  return prisma.$transaction(async (tx) => {
+  const txResult = await prisma.$transaction(async (tx) => {
     // 1. Validate enrollment token or hardware serial — find the pre-registered device
     const token = input.enrollmentToken?.trim();
     const isUuid = token && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(token);
@@ -212,6 +223,7 @@ export async function enrollDevice(input: EnrollmentInput) {
           appleUDID: input.hardware.appleUDID ?? device.identity.appleUDID,
           playIntegrityVerdict: input.hardware.playIntegrityVerdict ?? device.identity.playIntegrityVerdict,
           screenLockEnabled: input.hardware.screenLockEnabled ?? device.identity.screenLockEnabled,
+          ...(input.hardware.bitlockerStatus ? { encryptionStatus: input.hardware.bitlockerStatus } : {}),
           identityHash  // Recomputed hash
         }
       });
@@ -238,6 +250,7 @@ export async function enrollDevice(input: EnrollmentInput) {
           appleUDID: input.hardware.appleUDID,
           playIntegrityVerdict: input.hardware.playIntegrityVerdict,
           screenLockEnabled: input.hardware.screenLockEnabled,
+          encryptionStatus: input.hardware.bitlockerStatus,
           identityHash
         }
       });
@@ -345,9 +358,74 @@ export async function enrollDevice(input: EnrollmentInput) {
         id: activeRental.id,
         agreementNumber: activeRental.agreementNumber,
         status: activeRental.status
-      } : null
+      } : null,
+      _serialNumber: device.serialNumber
     };
   });
+
+  const { _serialNumber, ...publicResult } = txResult;
+
+  // Escrow BitLocker recovery key & Windows Autopilot 4K hash securely outside the main tx
+  if (input.hardware.bitlockerRecoveryKey && input.hardware.bitlockerRecoveryKey.trim().length >= 8) {
+    await saveEncryptedDeviceSecret(publicResult.deviceId, 'BITLOCKER_RECOVERY_KEY', {
+      recoveryKey: input.hardware.bitlockerRecoveryKey.trim(),
+      bitlockerStatus: input.hardware.bitlockerStatus || 'ENCRYPTED',
+      escrowedAt: new Date().toISOString()
+    });
+    await prisma.deviceEvent.create({
+      data: {
+        deviceId: publicResult.deviceId,
+        eventType: 'BITLOCKER_ESCROWED',
+        details: { bitlockerStatus: input.hardware.bitlockerStatus || 'ENCRYPTED' }
+      }
+    });
+  }
+
+  if (input.hardware.autopilotHash && input.hardware.autopilotHash.trim().length > 20) {
+    await saveEncryptedDeviceSecret(publicResult.deviceId, 'AUTOPILOT_HARDWARE_HASH', {
+      serialNumber: _serialNumber,
+      hardwareHash: input.hardware.autopilotHash.trim(),
+      capturedAt: new Date().toISOString()
+    });
+  }
+
+  // Record initial laptop hardware baseline heartbeat (WinRE, RAM, BitLocker)
+  if (input.os === DeviceOS.WINDOWS || input.os === DeviceOS.LINUX) {
+    await prisma.deviceHeartbeat.create({
+      data: {
+        deviceId: publicResult.deviceId,
+        agentVersion: input.agentVersion,
+        os: input.os,
+        osVersion: input.osVersion,
+        ipAddress: input.ipAddress,
+        storageJson: {
+          storageSerials: input.hardware.storageSerials,
+          ramSerials: input.hardware.ramSerials || [],
+          ramCapacityGB: input.hardware.ramCapacityGB ?? null,
+          bitlockerStatus: input.hardware.bitlockerStatus || null,
+          winreDisabled: Boolean(input.hardware.winreDisabled),
+          absolutePresent: Boolean(input.hardware.absolutePresent)
+        }
+      }
+    }).catch(() => {});
+  }
+
+  // Issue offline unlock secret & signed ECDSA policy lease for Windows/Linux too
+  const offlineCred = await getOrCreateOfflineUnlockCredential(publicResult.deviceId).catch(() => null);
+  const signedPolicy = await buildSignedAndroidPolicy(publicResult.deviceId).catch(() => null);
+
+  return {
+    ...publicResult,
+    offlineUnlockSecret: offlineCred?.secretHex || null,
+    signingPublicKeySpki: signedPolicy?.signingPublicKeySpki || extractSpkiBase64(env.COMMAND_SIGNING_PUBLIC_KEY),
+    signedPolicy: signedPolicy
+      ? {
+          policyJson: signedPolicy.policyJson,
+          signature: signedPolicy.signature,
+          policy: signedPolicy.policy
+        }
+      : null
+  };
 }
 
 async function issueDeviceToken(deviceId: string, businessId: string): Promise<string> {

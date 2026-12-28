@@ -28,7 +28,14 @@ const HardwareIdentitySchema = z.object({
   androidId: z.string().optional(),
   appleUDID: z.string().optional(),
   screenLockEnabled: z.boolean().optional(),
-  playIntegrityVerdict: z.string().optional()
+  playIntegrityVerdict: z.string().optional(),
+  bitlockerStatus: z.string().optional(),
+  bitlockerRecoveryKey: z.string().optional(),
+  autopilotHash: z.string().optional(),
+  winreDisabled: z.boolean().optional(),
+  ramSerials: z.array(z.string()).optional(),
+  ramCapacityGB: z.number().optional(),
+  absolutePresent: z.boolean().optional()
 });
 
 const EnrollRequestSchema = z.object({

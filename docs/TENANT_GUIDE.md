@@ -81,9 +81,15 @@ Unlock financed Android phones in zero-connectivity areas using single-use HMAC-
 
 ---
 
-## 5. Windows, Apple & Linux Devices
+## 5. Windows Laptops (4-Layer Anti-Bypass Stack), Apple & Linux
 
-- **Windows:** Open **Devices → Enroll**, copy the 1-line PowerShell command, and run it in **Terminal / PowerShell (Run as Administrator)**.
+OS-only software cannot stop a borrower from removing an SSD or reinstalling Windows unless firmware is locked down too. Follow all four layers in **Devices → Enroll**:
+
+1. **Layer 1 — UEFI / BIOS Firmware Lockdown:** Enter BIOS (Lenovo `F1`, Dell `F2`, HP `F10`), set a strong **Supervisor/Admin Password**, disable **USB / PXE Boot**, keep **Secure Boot ON**, and save the password encrypted in the **BIOS Supervisor Password Vault**.
+2. **Layer 2 — Windows Autopilot 4K Hash (Survives SSD Swap & Wipe):** The **ido v3.0.0** installer automatically captures the motherboard's Autopilot hash. Click **Export Autopilot CSV** and upload it to Microsoft Intune so even a fresh SSD or clean Windows install forces re-enrollment. For commercial ThinkPad/Latitude/EliteBook laptops, optionally activate **Absolute Persistence** in BIOS.
+3. **Layer 3 — Hardened ido v3.0.0 Agent:** Run the 1-line Administrator PowerShell command (with **Auto-enable BitLocker** enabled). It encrypts `C:` and escrows the 48-digit BitLocker recovery key, disables **Reset this PC / WinRE / Safe Mode** (`reagentc /disable`), tracks SSD & RAM serials for swap tampering, protects files with SYSTEM-only ACLs + hidden `idoVault` + twin watchdogs, enforces offline grace-period auto-lock, blocks `Alt+Tab`/`Alt+F4`/`Win`/TaskMgr while locked, and accepts **12-digit Offline Unlock Vouchers** (`XXXX-XXXX-XXXX`).
+4. **Layer 4 — Clean Ownership Release:** When paid off, click **Release Laptop** (or issue a **Permanent** offline voucher), reveal recovery keys for customer handover, and let the agent re-enable WinRE and uninstall cleanly.
+
 - **Apple (iOS / macOS):** Scan the Apple MDM QR code with Camera, open in Safari, download the `.mobileconfig` profile, and install under **Settings → Profile Downloaded → Install**.
 - **Linux:** Run the `curl | sudo bash` command from **Devices → Enroll** to install the systemd daemon.
 

@@ -37,7 +37,15 @@ import {
   Zap,
   Terminal
 } from '../../components/SolarIcons';
-import { apiDevices, Device, apiMdm, AndroidProvisioningProfile, API_BASE } from '../../lib/api';
+import {
+  apiDevices,
+  Device,
+  apiMdm,
+  apiLaptopSecurity,
+  LaptopSecurityScorecard,
+  AndroidProvisioningProfile,
+  API_BASE
+} from '../../lib/api';
 
 export default function DevicesPage() {
   const [devices, setDevices] = useState<Device[]>([]);
@@ -107,6 +115,109 @@ export default function DevicesPage() {
   const [copiedOfflineCode, setCopiedOfflineCode] = useState(false);
   const [releasingAndroid, setReleasingAndroid] = useState(false);
 
+  // Windows Laptop 4-Layer Security Vault State
+  const [laptopScorecard, setLaptopScorecard] = useState<LaptopSecurityScorecard | null>(null);
+  const [loadingLaptopScorecard, setLoadingLaptopScorecard] = useState(false);
+  const [enableBitLockerFlag, setEnableBitLockerFlag] = useState(true);
+  const [biosPasswordInput, setBiosPasswordInput] = useState('');
+  const [biosUsbBlockedInput, setBiosUsbBlockedInput] = useState(false);
+  const [biosNotesInput, setBiosNotesInput] = useState('');
+  const [savingBiosVault, setSavingBiosVault] = useState(false);
+  const [revealedSecrets, setRevealedSecrets] = useState<{
+    bitlockerRecoveryKey: string | null;
+    biosSupervisorPassword: string | null;
+    biosNotes: string;
+  } | null>(null);
+  const [revealingSecrets, setRevealingSecrets] = useState(false);
+  const [releasingLaptop, setReleasingLaptop] = useState(false);
+
+  const loadLaptopScorecard = async (deviceId: string) => {
+    setLoadingLaptopScorecard(true);
+    try {
+      const sc = await apiLaptopSecurity.getScorecard(deviceId);
+      setLaptopScorecard(sc);
+      setBiosUsbBlockedInput(Boolean(sc.biosUsbBootBlocked));
+      setBiosNotesInput(sc.biosNotes || '');
+    } catch {
+      setLaptopScorecard(null);
+    } finally {
+      setLoadingLaptopScorecard(false);
+    }
+  };
+
+  const handleSaveBiosVault = async () => {
+    if (!provisioningDevice) return;
+    setSavingBiosVault(true);
+    setError(null);
+    try {
+      await apiLaptopSecurity.saveBiosVault(provisioningDevice.id, {
+        ...(biosPasswordInput.trim() ? { supervisorPassword: biosPasswordInput.trim() } : {}),
+        biosUsbBootBlocked: biosUsbBlockedInput,
+        notes: biosNotesInput.trim()
+      });
+      setBiosPasswordInput('');
+      setActionSuccess('Saved encrypted BIOS Supervisor Password & USB boot lock status.');
+      await loadLaptopScorecard(provisioningDevice.id);
+    } catch (err: any) {
+      setError(err.message || 'Failed to save BIOS vault entry.');
+    } finally {
+      setSavingBiosVault(false);
+    }
+  };
+
+  const handleRevealSecrets = async () => {
+    if (!provisioningDevice) return;
+    setRevealingSecrets(true);
+    setError(null);
+    try {
+      const sec = await apiLaptopSecurity.revealSecrets(provisioningDevice.id);
+      setRevealedSecrets(sec);
+    } catch (err: any) {
+      setError(err.message || 'Unable to reveal recovery secrets.');
+    } finally {
+      setRevealingSecrets(false);
+    }
+  };
+
+  const handleExportAutopilotCsv = async () => {
+    if (!provisioningDevice) return;
+    setError(null);
+    try {
+      const blob = await apiLaptopSecurity.downloadAutopilotCsv(provisioningDevice.id);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ido-Autopilot-${provisioningDevice.serialNumber}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      setActionSuccess(`Exported Windows Autopilot CSV for ${provisioningDevice.serialNumber}.`);
+    } catch (err: any) {
+      setError(err.message || 'Autopilot hash not available yet.');
+    }
+  };
+
+  const handleReleaseLaptopOwnership = async (device: Device) => {
+    const confirmed = window.confirm(
+      `Release ownership for ${device.manufacturer} ${device.model}? On its next sync (or Permanent offline voucher), WinRE recovery will be re-enabled and the agent will uninstall cleanly.`
+    );
+    if (!confirmed) return;
+
+    setReleasingLaptop(true);
+    setError(null);
+    try {
+      await apiLaptopSecurity.releaseDevice(device.id);
+      setActionSuccess(`Ownership released for ${device.manufacturer} ${device.model}.`);
+      setProvisioningDevice(null);
+      await loadDevices();
+    } catch (err: any) {
+      setError(err.message || 'Failed to release laptop ownership.');
+    } finally {
+      setReleasingLaptop(false);
+    }
+  };
+
   const handleGenerateOfflineCode = async (deviceId: string) => {
     setGeneratingOfflineCode(true);
     setError(null);
@@ -162,10 +273,25 @@ export default function DevicesPage() {
     }
   };
 
-  // Fetch Android Enterprise QR code & provisioning profile on modal open
+  // Fetch Android QR profile or Windows 4-layer security scorecard on modal open
   useEffect(() => {
     setOfflineVoucher(null);
-    if (!provisioningDevice || provisioningDevice.currentOS !== 'ANDROID') {
+    setRevealedSecrets(null);
+    setBiosPasswordInput('');
+    if (!provisioningDevice) {
+      setProvisioningProfile(null);
+      setLaptopScorecard(null);
+      return;
+    }
+
+    if (provisioningDevice.currentOS === 'WINDOWS') {
+      setProvisioningProfile(null);
+      loadLaptopScorecard(provisioningDevice.id);
+      return;
+    }
+
+    setLaptopScorecard(null);
+    if (provisioningDevice.currentOS !== 'ANDROID') {
       setProvisioningProfile(null);
       return;
     }
@@ -1601,13 +1727,14 @@ export default function DevicesPage() {
                 </div>
               )}
 
-              {/* ----------------- WINDOWS ONBOARDING ----------------- */}
+              {/* ----------------- WINDOWS ONBOARDING & 4-LAYER SECURITY ----------------- */}
               {provisioningDevice.currentOS === 'WINDOWS' && (
                 <div className="space-y-3.5">
                   <div className="text-[#344054] leading-relaxed text-[11.5px]">
-                    Install the ido Windows Service with hardware TPM 2.0 and BitLocker lock binding:
+                    Deploy the hardened <strong>ido v3.0.0</strong> laptop agent with TPM 2.0, BitLocker key escrow, Autopilot 4K hash capture, WinRE reset blocking, and twin SYSTEM watchdogs:
                   </div>
 
+                  {/* Installer Command Box */}
                   <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-2">
                     <div className="flex items-center justify-between text-[#667085]">
                       <div className="flex items-center gap-1.5 font-medium text-[11px]">
@@ -1617,29 +1744,238 @@ export default function DevicesPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          const cmd = `powershell -ExecutionPolicy Bypass -Command "irm ${API_BASE}/downloads/windows/install.ps1?deviceId=${provisioningDevice.id} | iex"`;
+                          const base = `irm "${API_BASE}/downloads/windows/install.ps1?deviceId=${provisioningDevice.id}"`;
+                          const cmd = enableBitLockerFlag
+                            ? `powershell -ExecutionPolicy Bypass -Command "$s=${base}; & ([scriptblock]::Create($s)) -EnableBitLocker"`
+                            : `powershell -ExecutionPolicy Bypass -Command "${base} | iex"`;
                           navigator.clipboard.writeText(cmd);
                           setCopiedScript(true);
                           setTimeout(() => setCopiedScript(false), 3000);
                         }}
-                        className="text-[#175CD3] hover:text-[#175CD3] font-medium text-[11px] flex items-center gap-1"
+                        className="text-[#175CD3] font-medium text-[11px] flex items-center gap-1"
                       >
                         {copiedScript ? <Check className="w-3 h-3 text-[#059669]" /> : <Copy className="w-3 h-3" />}
                         <span>{copiedScript ? 'Copied' : 'Copy'}</span>
                       </button>
                     </div>
-                    <pre className="p-3 bg-[#0C111D] rounded-lg text-emerald-400 font-mono text-[11px] overflow-x-auto select-all leading-relaxed border border-[#1D2939]">
-powershell -ExecutionPolicy Bypass -Command &quot;irm {API_BASE}/downloads/windows/install.ps1?deviceId={provisioningDevice.id} | iex&quot;
+                    <label className="flex items-center gap-2 text-[11px] text-[#344054] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={enableBitLockerFlag}
+                        onChange={(e) => setEnableBitLockerFlag(e.target.checked)}
+                        className="rounded border-[#D0D5DD]"
+                      />
+                      Auto-enable BitLocker &amp; escrow 48-digit recovery key
+                    </label>
+                    <pre className="p-3 bg-[#0C111D] rounded-lg text-emerald-400 font-mono text-[10.5px] overflow-x-auto select-all leading-relaxed border border-[#1D2939]">
+{enableBitLockerFlag
+  ? `powershell -ExecutionPolicy Bypass -Command "$s=irm '${API_BASE}/downloads/windows/install.ps1?deviceId=${provisioningDevice.id}'; & ([scriptblock]::Create($s)) -EnableBitLocker"`
+  : `powershell -ExecutionPolicy Bypass -Command "irm '${API_BASE}/downloads/windows/install.ps1?deviceId=${provisioningDevice.id}' | iex"`}
                     </pre>
                   </div>
 
-                  <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-1 text-[#344054]">
-                    <div className="font-semibold text-[#344054] text-xs">Windows Instructions:</div>
-                    <ol className="list-decimal pl-4 space-y-0.5 text-[#667085] text-[11px] leading-relaxed">
-                      <li>Right-click Start menu and select <strong>Terminal (Admin)</strong> or <strong>PowerShell (Admin)</strong>.</li>
-                      <li>Paste the one-line command above and press Enter.</li>
-                      <li>The service will bind TPM keys, Secure Boot state, and connect to the dashboard.</li>
-                    </ol>
+                  {/* 4-Layer Anti-Bypass Hardware Scorecard */}
+                  <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 font-semibold text-[#101828] text-xs">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#059669]" />
+                        <span>4-Layer Anti-Bypass Readiness</span>
+                      </div>
+                      {loadingLaptopScorecard ? (
+                        <span className="text-[10.5px] text-[#667085]">Checking...</span>
+                      ) : laptopScorecard ? (
+                        <span className={
+                          laptopScorecard.readiness.level === 'FORTRESS' || laptopScorecard.readiness.level === 'HARDENED'
+                            ? 'badge-ok'
+                            : laptopScorecard.readiness.level === 'STANDARD'
+                            ? 'badge-warn'
+                            : 'badge-err'
+                        }>
+                          {laptopScorecard.readiness.level} · {laptopScorecard.readiness.score}/100
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {laptopScorecard && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        {laptopScorecard.readiness.checks.map((chk) => (
+                          <div
+                            key={chk.key}
+                            className={`px-2.5 py-1.5 rounded-lg border text-[11px] flex items-start gap-1.5 ${
+                              chk.passed
+                                ? 'bg-[#ECFDF3] border-[#ABEFC6] text-[#027A48]'
+                                : 'bg-white border-[#EAECF0] text-[#475467]'
+                            }`}
+                          >
+                            {chk.passed ? (
+                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#059669]" />
+                            ) : (
+                              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#98A2B3]" />
+                            )}
+                            <div className="min-w-0">
+                              <div className="font-semibold leading-tight">{chk.label}</div>
+                              <div className="text-[10px] opacity-85 leading-tight mt-0.5">{chk.detail}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {laptopScorecard?.ramCapacityGB && (
+                      <div className="text-[10.5px] text-[#667085] pt-1 border-t border-[#EAECF0]">
+                        Hardware baseline: {laptopScorecard.ramCapacityGB} GB RAM &bull; {laptopScorecard.storageSerials.length} drive serial(s) tracked
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Autopilot CSV + Reveal Recovery Keys */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleExportAutopilotCsv}
+                      disabled={!laptopScorecard?.hasAutopilotHash}
+                      className="btn-secondary disabled:opacity-50"
+                      title="Export Intune Windows Autopilot 4K Hardware Hash CSV"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Export Autopilot CSV
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRevealSecrets}
+                      disabled={revealingSecrets || (!laptopScorecard?.hasBitlockerKey && !laptopScorecard?.hasBiosPassword)}
+                      className="btn-secondary disabled:opacity-50"
+                    >
+                      <Key className="w-3.5 h-3.5" />
+                      {revealingSecrets ? 'Decrypting...' : 'Reveal Recovery Keys'}
+                    </button>
+                  </div>
+
+                  {revealedSecrets && (
+                    <div className="p-3 rounded-xl bg-[#FFFAEB] border border-[#FEDF89] space-y-1.5 text-[11px] text-[#B54708]">
+                      <div className="font-semibold">Escrowed Recovery Keys (Audited Access)</div>
+                      <div className="font-mono break-all">
+                        BitLocker: <strong>{revealedSecrets.bitlockerRecoveryKey || 'Not escrowed'}</strong>
+                      </div>
+                      <div className="font-mono break-all">
+                        BIOS Supervisor: <strong>{revealedSecrets.biosSupervisorPassword || 'Not vaulted'}</strong>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* BIOS Supervisor Password Vault */}
+                  <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-2">
+                    <div className="font-semibold text-[#101828] text-xs flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-[#344054]" />
+                      <span>BIOS Supervisor Password Vault</span>
+                    </div>
+                    <p className="text-[10.5px] text-[#667085] leading-relaxed">
+                      Before handover, set a UEFI Supervisor Password, disable USB / PXE Boot, keep Secure Boot ON, then store it encrypted here.
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        type="password"
+                        value={biosPasswordInput}
+                        onChange={(e) => setBiosPasswordInput(e.target.value)}
+                        placeholder={laptopScorecard?.hasBiosPassword ? 'Saved — blank to keep' : 'UEFI Supervisor Password'}
+                        className="input-compact w-full font-mono"
+                      />
+                      <input
+                        type="text"
+                        value={biosNotesInput}
+                        onChange={(e) => setBiosNotesInput(e.target.value)}
+                        placeholder="Notes (e.g. Lenovo F1 setup)"
+                        className="input-compact w-full"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="flex items-center gap-1.5 text-[11px] text-[#344054] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={biosUsbBlockedInput}
+                          onChange={(e) => setBiosUsbBlockedInput(e.target.checked)}
+                          className="rounded border-[#D0D5DD]"
+                        />
+                        USB / External Boot Disabled in BIOS
+                      </label>
+                      <button
+                        type="button"
+                        onClick={handleSaveBiosVault}
+                        disabled={savingBiosVault}
+                        className="btn-primary shrink-0"
+                      >
+                        {savingBiosVault ? 'Saving...' : 'Save Vault'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Offline 12-Digit Unlock Voucher Generator */}
+                  <div className="p-3 bg-[#EFF8FF] border border-[#B2DDFF] rounded-xl space-y-2">
+                    <div className="flex items-center gap-1.5 font-semibold text-[#175CD3] text-xs">
+                      <Key className="w-3.5 h-3.5" />
+                      <span>Offline 12-Digit Unlock Voucher</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={offlineDuration}
+                        onChange={e => setOfflineDuration(e.target.value as any)}
+                        className="flex-1 bg-[#F9FAFB] border border-[#D0D5DD] rounded-lg px-2.5 py-1.5 text-xs text-[#344054] focus:outline-none focus:border-[#059669]"
+                      >
+                        <option value="24H">24 Hours</option>
+                        <option value="3D">3 Days</option>
+                        <option value="7D">7 Days</option>
+                        <option value="30D">30 Days</option>
+                        <option value="PERMANENT">Permanent Release</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => handleGenerateOfflineCode(provisioningDevice.id)}
+                        disabled={generatingOfflineCode}
+                        className="btn-primary"
+                      >
+                        {generatingOfflineCode ? 'Generating...' : 'Generate Code'}
+                      </button>
+                    </div>
+                    {offlineVoucher && (
+                      <div className="flex items-center justify-between gap-2 bg-[#F9FAFB] border border-[#B2DDFF] rounded-lg px-3 py-2">
+                        <div>
+                          <div className="font-mono text-sm font-bold tracking-widest text-[#175CD3] select-all">
+                            {offlineVoucher.code}
+                          </div>
+                          <div className="text-[10px] text-[#667085]">
+                            Voucher #{offlineVoucher.counter} &bull; {offlineVoucher.duration} &bull; Single-use
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(offlineVoucher.code);
+                            setCopiedOfflineCode(true);
+                            setTimeout(() => setCopiedOfflineCode(false), 2500);
+                          }}
+                          className="p-1.5 rounded-lg bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054]"
+                          title="Copy unlock code"
+                        >
+                          {copiedOfflineCode ? <Check className="w-3.5 h-3.5 text-[#059669]" /> : <Copy className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Release Laptop Ownership */}
+                  <div className="p-3 bg-[#FEF3F2] border border-[#FECDCA] rounded-xl flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-[#B42318] text-xs">Release Laptop Ownership</div>
+                      <div className="text-[10.5px] text-[#667085]">Restores WinRE recovery, unlocks BitLocker keys for handover &amp; removes agent.</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleReleaseLaptopOwnership(provisioningDevice)}
+                      disabled={releasingLaptop}
+                      className="btn-danger shrink-0"
+                    >
+                      {releasingLaptop ? 'Releasing...' : 'Release Laptop'}
+                    </button>
                   </div>
                 </div>
               )}
