@@ -95,9 +95,14 @@ export async function authRoutes(server: FastifyInstance) {
     }
   }, async (request, reply) => {
     const body = registerSchema.parse(request.body);
+    const ownerEmail = body.email.trim().toLowerCase();
+    const businessEmail = body.businessEmail.trim().toLowerCase();
+    const registrationNumber = body.businessRegistrationNumber?.trim() || null;
 
-    // Check if email already exists
-    const existing = await prisma.user.findUnique({ where: { email: body.email } });
+    // Check if email already exists (case-insensitive)
+    const existing = await prisma.user.findFirst({
+      where: { email: { equals: ownerEmail, mode: 'insensitive' } }
+    });
     if (existing) {
       return reply.status(409).send({ error: 'CONFLICT', message: 'Email already registered' });
     }
@@ -110,11 +115,11 @@ export async function authRoutes(server: FastifyInstance) {
       const business = await tx.business.create({
         data: {
           name: body.businessName,
-          email: body.businessEmail,
+          email: businessEmail,
           phone: body.businessPhone,
-          address: body.businessAddress,
-          city: body.businessCity,
-          registrationNumber: body.businessRegistrationNumber,
+          address: body.businessAddress?.trim() || null,
+          city: body.businessCity?.trim() || null,
+          registrationNumber,
           status: 'PENDING_VERIFICATION'
         }
       });
@@ -144,7 +149,7 @@ export async function authRoutes(server: FastifyInstance) {
       // Create the user
       const user = await tx.user.create({
         data: {
-          email: body.email,
+          email: ownerEmail,
           phone: body.phone,
           passwordHash,
           role: UserRole.BUSINESS_OWNER,
@@ -153,7 +158,7 @@ export async function authRoutes(server: FastifyInstance) {
       });
 
       // Create employee record
-      const nameParts = body.email.split('@')[0].split('.');
+      const nameParts = ownerEmail.split('@')[0].split('.');
       const employee = await tx.employee.create({
         data: {
           userId: user.id,

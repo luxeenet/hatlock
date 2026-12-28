@@ -1,29 +1,75 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
-  ShieldAlert,
+  Plus,
   Building2,
   CheckCircle2,
   XCircle,
-  Activity,
-  Laptop,
   RefreshCw,
   AlertCircle,
   Sliders,
-  X
+  X,
+  Search,
+  Copy,
+  Check,
+  KeyRound,
+  Users,
+  Laptop,
+  ShieldCheck
 } from '../../components/SolarIcons';
-import { apiSuperAdmin, TenantBusiness } from '../../lib/api';
+import {
+  apiSuperAdmin,
+  TenantBusiness,
+  CreateTenantPayload,
+  CreateTenantResponse
+} from '../../lib/api';
+
+type StatusFilter = 'ALL' | 'ACTIVE' | 'PENDING_VERIFICATION' | 'SUSPENDED';
+type PlanTier = 'STARTER' | 'BUSINESS' | 'ENTERPRISE';
+
+const PLAN_OPTIONS: { value: PlanTier; label: string; limit: number; desc: string }[] = [
+  { value: 'STARTER', label: 'Starter', limit: 25, desc: 'Up to 25 devices · 1 branch · 5 staff' },
+  { value: 'BUSINESS', label: 'Business Pro', limit: 250, desc: 'Up to 250 devices · 10 branches · 50 staff' },
+  { value: 'ENTERPRISE', label: 'Enterprise', limit: 10000, desc: 'Up to 10,000 devices · 100 branches · 500 staff' }
+];
+
+function getTenantBadge(status: TenantBusiness['status']) {
+  if (status === 'ACTIVE') {
+    return { cls: 'badge-ok', dot: 'bg-[#059669]', label: 'Active' };
+  }
+  if (status === 'PENDING_VERIFICATION') {
+    return { cls: 'badge-warn', dot: 'bg-[#F59E0B]', label: 'Pending KYC' };
+  }
+  if (status === 'SUSPENDED') {
+    return { cls: 'badge-err', dot: 'bg-[#D92D20]', label: 'Suspended' };
+  }
+  return { cls: 'badge-err', dot: 'bg-[#D92D20]', label: 'Terminated' };
+}
+
+const INITIAL_FORM: CreateTenantPayload = {
+  businessName: '',
+  businessEmail: '',
+  businessPhone: '',
+  country: 'Tanzania',
+  city: '',
+  address: '',
+  registrationNumber: '',
+  taxNumber: '',
+  branchName: 'Head Office',
+  planTier: 'BUSINESS',
+  customDeviceLimit: null,
+  status: 'ACTIVE',
+  ownerFirstName: '',
+  ownerLastName: '',
+  ownerEmail: '',
+  ownerPhone: '',
+  ownerPassword: ''
+};
 
 export default function SuperAdminPage() {
   const [tenants, setTenants] = useState<TenantBusiness[]>([]);
-  const [platformOverview, setPlatformOverview] = useState<{
-    totalBusinesses: number;
-    activeBusinesses: number;
-    totalDevicesGlobal: number;
-    totalAgreementsGlobal: number;
-    globalGrossVolumeTZS: number;
-  }>({
+  const [platformOverview, setPlatformOverview] = useState({
     totalBusinesses: 0,
     activeBusinesses: 0,
     totalDevicesGlobal: 0,
@@ -35,8 +81,24 @@ export default function SuperAdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  // Quota Modal
+  // Filters
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+
+  // Add Tenant Modal
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [form, setForm] = useState<CreateTenantPayload>(INITIAL_FORM);
+  const [ownerEmailTouched, setOwnerEmailTouched] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  // Credentials Handoff Modal
+  const [createdResult, setCreatedResult] = useState<CreateTenantResponse | null>(null);
+  const [copiedField, setCopiedField] = useState<'email' | 'password' | 'all' | null>(null);
+
+  // Quota & Plan Modal
   const [quotaModalTenant, setQuotaModalTenant] = useState<TenantBusiness | null>(null);
+  const [quotaPlanTier, setQuotaPlanTier] = useState<PlanTier>('BUSINESS');
   const [deviceQuota, setDeviceQuota] = useState(250);
   const [updatingQuota, setUpdatingQuota] = useState(false);
 
@@ -51,8 +113,7 @@ export default function SuperAdminPage() {
       if (overviewRes?.platform) setPlatformOverview(overviewRes.platform);
       setTenants(tenantsRes.businesses || []);
     } catch (err: any) {
-      console.error('Failed to load Super-Admin console:', err);
-      setError(err.message || 'Super-Admin privileges required (Sign in with a Super-Admin account).');
+      setError(err.message || 'Platform Super-Admin privileges required.');
     } finally {
       setLoading(false);
     }
@@ -62,11 +123,74 @@ export default function SuperAdminPage() {
     loadData();
   }, []);
 
+  const filteredTenants = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return tenants.filter((t) => {
+      if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.email.toLowerCase().includes(q) ||
+        (t.country || '').toLowerCase().includes(q) ||
+        (t.city || '').toLowerCase().includes(q) ||
+        (t.owner?.email || '').toLowerCase().includes(q) ||
+        (t.owner?.name || '').toLowerCase().includes(q)
+      );
+    });
+  }, [tenants, searchQuery, statusFilter]);
+
+  const openAddModal = () => {
+    setForm(INITIAL_FORM);
+    setOwnerEmailTouched(false);
+    setFormError(null);
+    setAddModalOpen(true);
+  };
+
+  const handleCreateTenant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    setCreating(true);
+
+    try {
+      const payload: CreateTenantPayload = {
+        ...form,
+        businessName: form.businessName.trim(),
+        businessEmail: form.businessEmail.trim().toLowerCase(),
+        businessPhone: form.businessPhone.trim(),
+        country: form.country?.trim() || 'Tanzania',
+        city: form.city?.trim() || undefined,
+        address: form.address?.trim() || undefined,
+        registrationNumber: form.registrationNumber?.trim() || undefined,
+        taxNumber: form.taxNumber?.trim() || undefined,
+        branchName: form.branchName?.trim() || 'Head Office',
+        customDeviceLimit:
+          form.customDeviceLimit && Number(form.customDeviceLimit) > 0
+            ? Number(form.customDeviceLimit)
+            : null,
+        ownerFirstName: form.ownerFirstName.trim(),
+        ownerLastName: form.ownerLastName.trim(),
+        ownerEmail: form.ownerEmail.trim().toLowerCase(),
+        ownerPhone: form.ownerPhone?.trim() || undefined,
+        ownerPassword: form.ownerPassword?.trim() || undefined
+      };
+
+      const res = await apiSuperAdmin.createBusiness(payload);
+      setAddModalOpen(false);
+      setCreatedResult(res);
+      setStatusMessage(`Tenant "${res.business.name}" created and ready for onboarding.`);
+      await loadData();
+    } catch (err: any) {
+      setFormError(err.message || 'Unable to create tenant workspace.');
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const handleToggleStatus = async (id: string, currentStatus: string) => {
     const nextStatus = currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
     try {
-      await apiSuperAdmin.updateStatus(id, nextStatus as any);
-      setStatusMessage(`Tenant status updated to ${nextStatus}.`);
+      await apiSuperAdmin.updateStatus(id, nextStatus);
+      setStatusMessage(`Tenant status updated to ${nextStatus === 'ACTIVE' ? 'Active' : 'Suspended'}.`);
       await loadData();
       setTimeout(() => setStatusMessage(null), 4000);
     } catch (err: any) {
@@ -74,242 +198,761 @@ export default function SuperAdminPage() {
     }
   };
 
+  const openQuotaModal = (tenant: TenantBusiness) => {
+    const existingTier = String(tenant.subscription?.plan?.plan || 'BUSINESS').toUpperCase();
+    const validTier: PlanTier =
+      existingTier === 'STARTER' || existingTier === 'ENTERPRISE' ? existingTier : 'BUSINESS';
+    setQuotaModalTenant(tenant);
+    setQuotaPlanTier(validTier);
+    setDeviceQuota(
+      tenant.subscription?.plan?.maxDevices ||
+        PLAN_OPTIONS.find((p) => p.value === validTier)?.limit ||
+        250
+    );
+  };
+
   const handleUpdateQuota = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quotaModalTenant) return;
     setUpdatingQuota(true);
+    setError(null);
     try {
-      await apiSuperAdmin.updateQuota(quotaModalTenant.id, Number(deviceQuota));
-      setStatusMessage(`Device fleet limit for ${quotaModalTenant.name} increased to ${deviceQuota} devices.`);
+      await apiSuperAdmin.updateQuota(quotaModalTenant.id, Number(deviceQuota), quotaPlanTier);
+      setStatusMessage(
+        `Updated ${quotaModalTenant.name} to ${quotaPlanTier} (${Number(deviceQuota).toLocaleString()} devices).`
+      );
       setQuotaModalTenant(null);
       await loadData();
       setTimeout(() => setStatusMessage(null), 4000);
     } catch (err: any) {
-      setError(err.message || 'Failed to update quota.');
+      setError(err.message || 'Failed to update tenant plan and quota.');
     } finally {
       setUpdatingQuota(false);
     }
   };
 
+  const loginUrl =
+    typeof window !== 'undefined' ? `${window.location.origin}/login` : 'https://ido.luxeenet.com/login';
+
+  const copyText = async (text: string, field: 'email' | 'password' | 'all') => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedField(field);
+      setTimeout(() => setCopiedField(null), 2000);
+    } catch {
+      setError('Copy failed. Please copy manually.');
+    }
+  };
+
+  const counts = useMemo(
+    () => ({
+      ALL: tenants.length,
+      ACTIVE: tenants.filter((t) => t.status === 'ACTIVE').length,
+      PENDING_VERIFICATION: tenants.filter((t) => t.status === 'PENDING_VERIFICATION').length,
+      SUSPENDED: tenants.filter((t) => t.status === 'SUSPENDED').length
+    }),
+    [tenants]
+  );
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-[#101828] tracking-[-0.02em]">
             Platform Admin
           </h1>
-          <p className="text-[#667085] text-[13px] mt-0.5">
-            Manage tenant workspaces, activation status, and device quotas.
+          <p className="text-[13px] text-[#667085] mt-0.5">
+            Create and manage tenant organizations, subscription plans, and device quotas.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={loadData}
-            className="btn-icon"
-          >
+        <div className="flex items-center gap-2 shrink-0">
+          <button onClick={loadData} disabled={loading} className="btn-secondary" title="Refresh tenants">
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
           </button>
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FFFAEB] border border-[#FEDF89] text-[#B54708] text-xs font-semibold">
-            <Activity className="w-3.5 h-3.5" />
-            Global Health: Online
-          </div>
+          <button onClick={openAddModal} className="btn-primary">
+            <Plus className="w-3.5 h-3.5" />
+            Add Tenant
+          </button>
         </div>
       </div>
 
+      {/* Feedback Alerts */}
       {statusMessage && (
-        <div className="p-4 rounded-xl bg-[#FFFAEB] border border-[#FEDF89] text-[#B54708] text-sm flex items-center gap-2">
-          <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
-          <span>{statusMessage}</span>
+        <div className="surface-card p-3 border-[#ABEFC6] bg-[#ECFDF3] text-[#027A48] text-[12.5px] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{statusMessage}</span>
+          </div>
+          <button onClick={() => setStatusMessage(null)} className="btn-icon" aria-label="Dismiss notice">
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-sm flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 flex-shrink-0" />
-          <span>{error}</span>
+        <div className="surface-card p-3 border-[#FECDCA] bg-[#FEF3F2] text-[#B42318] text-[12.5px] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button onClick={() => setError(null)} className="btn-icon" aria-label="Dismiss error">
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
-      {/* Global SaaS Platform KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="metis-card p-5 rounded-xl border border-[#EAECF0]">
-          <div className="text-xs text-[#667085] font-semibold uppercase tracking-wider">Total SaaS Tenants</div>
-          <div className="text-xl font-semibold tracking-[-0.02em] text-[#101828] mt-1">
+      {/* Unified Hairline KPI Bar */}
+      <div className="surface-card grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#EAECF0]">
+        <div className="p-4">
+          <div className="text-[11.5px] font-medium text-[#667085] flex items-center gap-1.5">
+            <Building2 className="w-3.5 h-3.5" />
+            Total Tenants
+          </div>
+          <div className="text-xl font-semibold text-[#101828] tabular-nums mt-1">
             {platformOverview.totalBusinesses || tenants.length}
           </div>
         </div>
-        <div className="metis-card p-5 rounded-xl border border-[#EAECF0]">
-          <div className="text-xs text-[#667085] font-semibold uppercase tracking-wider">Active Business Accounts</div>
-          <div className="text-xl font-semibold tracking-[-0.02em] text-[#059669] mt-1">
-            {platformOverview.activeBusinesses || tenants.filter(t => t.status === 'ACTIVE').length}
+        <div className="p-4">
+          <div className="text-[11.5px] font-medium text-[#667085] flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Active Tenants
+          </div>
+          <div className="text-xl font-semibold text-[#059669] tabular-nums mt-1">
+            {platformOverview.activeBusinesses || counts.ACTIVE}
           </div>
         </div>
-        <div className="metis-card p-5 rounded-xl border border-[#EAECF0]">
-          <div className="text-xs text-[#667085] font-semibold uppercase tracking-wider">Global Enrolled Laptops</div>
-          <div className="text-xl font-semibold tracking-[-0.02em] text-[#175CD3] mt-1">
-            {platformOverview.totalDevicesGlobal}
+        <div className="p-4">
+          <div className="text-[11.5px] font-medium text-[#667085] flex items-center gap-1.5">
+            <Laptop className="w-3.5 h-3.5" />
+            Global Devices
+          </div>
+          <div className="text-xl font-semibold text-[#101828] tabular-nums mt-1">
+            {platformOverview.totalDevicesGlobal.toLocaleString()}
           </div>
         </div>
-        <div className="metis-card p-5 rounded-xl border border-[#EAECF0]">
-          <div className="text-xs text-[#667085] font-semibold uppercase tracking-wider">Global Financing Volume</div>
-          <div className="text-xl font-semibold tracking-[-0.02em] text-[#175CD3] mt-1">
-            TZS {(platformOverview.globalGrossVolumeTZS || 0).toLocaleString()}
+        <div className="p-4">
+          <div className="text-[11.5px] font-medium text-[#667085] flex items-center gap-1.5">
+            <Users className="w-3.5 h-3.5" />
+            Financing Volume
+          </div>
+          <div className="text-xl font-semibold text-[#101828] tabular-nums mt-1">
+            TZS {Number(platformOverview.globalGrossVolumeTZS || 0).toLocaleString()}
           </div>
         </div>
       </div>
 
-      {/* Tenant Directory */}
-      <div className="metis-card rounded-xl border border-[#EAECF0] overflow-hidden">
-        <div className="p-4 border-b border-[#EAECF0] flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#101828]">Registered Multi-Tenant Workspaces</h2>
-          <span className="text-xs text-[#667085]">Multi-tenant isolation</span>
+      {/* Filter Toolbar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F2F4F7] border border-[#EAECF0] w-fit">
+          {(
+            [
+              { key: 'ALL', label: 'All' },
+              { key: 'ACTIVE', label: 'Active' },
+              { key: 'PENDING_VERIFICATION', label: 'Pending' },
+              { key: 'SUSPENDED', label: 'Suspended' }
+            ] as { key: StatusFilter; label: string }[]
+          ).map((tab) => {
+            const active = statusFilter === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setStatusFilter(tab.key)}
+                className={`h-7 px-2.5 rounded-md text-[12px] font-medium transition-colors flex items-center gap-1.5 ${
+                  active
+                    ? 'bg-white text-[#101828] shadow-[0_1px_2px_rgba(16,24,40,0.06)]'
+                    : 'text-[#667085] hover:text-[#344054]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="text-[11px] text-[#98A2B3] tabular-nums">{counts[tab.key]}</span>
+              </button>
+            );
+          })}
         </div>
 
+        <div className="relative w-full sm:w-72">
+          <Search className="w-3.5 h-3.5 text-[#98A2B3] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search organization or owner..."
+            className="input-compact w-full pl-8"
+          />
+        </div>
+      </div>
+
+      {/* Tenant Directory Table */}
+      <div className="surface-card overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-[#667085]">
-            <div className="w-8 h-8 border-2 border-yellow-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-            Connecting to Super-Admin endpoints...
+          <div className="py-12 text-center text-[12.5px] text-[#667085]">
+            Loading tenant organizations...
           </div>
-        ) : tenants.length === 0 ? (
-          <div className="p-12 text-center text-[#667085]">
-            <Building2 className="w-12 h-12 text-[#98A2B3] mx-auto mb-3" />
-            <div className="text-base font-semibold text-[#101828]">No tenants registered</div>
+        ) : filteredTenants.length === 0 ? (
+          <div className="py-12 text-center space-y-2">
+            <Building2 className="w-8 h-8 text-[#98A2B3] mx-auto" />
+            <div className="text-[13.5px] font-medium text-[#101828]">
+              {tenants.length === 0 ? 'No tenants registered yet' : 'No matching tenants found'}
+            </div>
+            <p className="text-[12px] text-[#667085]">
+              {tenants.length === 0
+                ? 'Click Add Tenant to create your first organization and owner login.'
+                : 'Try adjusting your search query or status filter.'}
+            </p>
+            {tenants.length === 0 && (
+              <div className="pt-2">
+                <button onClick={openAddModal} className="btn-primary">
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Tenant
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-[#F9FAFB] border-b border-[#EAECF0] text-[#667085] text-xs font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="p-4 pl-6">Business Entity</th>
-                  <th className="p-4">Tenant Status</th>
-                  <th className="p-4">Subscription Plan</th>
-                  <th className="p-4">Fleet Allocation</th>
-                  <th className="p-4 text-right pr-6">Super-Admin Actions</th>
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="table-header">
+                  <th className="py-2.5 px-4">Organization</th>
+                  <th className="py-2.5 px-3">Status</th>
+                  <th className="py-2.5 px-3">Plan</th>
+                  <th className="py-2.5 px-3">Usage</th>
+                  <th className="py-2.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAECF0] text-[#344054]">
-                {tenants.map(tenant => (
-                  <tr key={tenant.id} className="hover:bg-[#F9FAFB] transition-colors">
-                    <td className="p-4 pl-6">
-                      <div className="font-semibold text-[#101828]">{tenant.name}</div>
-                      <div className="text-xs text-[#667085]">{tenant.email} &bull; {tenant.country}</div>
-                    </td>
+              <tbody className="divide-y divide-[#EAECF0] text-[12.5px]">
+                {filteredTenants.map((tenant) => {
+                  const badge = getTenantBadge(tenant.status);
+                  const maxDevices = tenant.subscription?.plan?.maxDevices || 250;
+                  const deviceCount = tenant._count?.devices || 0;
+                  const location = [tenant.city, tenant.country].filter(Boolean).join(', ');
+                  return (
+                    <tr key={tenant.id} className="hover:bg-[#F9FAFB] transition-colors">
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-[#101828]">{tenant.name}</div>
+                        <div className="text-[11.5px] text-[#667085]">
+                          {tenant.owner?.email || tenant.email}
+                          {location ? ` · ${location}` : ''}
+                        </div>
+                      </td>
 
-                    <td className="p-4">
-                      {tenant.status === 'ACTIVE' && (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6] flex items-center gap-1 w-fit">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Active & Verified
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span className={badge.cls}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
+                          {badge.label}
                         </span>
-                      )}
-                      {tenant.status === 'PENDING_VERIFICATION' && (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FFFAEB] text-[#B54708] border border-[#FEDF89] flex items-center gap-1 w-fit">
-                          Pending KYC Review
+                      </td>
+
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span className="badge-info">
+                          {tenant.subscription?.plan?.name || 'Business Pro'}
                         </span>
-                      )}
-                      {tenant.status === 'SUSPENDED' && (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] flex items-center gap-1 w-fit">
-                          <XCircle className="w-3.5 h-3.5" />
-                          Suspended
-                        </span>
-                      )}
-                    </td>
+                      </td>
 
-                    <td className="p-4">
-                      <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#F2F4F7] text-[#175CD3] border border-[#D0D5DD]">
-                        {tenant.subscription?.plan?.name || 'Enterprise'}
-                      </span>
-                    </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <div className="font-mono text-[12px] text-[#101828] tabular-nums">
+                          {deviceCount.toLocaleString()} / {maxDevices.toLocaleString()} devices
+                        </div>
+                        <div className="text-[11px] text-[#667085] tabular-nums">
+                          {tenant._count?.branches ?? 1} branch · {tenant._count?.employees || 0} staff ·{' '}
+                          {tenant._count?.customers || 0} customers
+                        </div>
+                      </td>
 
-                    <td className="p-4 text-xs font-mono text-[#344054]">
-                      <strong>{tenant._count?.devices || 0}</strong> / {tenant.subscription?.plan?.maxDevices || 250} devices
-                    </td>
-
-                    <td className="p-4 pr-6 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => {
-                            setQuotaModalTenant(tenant);
-                            setDeviceQuota(tenant.subscription?.plan?.maxDevices || 250);
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] text-xs font-semibold flex items-center gap-1 border border-[#D0D5DD] transition-colors"
-                        >
-                          <Sliders className="w-3 h-3" />
-                          Quota
-                        </button>
-
-                        {tenant.status === 'ACTIVE' ? (
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
-                            onClick={() => handleToggleStatus(tenant.id, tenant.status)}
-                            className="px-2.5 py-1 rounded-lg bg-[#FEF3F2] hover:bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] text-xs font-semibold transition-colors"
+                            onClick={() => openQuotaModal(tenant)}
+                            className="btn-secondary"
                           >
-                            Suspend
+                            <Sliders className="w-3.5 h-3.5" />
+                            Quota
                           </button>
-                        ) : (
-                          <button
-                            onClick={() => handleToggleStatus(tenant.id, tenant.status)}
-                            className="px-2.5 py-1 rounded-lg bg-[#ECFDF3] hover:bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6] text-xs font-semibold transition-colors"
-                          >
-                            Verify / Activate
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+
+                          {tenant.status === 'ACTIVE' ? (
+                            <button
+                              onClick={() => handleToggleStatus(tenant.id, tenant.status)}
+                              className="btn-danger"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                              Suspend
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleToggleStatus(tenant.id, tenant.status)}
+                              className="btn-secondary"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Activate
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </div>
 
-      {/* Quota Modal */}
-      {quotaModalTenant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101828]/40 backdrop-blur-[2px] animate-in fade-in">
-          <div className="bg-white border border-[#EAECF0] rounded-xl w-full max-w-sm p-5 shadow-modal relative">
-            <div className="flex items-center justify-between pb-4 border-b border-[#EAECF0]">
-              <h3 className="text-base font-bold text-[#101828]">Override Device Quota</h3>
-              <button
-                onClick={() => setQuotaModalTenant(null)}
-                className="text-[#667085] hover:text-[#101828] p-1 rounded-lg"
-              >
-                <X className="w-5 h-5" />
+      {/* ADD TENANT MODAL */}
+      {addModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)] overflow-y-auto">
+          <div className="modal-panel w-full max-w-2xl p-5 my-8 space-y-4">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#EAECF0]">
+              <div>
+                <h3 className="text-[15px] font-semibold text-[#101828]">Add New Tenant Organization</h3>
+                <p className="text-[12px] text-[#667085]">
+                  Creates an isolated workspace, default branch, subscription plan, and owner login in one step.
+                </p>
+              </div>
+              <button onClick={() => setAddModalOpen(false)} className="btn-icon" aria-label="Close modal">
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleUpdateQuota} className="space-y-4 mt-4">
-              <div className="text-xs text-[#667085]">
-                Tenant: <strong className="text-[#101828]">{quotaModalTenant.name}</strong>
+            {formError && (
+              <div className="p-3 rounded-lg border border-[#FECDCA] bg-[#FEF3F2] text-[#B42318] text-[12px] flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{formError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleCreateTenant} className="space-y-5">
+              {/* Section 1: Organization Details */}
+              <div className="space-y-3">
+                <div className="text-[11.5px] font-semibold text-[#667085] uppercase tracking-wider">
+                  Organization Details
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">
+                      Business Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={form.businessName}
+                      onChange={(e) => setForm((f) => ({ ...f, businessName: e.target.value }))}
+                      placeholder="Mwanga Electronics Ltd"
+                      className="input-compact w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">
+                      Business Email *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={form.businessEmail}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setForm((f) => ({
+                          ...f,
+                          businessEmail: val,
+                          ...(ownerEmailTouched ? {} : { ownerEmail: val })
+                        }));
+                      }}
+                      placeholder="info@company.co.tz"
+                      className="input-compact w-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">
+                      Business Phone *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={form.businessPhone}
+                      onChange={(e) => setForm((f) => ({ ...f, businessPhone: e.target.value }))}
+                      placeholder="+255712345678"
+                      className="input-compact w-full font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">Country</label>
+                    <input
+                      type="text"
+                      value={form.country || ''}
+                      onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
+                      placeholder="Tanzania"
+                      className="input-compact w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">City</label>
+                    <input
+                      type="text"
+                      value={form.city || ''}
+                      onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
+                      placeholder="Dar es Salaam"
+                      className="input-compact w-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">
+                      Initial Branch Name
+                    </label>
+                    <input
+                      type="text"
+                      value={form.branchName || ''}
+                      onChange={(e) => setForm((f) => ({ ...f, branchName: e.target.value }))}
+                      placeholder="Head Office"
+                      className="input-compact w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">
+                      Registration No. (optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={form.registrationNumber || ''}
+                      onChange={(e) => setForm((f) => ({ ...f, registrationNumber: e.target.value }))}
+                      placeholder="BRELA-123456"
+                      className="input-compact w-full font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">
+                      TIN / Tax No. (optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={form.taxNumber || ''}
+                      onChange={(e) => setForm((f) => ({ ...f, taxNumber: e.target.value }))}
+                      placeholder="123-456-789"
+                      className="input-compact w-full font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">Plan Tier</label>
+                    <select
+                      value={form.planTier}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, planTier: e.target.value as PlanTier }))
+                      }
+                      className="input-compact w-full"
+                    >
+                      {PLAN_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label} ({opt.limit.toLocaleString()} devices)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">
+                      Custom Device Limit (optional)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={100000}
+                      value={form.customDeviceLimit ?? ''}
+                      onChange={(e) =>
+                        setForm((f) => ({
+                          ...f,
+                          customDeviceLimit: e.target.value ? Number(e.target.value) : null
+                        }))
+                      }
+                      placeholder={`Default (${PLAN_OPTIONS.find((p) => p.value === form.planTier)?.limit})`}
+                      className="input-compact w-full tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">Initial Status</label>
+                    <select
+                      value={form.status}
+                      onChange={(e) =>
+                        setForm((f) => ({
+                          ...f,
+                          status: e.target.value as 'ACTIVE' | 'PENDING_VERIFICATION'
+                        }))
+                      }
+                      className="input-compact w-full"
+                    >
+                      <option value="ACTIVE">Active (Ready immediately)</option>
+                      <option value="PENDING_VERIFICATION">Pending KYC Review</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 2: Initial Tenant Owner Login */}
+              <div className="pt-4 border-t border-[#EAECF0] space-y-3">
+                <div className="text-[11.5px] font-semibold text-[#667085] uppercase tracking-wider flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5" />
+                  Initial Tenant Owner Login
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">
+                      First Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={form.ownerFirstName}
+                      onChange={(e) => setForm((f) => ({ ...f, ownerFirstName: e.target.value }))}
+                      placeholder="Asha"
+                      className="input-compact w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">
+                      Last Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={form.ownerLastName}
+                      onChange={(e) => setForm((f) => ({ ...f, ownerLastName: e.target.value }))}
+                      placeholder="Mushi"
+                      className="input-compact w-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">
+                      Owner Login Email *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={form.ownerEmail}
+                      onChange={(e) => {
+                        setOwnerEmailTouched(true);
+                        setForm((f) => ({ ...f, ownerEmail: e.target.value }));
+                      }}
+                      placeholder="owner@company.co.tz"
+                      className="input-compact w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium text-[#344054] mb-1">
+                      Owner Phone (optional)
+                    </label>
+                    <input
+                      type="tel"
+                      value={form.ownerPhone || ''}
+                      onChange={(e) => setForm((f) => ({ ...f, ownerPhone: e.target.value }))}
+                      placeholder="Defaults to business phone"
+                      className="input-compact w-full font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[12px] font-medium text-[#344054] mb-1">
+                    Initial Password (optional)
+                  </label>
+                  <input
+                    type="text"
+                    minLength={8}
+                    value={form.ownerPassword || ''}
+                    onChange={(e) => setForm((f) => ({ ...f, ownerPassword: e.target.value }))}
+                    placeholder="Leave blank to auto-generate a secure password"
+                    className="input-compact w-full font-mono"
+                    autoComplete="new-password"
+                  />
+                  <p className="text-[11px] text-[#667085] mt-1">
+                    Credentials are shown once after creation so you can share them securely with the tenant owner.
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-2">
+                <button type="button" onClick={() => setAddModalOpen(false)} className="btn-secondary">
+                  Cancel
+                </button>
+                <button type="submit" disabled={creating} className="btn-primary">
+                  <Plus className="w-3.5 h-3.5" />
+                  {creating ? 'Creating Tenant...' : 'Create Tenant'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* TENANT PROVISIONED CREDENTIALS MODAL */}
+      {createdResult && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)]">
+          <div className="modal-panel w-full max-w-md p-5 space-y-4">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#EAECF0]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#ECFDF3] border border-[#ABEFC6] text-[#059669] flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-[15px] font-semibold text-[#101828]">Tenant Ready</h3>
+                  <p className="text-[12px] text-[#667085]">{createdResult.business.name}</p>
+                </div>
+              </div>
+              <button onClick={() => setCreatedResult(null)} className="btn-icon" aria-label="Close modal">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <div className="text-[11px] font-medium text-[#667085] mb-1">Login URL</div>
+                <div className="input-compact w-full font-mono text-[11.5px] bg-[#F9FAFB] flex items-center">
+                  {loginUrl}
+                </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#344054] mb-1">Max Enrolled Devices Quota</label>
+                <div className="text-[11px] font-medium text-[#667085] mb-1">Owner Login Email</div>
+                <div className="flex items-center gap-2">
+                  <input
+                    readOnly
+                    value={createdResult.credentials.email}
+                    className="input-compact w-full font-mono text-[12px] bg-[#F9FAFB]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => copyText(createdResult.credentials.email, 'email')}
+                    className="btn-secondary shrink-0"
+                  >
+                    {copiedField === 'email' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div className="text-[11px] font-medium text-[#667085] mb-1">
+                  {createdResult.credentials.autoGenerated ? 'Generated Temporary Password' : 'Initial Password'}
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    readOnly
+                    value={createdResult.credentials.password}
+                    className="input-compact w-full font-mono text-[12px] bg-[#F9FAFB]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => copyText(createdResult.credentials.password, 'password')}
+                    className="btn-secondary shrink-0"
+                  >
+                    {copiedField === 'password' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-lg bg-[#F9FAFB] border border-[#EAECF0] text-[11.5px] text-[#475467] space-y-1">
+                <div className="font-medium text-[#101828]">Next steps for this tenant owner:</div>
+                <ol className="list-decimal list-inside space-y-0.5">
+                  <li>Sign in at the URL above and update their password.</li>
+                  <li>Configure their SonicPesa keys in Payments → SonicPesa Setup.</li>
+                  <li>Add branches, staff roles, field agents, and enroll devices.</li>
+                </ol>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  copyText(
+                    `ido Workspace: ${createdResult.business.name}\nLogin URL: ${loginUrl}\nEmail: ${createdResult.credentials.email}\nPassword: ${createdResult.credentials.password}`,
+                    'all'
+                  )
+                }
+                className="btn-secondary"
+              >
+                {copiedField === 'all' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedField === 'all' ? 'Copied All' : 'Copy All Credentials'}
+              </button>
+              <button type="button" onClick={() => setCreatedResult(null)} className="btn-primary">
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* QUOTA & PLAN MODAL */}
+      {quotaModalTenant && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-backdrop)]">
+          <div className="modal-panel w-full max-w-sm p-5 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#EAECF0]">
+              <div>
+                <h3 className="text-[15px] font-semibold text-[#101828]">Plan &amp; Device Quota</h3>
+                <p className="text-[12px] text-[#667085]">{quotaModalTenant.name}</p>
+              </div>
+              <button onClick={() => setQuotaModalTenant(null)} className="btn-icon" aria-label="Close modal">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateQuota} className="space-y-3.5">
+              <div>
+                <label className="block text-[12px] font-medium text-[#344054] mb-1">Plan Tier</label>
+                <select
+                  value={quotaPlanTier}
+                  onChange={(e) => {
+                    const nextTier = e.target.value as PlanTier;
+                    setQuotaPlanTier(nextTier);
+                    const found = PLAN_OPTIONS.find((p) => p.value === nextTier);
+                    if (found) setDeviceQuota(found.limit);
+                  }}
+                  className="input-compact w-full"
+                >
+                  {PLAN_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label} ({opt.limit.toLocaleString()} devices)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-medium text-[#344054] mb-1">
+                  Max Enrolled Devices Quota
+                </label>
                 <input
                   type="number"
                   min={1}
-                  max={5000}
+                  max={100000}
+                  required
                   value={deviceQuota}
-                  onChange={e => setDeviceQuota(Number(e.target.value))}
-                  className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] font-mono focus:outline-none focus:border-[#059669]"
+                  onChange={(e) => setDeviceQuota(Number(e.target.value))}
+                  className="input-compact w-full font-mono tabular-nums"
                 />
+                <p className="text-[11px] text-[#667085] mt-1">
+                  Custom limits apply only to this tenant and will not affect other workspaces.
+                </p>
               </div>
 
-              <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setQuotaModalTenant(null)}
-                  className="btn-ghost"
-                >
+              <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-2">
+                <button type="button" onClick={() => setQuotaModalTenant(null)} className="btn-secondary">
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  disabled={updatingQuota}
-                  className="btn-primary"
-                >
-                  {updatingQuota ? 'Saving...' : 'Apply Quota'}
+                <button type="submit" disabled={updatingQuota} className="btn-primary">
+                  {updatingQuota ? 'Saving...' : 'Apply Changes'}
                 </button>
               </div>
             </form>
