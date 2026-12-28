@@ -56,15 +56,22 @@ export interface InitiatePaymentParams {
   agreementType: 'HIRE_PURCHASE' | 'RENTAL';
   agreementId: string;
   amount: number;
-  phoneNumber: string;
-  provider: 'HATPESA' | 'SONICPESA';
+  phoneNumber?: string;
+  provider?: 'SONICPESA';
+  method?: 'mobile_money' | 'card';
+  email?: string;
+  returnUrl?: string;
+  description?: string;
 }
 
 export interface InitiatePaymentResponse {
   status: string;
   provider: string;
+  method?: 'mobile_money' | 'card';
   reference: string;
   order_id?: string;
+  gatewayStatus?: string;
+  nextUrl?: string | null;
   payment: {
     id: string;
     transactionReference: string;
@@ -72,6 +79,7 @@ export interface InitiatePaymentResponse {
     amountTZS: number;
     currency: string;
     paymentProvider: string;
+    paymentMethod?: string;
     createdAt: string;
   };
   gateway?: any;
@@ -202,6 +210,26 @@ export const customerApi = {
 
     if (!res.ok) {
       throw new Error(data.message || data.error || 'Failed to check transaction status');
+    }
+
+    return data;
+  },
+
+  /**
+   * Ask SonicPesa mobile network directly for an updated transaction status and settle if succeeded
+   */
+  async recheckPayment(reference: string): Promise<{ reference: string; gatewayStatus: string; settled: boolean; payment?: TransactionStatusResponse['payment'] | null }> {
+    const res = await fetch(`${API_BASE}/api/v1/payments/check/${encodeURIComponent(reference)}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getCustomerAuthHeader()
+      }
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || data.error || 'Failed to check payment status with SonicPesa');
     }
 
     return data;

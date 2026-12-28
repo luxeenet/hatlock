@@ -357,7 +357,7 @@ export default function DashboardOverview() {
                           </div>
                         </td>
                         <td className="py-3 px-3 text-[#475467] whitespace-nowrap">
-                          {p.paymentProvider || 'HATPESA'}
+                          {p.paymentProvider || 'SONICPESA'}
                         </td>
                         <td className="py-3 px-3 text-right font-medium text-[#101828] tabular-nums whitespace-nowrap">
                           TZS {Number(p.amountTZS).toLocaleString()}

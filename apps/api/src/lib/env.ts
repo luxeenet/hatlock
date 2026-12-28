@@ -33,12 +33,13 @@ const envSchema = z.object({
   HATPESA_WEBHOOK_SECRET: z.string().default(''),
   HATPESA_TEST_MODE: z.coerce.boolean().default(true),
 
-  // SonicPesa
+  // SonicPesa (Official Gateway API v1 — fallback defaults; each tenant configures its own in DB)
   SONICPESA_BASE_URL: z.string().url().default('https://api.sonicpesa.com/api/v1'),
   SONICPESA_API_KEY: z.string().default(''),
+  SONICPESA_BUSINESS_ID: z.string().default(''),
   SONICPESA_API_SECRET: z.string().default(''),
   SONICPESA_WEBHOOK_SECRET: z.string().default(''),
-  SONICPESA_TEST_MODE: z.coerce.boolean().default(true),
+  SONICPESA_TEST_MODE: z.coerce.boolean().default(false),
 
   // Email (Nodemailer)
   SMTP_HOST: z.string().default('localhost'),

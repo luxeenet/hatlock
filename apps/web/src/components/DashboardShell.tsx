@@ -259,7 +259,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     { href: '/customers', title: 'Customers & KYC', category: 'Core', icon: Users, keywords: 'borrowers clients identity national id' },
     { href: '/financing', title: 'Hire Purchase Agreements', category: 'Core', icon: FileText, keywords: 'contracts loans instalments' },
     { href: '/rentals', title: 'Equipment Rentals', category: 'Core', icon: Repeat, keywords: 'leases deposits' },
-    { href: '/payments', title: 'Payments & Gateways', category: 'Core', icon: CreditCard, keywords: 'transactions hatpesa sonicpesa ledger payout' },
+    { href: '/payments', title: 'Payments & SonicPesa', category: 'Core', icon: CreditCard, keywords: 'transactions sonicpesa mobile money card ledger payout refund' },
     { href: '/returns', title: 'Returns & Inspection', category: 'Core', icon: RotateCcw, keywords: 'refund grading deposit' },
     { href: '/agents', title: 'Field Agents & Dealer Network', category: 'Org', icon: UserCheck, keywords: 'watu field officer dealer shop commission sales rep onboarding' },
     { href: '/employees', title: 'Team, Agents & Roles', category: 'Org', icon: UserPlus, keywords: 'staff agents permissions rbac workspace' },

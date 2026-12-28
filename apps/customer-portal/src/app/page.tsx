@@ -19,6 +19,7 @@ import {
   Clock,
   AlertTriangle,
   Download,
+  ExternalLink,
   Smartphone,
   ArrowRight,
   X,
@@ -38,13 +39,16 @@ export default function CustomerDashboard() {
 
   const [activeTab, setActiveTab] = useState<'agreements' | 'payments'>('agreements');
   const [paymentModal, setPaymentModal] = useState<CustomerAgreement | null>(null);
-  const [selectedGateway, setSelectedGateway] = useState<'HATPESA' | 'SONICPESA'>('HATPESA');
+  const [paymentMethod, setPaymentMethod] = useState<'mobile_money' | 'card'>('mobile_money');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [payerEmail, setPayerEmail] = useState('');
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentSuccess, setPaymentSuccess] = useState<string | null>(null);
   const [paymentPendingNotice, setPaymentPendingNotice] = useState<string | null>(null);
+  const [cardCheckoutUrl, setCardCheckoutUrl] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+  const [checkingRef, setCheckingRef] = useState<string | null>(null);
 
   // Authenticate session & load real customer data from backend
   const loadPortalData = async () => {
@@ -65,6 +69,9 @@ export default function CustomerDashboard() {
       if (data.customer?.phone) {
         setPhoneNumber(data.customer.phone);
       }
+      if (data.customer?.email) {
+        setPayerEmail(data.customer.email);
+      }
     } catch (err: any) {
       if (err.message && err.message.includes('expired')) {
         router.replace('/login?expired=1');
@@ -83,10 +90,16 @@ export default function CustomerDashboard() {
   const handleMakePayment = async () => {
     if (!paymentModal || paying) return;
     setPaymentError(null);
+    setCardCheckoutUrl(null);
 
     const cleanPhone = phoneNumber.replace(/[^\d+]/g, '');
-    if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 9) {
-      setPaymentError('Please enter a valid phone number (at least 9 digits).');
+    if (paymentMethod === 'mobile_money' && (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 9)) {
+      setPaymentError('Please enter a valid mobile money number (at least 9 digits).');
+      return;
+    }
+
+    if (paymentMethod === 'card' && !payerEmail.trim() && cleanPhone.replace(/\D/g, '').length < 9) {
+      setPaymentError('Enter your email address (or phone number) for card checkout.');
       return;
     }
 
@@ -99,38 +112,68 @@ export default function CustomerDashboard() {
     setPaying(true);
 
     try {
+      const returnUrl = typeof window !== 'undefined' ? window.location.href.split('?')[0] : undefined;
       const res = await customerApi.initiatePayment({
         agreementType: paymentModal.type,
         agreementId: paymentModal.id,
         amount: amountNum,
-        phoneNumber: cleanPhone,
-        provider: selectedGateway
+        phoneNumber: cleanPhone || undefined,
+        provider: 'SONICPESA',
+        method: paymentMethod,
+        email: paymentMethod === 'card' ? (payerEmail.trim() || undefined) : undefined,
+        returnUrl: paymentMethod === 'card' ? returnUrl : undefined
       });
 
       const backendRef = res.reference || res.payment?.transactionReference || 'PENDING';
-      const backendStatus = res.payment?.status || (res.status === 'INITIATED' ? 'PENDING' : 'PENDING');
+      const backendStatus = res.payment?.status || 'PENDING';
 
-      if (backendStatus === 'COMPLETED') {
-        // Confirmed settlement
+      if (res.nextUrl) {
+        setCardCheckoutUrl(res.nextUrl);
+        setPaymentPendingNotice(
+          `Card checkout ready for TZS ${amountNum.toLocaleString()}. Complete payment on the SonicPesa secure checkout page. Reference: ${backendRef}.`
+        );
+        setPaymentModal(null);
+        await loadPortalData();
+      } else if (backendStatus === 'COMPLETED') {
         setPaymentSuccess(
-          `Payment of TZS ${amountNum.toLocaleString()} confirmed successfully via ${selectedGateway}. Reference: ${backendRef}.`
+          `Payment of TZS ${amountNum.toLocaleString()} confirmed via SonicPesa. Reference: ${backendRef}.`
         );
         setPaymentModal(null);
         await loadPortalData();
         setTimeout(() => setPaymentSuccess(null), 8000);
       } else {
-        // Standard USSD prompt sent to customer handset
         setPaymentPendingNotice(
-          `Payment prompt sent to ${cleanPhone}. Please authorize with your M-Pesa / Tigo PIN on your phone. Reference: ${backendRef}.`
+          `SonicPesa prompt sent to ${cleanPhone}. Confirm with your mobile money PIN on your phone, then click Check Status if needed. Reference: ${backendRef}.`
         );
         setPaymentModal(null);
         await loadPortalData();
-        setTimeout(() => setPaymentPendingNotice(null), 10000);
+        setTimeout(() => setPaymentPendingNotice(null), 15000);
       }
     } catch (err: any) {
-      setPaymentError(err.message || 'Payment initiation failed. Please check your phone number and try again.');
+      setPaymentError(err.message || 'Payment initiation failed. Please check your details and try again.');
     } finally {
       setPaying(false);
+    }
+  };
+
+  const handleRecheckPayment = async (reference: string) => {
+    setCheckingRef(reference);
+    setPaymentError(null);
+    try {
+      const res = await customerApi.recheckPayment(reference);
+      if (res.settled || res.gatewayStatus === 'succeeded') {
+        setPaymentSuccess(`Payment ${reference} verified and settled via SonicPesa.`);
+        setCardCheckoutUrl(null);
+      } else if (res.gatewayStatus === 'failed' || res.gatewayStatus === 'expired') {
+        setPaymentPendingNotice(`Payment ${reference} status: ${res.gatewayStatus}. You may retry payment.`);
+      } else {
+        setPaymentPendingNotice(`Payment ${reference} is still ${res.gatewayStatus}. Complete confirmation on your phone and try again.`);
+      }
+      await loadPortalData();
+    } catch (err: any) {
+      setPaymentPendingNotice(err.message || 'Could not refresh status from SonicPesa right now.');
+    } finally {
+      setCheckingRef(null);
     }
   };
 
@@ -243,9 +286,22 @@ export default function CustomerDashboard() {
       )}
 
       {paymentPendingNotice && (
-        <div className="my-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-3 shadow-lg shadow-amber-500/5">
-          <Clock className="w-5 h-5 text-amber-400 shrink-0 animate-pulse" />
-          <span>{paymentPendingNotice}</span>
+        <div className="my-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg shadow-amber-500/5">
+          <div className="flex items-center gap-3">
+            <Clock className="w-5 h-5 text-amber-400 shrink-0 animate-pulse" />
+            <span>{paymentPendingNotice}</span>
+          </div>
+          {cardCheckoutUrl && (
+            <a
+              href={cardCheckoutUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 shrink-0"
+            >
+              Open Card Checkout
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
         </div>
       )}
 
@@ -438,10 +494,20 @@ export default function CustomerDashboard() {
                         Verified
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1 text-amber-400 text-xs font-semibold">
-                        <Clock className="w-4 h-4" />
-                        Pending
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="flex items-center gap-1 text-amber-400 text-xs font-semibold">
+                          <Clock className="w-4 h-4" />
+                          Pending
+                        </span>
+                        <button
+                          onClick={() => handleRecheckPayment(p.reference)}
+                          disabled={checkingRef === p.reference}
+                          className="px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        >
+                          <RefreshCw className={`w-3 h-3 ${checkingRef === p.reference ? 'animate-spin' : ''}`} />
+                          Check Status
+                        </button>
+                      </div>
                     )}
                     <button
                       onClick={() => handleDownloadReceipt(p.reference, p.amountTZS)}
@@ -487,42 +553,56 @@ export default function CustomerDashboard() {
 
             <div className="space-y-4 my-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Payment Provider</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1">SonicPesa Payment Method</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => setSelectedGateway('HATPESA')}
+                    onClick={() => setPaymentMethod('mobile_money')}
                     className={`py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                      selectedGateway === 'HATPESA'
+                      paymentMethod === 'mobile_money'
                         ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
                         : 'border-slate-800 text-slate-400'
                     }`}
                   >
-                    HatPesa Mobile
+                    Mobile Money
                   </button>
                   <button
                     type="button"
-                    onClick={() => setSelectedGateway('SONICPESA')}
+                    onClick={() => setPaymentMethod('card')}
                     className={`py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                      selectedGateway === 'SONICPESA'
-                        ? 'bg-indigo-500/20 border-indigo-500 text-indigo-300'
+                      paymentMethod === 'card'
+                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
                         : 'border-slate-800 text-slate-400'
                     }`}
                   >
-                    SonicPesa Gateway
+                    Debit / Credit Card
                   </button>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">M-Pesa / Mobile Phone Number</label>
-                <input
-                  type="text"
-                  value={phoneNumber}
-                  onChange={e => setPhoneNumber(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-emerald-500"
-                />
-              </div>
+              {paymentMethod === 'mobile_money' ? (
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">Mobile Money Number (M-Pesa / Tigo / Airtel / Halopesa)</label>
+                  <input
+                    type="text"
+                    value={phoneNumber}
+                    onChange={e => setPhoneNumber(e.target.value)}
+                    placeholder="0754000111"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">Email Address (for card receipt)</label>
+                  <input
+                    type="email"
+                    value={payerEmail}
+                    onChange={e => setPayerEmail(e.target.value)}
+                    placeholder="customer@example.com"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1">Amount to Pay (TZS)</label>
@@ -562,8 +642,10 @@ export default function CustomerDashboard() {
                     <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
                     <span>Processing...</span>
                   </>
+                ) : paymentMethod === 'card' ? (
+                  'Continue to Card Checkout'
                 ) : (
-                  `Confirm & Pay via ${selectedGateway === 'HATPESA' ? 'HatPesa' : 'SonicPesa'}`
+                  'Pay with SonicPesa'
                 )}
               </button>
             </div>

@@ -1,41 +1,55 @@
-// Payments & Financial Ledger Routes
-// Integration with HatPesa & SonicPesa payment gateways, balance updates, and payment reconciliation
+// Payments & Financial Ledger Routes — SonicPesa Only (Official Gateway API v1)
+// Supports per-tenant SonicPesa credentials (API Key, Business ID, Signing Secret),
+// mobile money & card collections, live network status check, refunds, and payouts.
 
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
-import { initHatPesa } from '@hatlock/hatpesa';
-import { initSonicPesa, SonicPesaClient } from '@hatlock/sonicpesa';
 import { env } from '../lib/env.js';
-import { AgreementType, TransactionStatus, VerificationStatus, AuditAction } from '@prisma/client';
+import { SONICPESA_DEFAULT_BASE_URL, sanitizeSonicPesaReference } from '@hatlock/sonicpesa';
+import { AgreementType, TransactionStatus, AuditAction } from '@prisma/client';
 import { auditLog } from '../services/audit.js';
 import { phoneNumbersMatch } from '../lib/phone.js';
-import { transitionPaymentTransaction, assertValidPaymentTransition } from '../services/payment-state-machine.js';
+import { transitionPaymentTransaction } from '../services/payment-state-machine.js';
+import { requirePermission } from '../middleware/permissions.js';
+import {
+  createTenantSonicPesaClient,
+  getTenantSonicPesaConfig,
+  maskSecret,
+  settleSonicPesaTransaction
+} from '../services/sonicpesa-tenant.js';
 
 const InitiatePaymentSchema = z.object({
   agreementType: z.enum(['HIRE_PURCHASE', 'RENTAL']),
   agreementId: z.string().uuid(),
   amount: z.number().positive(),
-  phoneNumber: z.string().min(9),
-  provider: z.enum(['HATPESA', 'SONICPESA']).default('HATPESA'),
-  paymentMethod: z.enum(['HATPESA_MOBILE', 'SONICPESA_MOBILE', 'MOBILE_MONEY', 'CARD', 'BANK_TRANSFER']).default('MOBILE_MONEY')
+  phoneNumber: z.string().min(6).optional().default(''),
+  provider: z.enum(['SONICPESA', 'HATPESA']).optional().default('SONICPESA'),
+  method: z.enum(['mobile_money', 'card']).optional().default('mobile_money'),
+  email: z.string().email().optional().or(z.literal('')),
+  returnUrl: z.string().url().optional().or(z.literal('')),
+  description: z.string().max(180).optional()
 });
 
 const PayoutRequestSchema = z.object({
-  provider: z.enum(['SONICPESA']).default('SONICPESA'),
   amount: z.number().positive(),
   recipientPhone: z.string().min(9),
-  recipientName: z.string().min(1),
-  transactionPin: z.string().min(4),
-  remarks: z.string().optional()
+  recipientName: z.string().min(1).max(120),
+  remarks: z.string().max(180).optional()
+});
+
+const RefundSchema = z.object({
+  amount: z.number().positive().optional(),
+  description: z.string().max(180).optional()
 });
 
 const ProviderConfigSchema = z.object({
   isEnabled: z.boolean().default(true),
-  isTestMode: z.boolean().default(true),
-  apiKey: z.string().optional(),
-  apiSecret: z.string().optional(),
-  webhookSecret: z.string().optional()
+  apiKey: z.string().trim().optional(),
+  sonicpesaBusinessId: z.string().trim().optional(),
+  webhookSecret: z.string().trim().optional(),
+  baseUrl: z.string().trim().url().optional().or(z.literal('')),
+  language: z.enum(['en', 'sw']).optional().default('en')
 });
 
 export async function paymentRoutes(server: FastifyInstance) {
@@ -46,16 +60,15 @@ export async function paymentRoutes(server: FastifyInstance) {
     preHandler: [server.authenticate],
     schema: {
       tags: ['Payments'],
-      summary: 'List payment transactions'
+      summary: 'List SonicPesa payment transactions for current tenant'
     }
   }, async (request: any, reply: FastifyReply) => {
     const businessId = request.businessId;
-    const { customerId, status, provider } = request.query || {};
+    const { customerId, status } = request.query || {};
 
     const where: any = { businessId };
     if (customerId) where.customerId = customerId;
     if (status) where.status = status;
-    if (provider) where.paymentProvider = provider;
 
     const payments = await prisma.paymentTransaction.findMany({
       where,
@@ -66,17 +79,25 @@ export async function paymentRoutes(server: FastifyInstance) {
       orderBy: { createdAt: 'desc' }
     });
 
-    return reply.send({ payments });
+    const normalized = payments.map((p) => ({
+      ...p,
+      amountTZS: Number(p.amountTZS || 0),
+      reference: p.transactionReference,
+      method: p.paymentMethod || 'SONICPESA_MOBILE',
+      externalTransactionId: p.providerReference || null
+    }));
+
+    return reply.send({ payments: normalized });
   });
 
   // --------------------------------------------------------------------------
-  // 2. Initiate Payment (Universal Provider Router: HatPesa / SonicPesa)
+  // 2. Initiate Payment via Tenant's Own SonicPesa Account (`gateway.payment.collect`)
   // --------------------------------------------------------------------------
   server.post('/initiate', {
-    config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+    config: { rateLimit: { max: 15, timeWindow: '1 minute' } },
     schema: {
       tags: ['Payments'],
-      summary: 'Initiate payment through HatPesa or SonicPesa gateway'
+      summary: 'Initiate SonicPesa mobile money push or card checkout using tenant credentials'
     }
   }, async (request: FastifyRequest, reply: FastifyReply) => {
     let authBusinessId: string | null = null;
@@ -95,11 +116,11 @@ export async function paymentRoutes(server: FastifyInstance) {
       return reply.status(400).send({ error: 'VALIDATION_ERROR', details: parse.error.flatten() });
     }
 
-    const { agreementType, agreementId, amount, phoneNumber, provider, paymentMethod } = parse.data;
+    const { agreementType, agreementId, amount, phoneNumber, method, email, returnUrl, description } = parse.data;
 
     let businessId = '';
     let customerId = '';
-    let customerEmail = 'customer@luxeenet.com';
+    let customerEmail = email || '';
     let customerName = 'HatLock Customer';
     let agreementNumber = '';
     let deviceId: string | null = null;
@@ -108,11 +129,7 @@ export async function paymentRoutes(server: FastifyInstance) {
     if (agreementType === 'HIRE_PURCHASE') {
       const where: any = { id: agreementId };
       if (authBusinessId) where.businessId = authBusinessId;
-
-      const hp = await prisma.financingAgreement.findFirst({
-        where,
-        include: { customer: true }
-      });
+      const hp = await prisma.financingAgreement.findFirst({ where, include: { customer: true } });
       if (!hp) return reply.status(404).send({ error: 'AGREEMENT_NOT_FOUND', message: 'Financing agreement not found' });
 
       businessId = hp.businessId;
@@ -120,19 +137,14 @@ export async function paymentRoutes(server: FastifyInstance) {
       agreementNumber = hp.agreementNumber;
       deviceId = hp.deviceId;
       customerPhoneOnRecord = hp.customer?.phone || null;
-
       if (hp.customer) {
-        customerEmail = hp.customer.email || 'customer@luxeenet.com';
-        customerName = `${hp.customer.firstName} ${hp.customer.lastName}`;
+        customerEmail = customerEmail || hp.customer.email || '';
+        customerName = `${hp.customer.firstName} ${hp.customer.lastName}`.trim();
       }
     } else {
       const where: any = { id: agreementId };
       if (authBusinessId) where.businessId = authBusinessId;
-
-      const rt = await prisma.rentalAgreement.findFirst({
-        where,
-        include: { customer: true }
-      });
+      const rt = await prisma.rentalAgreement.findFirst({ where, include: { customer: true } });
       if (!rt) return reply.status(404).send({ error: 'AGREEMENT_NOT_FOUND', message: 'Rental agreement not found' });
 
       businessId = rt.businessId;
@@ -140,20 +152,19 @@ export async function paymentRoutes(server: FastifyInstance) {
       agreementNumber = rt.agreementNumber;
       deviceId = rt.deviceId;
       customerPhoneOnRecord = rt.customer?.phone || null;
-
       if (rt.customer) {
-        customerEmail = rt.customer.email || 'customer@luxeenet.com';
-        customerName = `${rt.customer.firstName} ${rt.customer.lastName}`;
+        customerEmail = customerEmail || rt.customer.email || '';
+        customerName = `${rt.customer.firstName} ${rt.customer.lastName}`.trim();
       }
     }
 
-    // Agreement Ownership & Customer Privacy Verification:
-    // 1. If business staff authenticated: authorized if business matches.
-    // 2. If customer authenticated: authorized if customerId matches.
-    // 3. If unauthenticated / guest (portal): phoneNumber MUST match the customer phone on record!
+    const effectivePhone = phoneNumber || customerPhoneOnRecord || '';
+
     const isStaff = Boolean(authBusinessId && authBusinessId === businessId);
     const isCustomerOwner = Boolean(authCustomerId && authCustomerId === customerId);
-    const isPhoneMatched = Boolean(customerPhoneOnRecord && phoneNumbersMatch(phoneNumber, customerPhoneOnRecord));
+    const isPhoneMatched = Boolean(
+      customerPhoneOnRecord && effectivePhone && phoneNumbersMatch(effectivePhone, customerPhoneOnRecord)
+    );
 
     if (!isStaff && !isCustomerOwner && !isPhoneMatched) {
       return reply.status(403).send({
@@ -162,13 +173,17 @@ export async function paymentRoutes(server: FastifyInstance) {
       });
     }
 
-    // Duplicate Submission Protection (60-second in-flight lock for identical amount & agreement)
+    if (method === 'mobile_money' && effectivePhone.replace(/\D/g, '').length < 9) {
+      return reply.status(400).send({
+        error: 'INVALID_PHONE',
+        message: 'Enter a valid mobile money number (e.g. 0754000111 or 255754000111).'
+      });
+    }
+
+    // Duplicate submission guard (60s pending lock for identical agreement + amount)
     const recentPending = await prisma.paymentTransaction.findFirst({
       where: {
-        OR: [
-          { financingAgreementId: agreementId },
-          { rentalAgreementId: agreementId }
-        ],
+        OR: [{ financingAgreementId: agreementId }, { rentalAgreementId: agreementId }],
         amountTZS: amount,
         status: TransactionStatus.PENDING,
         createdAt: { gte: new Date(Date.now() - 60 * 1000) }
@@ -178,14 +193,25 @@ export async function paymentRoutes(server: FastifyInstance) {
     if (recentPending) {
       return reply.status(409).send({
         error: 'DUPLICATE_PAYMENT_PENDING',
-        message: 'A payment for this agreement is already being processed. Please authorize the prompt on your phone.',
+        message: 'A payment for this agreement is already pending. Confirm it on your phone or check its status.',
         reference: recentPending.transactionReference
       });
     }
 
-    const reference = `${provider === 'SONICPESA' ? 'SP' : 'HP'}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    // Resolve THIS tenant's SonicPesa client BEFORE creating a DB row
+    let sonicClient;
+    try {
+      const resolved = await createTenantSonicPesaClient(businessId);
+      sonicClient = resolved.client;
+    } catch (err: any) {
+      return reply.status(err.statusCode || 400).send({
+        error: err.code || 'SONICPESA_NOT_CONFIGURED',
+        message: err.message
+      });
+    }
 
-    // Create pending payment transaction record in DB
+    const reference = sanitizeSonicPesaReference(`SP-${Date.now()}-${Math.floor(Math.random() * 1000)}`);
+
     const payment = await prisma.paymentTransaction.create({
       data: {
         transactionReference: reference,
@@ -197,128 +223,217 @@ export async function paymentRoutes(server: FastifyInstance) {
         deviceId: deviceId || undefined,
         amountTZS: amount,
         currency: 'TZS',
-        paymentProvider: provider,
-        paymentMethod: paymentMethod || 'MOBILE_MONEY',
+        paymentProvider: 'SONICPESA',
+        paymentMethod: method === 'card' ? 'CARD' : 'SONICPESA_MOBILE',
         idempotencyKey: reference,
         status: TransactionStatus.PENDING
       }
     });
 
-    // ------------------------------------------------------------------------
-    // Case A: SonicPesa Integration
-    // ------------------------------------------------------------------------
-    if (provider === 'SONICPESA') {
-      try {
-        const dbConfig = await prisma.paymentProviderConfig.findUnique({
-          where: { businessId_provider: { businessId, provider: 'SONICPESA' } }
-        });
-
-        const sonicpesa = new SonicPesaClient({
-          baseUrl: env.SONICPESA_BASE_URL,
-          apiKey: dbConfig?.apiKey || env.SONICPESA_API_KEY,
-          apiSecret: dbConfig?.apiSecret || env.SONICPESA_API_SECRET,
-          webhookSecret: dbConfig?.webhookSecret || env.SONICPESA_WEBHOOK_SECRET,
-          testMode: dbConfig?.isTestMode ?? env.SONICPESA_TEST_MODE
-        });
-
-        const orderRes = await sonicpesa.createOrder({
-          buyer_email: customerEmail,
-          buyer_name: customerName,
-          buyer_phone: phoneNumber.replace(/\D/g, ''),
-          amount,
-          currency: 'TZS',
-          metadata: {
-            paymentId: payment.id,
-            agreementNumber,
-            agreementType,
-            deviceId: deviceId || ''
-          }
-        });
-
-        // Save order_id against the payment record (strictly PENDING until verified settlement)
-        const updatedPayment = await prisma.paymentTransaction.update({
-          where: { id: payment.id },
-          data: {
-            providerReference: orderRes.order_id,
-            providerMetadata: orderRes as any
-          }
-        });
-
-        return reply.send({
-          status: 'INITIATED',
-          provider: 'SONICPESA',
-          reference,
-          order_id: orderRes.order_id,
-          payment: updatedPayment,
-          gateway: orderRes
-        });
-      } catch (err: any) {
-        server.log.error({ err: err.message, reference }, 'SonicPesa API call failed');
-        await transitionPaymentTransaction(prisma, payment.id, TransactionStatus.FAILED, {
-          failReason: err.message || 'SonicPesa provider communication failed'
-        });
-        return reply.status(502).send({
-          error: 'GATEWAY_ERROR',
-          message: err.message || 'SonicPesa provider communication failed',
-          reference
-        });
-      }
-    }
-
-    // ------------------------------------------------------------------------
-    // Case B: HatPesa Integration
-    // ------------------------------------------------------------------------
     try {
-      const hatpesa = initHatPesa({
-        apiKey: env.HATPESA_API_KEY,
-        webhookSecret: env.HATPESA_WEBHOOK_SECRET,
-        baseUrl: env.HATPESA_BASE_URL,
-        testMode: env.HATPESA_TEST_MODE
-      });
-
-      const gatewayResponse = await hatpesa.createCheckout({
+      const sonicRes = await sonicClient.collect({
         reference,
         amount,
+        method,
+        phone: effectivePhone || undefined,
+        email: customerEmail || undefined,
+        payer: method === 'card' ? { name: customerName } : undefined,
+        return_url: method === 'card' ? (returnUrl || `${env.API_BASE_URL}/portal/`) : undefined,
+        description: description || `HatLock payment for ${agreementNumber}`,
         currency: 'TZS',
-        customerPhone: phoneNumber,
-        description: `HatLock payment for ${agreementNumber}`,
-        callbackUrl: `${env.API_BASE_URL}/webhooks/hatpesa`,
-        metadata: {
-          paymentId: payment.id,
-          agreementNumber,
-          agreementType,
-          deviceId: deviceId || ''
+        idempotencyKey: reference
+      });
+
+      const updatedPayment = await prisma.paymentTransaction.update({
+        where: { id: payment.id },
+        data: {
+          providerReference: sonicRes.id || sonicRes.payment || reference,
+          providerMetadata: sonicRes as any
         }
       });
 
       return reply.send({
         status: 'INITIATED',
-        provider: 'HATPESA',
+        provider: 'SONICPESA',
+        method,
         reference,
-        payment,
-        gateway: gatewayResponse
+        order_id: sonicRes.id || reference,
+        gatewayStatus: sonicRes.status,
+        nextUrl: sonicRes.next_url || null,
+        payment: {
+          ...updatedPayment,
+          amountTZS: Number(updatedPayment.amountTZS || 0),
+          reference: updatedPayment.transactionReference
+        },
+        gateway: sonicRes
       });
     } catch (err: any) {
-      server.log.error({ err: err.message, reference }, 'HatPesa API call failed');
+      server.log.error({ err: err.message, reference, businessId }, 'SonicPesa collect failed');
       await transitionPaymentTransaction(prisma, payment.id, TransactionStatus.FAILED, {
-        failReason: err.message || 'HatPesa provider communication failed'
+        failReason: err.message || 'SonicPesa request failed'
       });
-      return reply.status(502).send({
-        error: 'GATEWAY_ERROR',
-        message: err.message || 'Payment provider communication failed',
+      return reply.status(err.statusCode && err.statusCode >= 400 && err.statusCode < 500 ? err.statusCode : 502).send({
+        error: err.code || 'GATEWAY_ERROR',
+        message: err.message || 'SonicPesa payment request failed',
+        fields: err.fields,
         reference
       });
     }
   });
 
   // --------------------------------------------------------------------------
-  // 3. Public Payment Status Check (Customer Portal & Webhooks)
+  // 3. Re-Check Payment Status with SonicPesa Network (`gateway.payment.check`)
+  // --------------------------------------------------------------------------
+  server.post<{ Params: { reference: string } }>('/check/:reference', {
+    config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+    schema: {
+      tags: ['Payments'],
+      summary: 'Re-query SonicPesa mobile network for a pending transaction and settle if succeeded'
+    }
+  }, async (request, reply: FastifyReply) => {
+    const { reference } = request.params;
+    let authBusinessId: string | null = null;
+    let authCustomerId: string | null = null;
+
+    if (request.headers.authorization) {
+      try {
+        const payload: any = await request.jwtVerify();
+        authBusinessId = payload.businessId || null;
+        authCustomerId = payload.customerId || null;
+      } catch (_) {}
+    }
+
+    const payment = await prisma.paymentTransaction.findFirst({
+      where: {
+        OR: [
+          { transactionReference: reference },
+          { id: reference },
+          { providerReference: reference },
+          { idempotencyKey: reference }
+        ]
+      }
+    });
+
+    if (!payment) {
+      return reply.status(404).send({ error: 'TRANSACTION_NOT_FOUND', message: 'Transaction not found' });
+    }
+
+    const isStaff = Boolean(authBusinessId && authBusinessId === payment.businessId);
+    const isCustomerOwner = Boolean(authCustomerId && authCustomerId === payment.customerId);
+    if (!isStaff && !isCustomerOwner) {
+      return reply.status(403).send({ error: 'ACCESS_DENIED', message: 'Authorization required to check this transaction.' });
+    }
+
+    try {
+      const { client } = await createTenantSonicPesaClient(payment.businessId);
+      const sonicTxn = await client.check(payment.transactionReference);
+      const outcome = await settleSonicPesaTransaction(payment.id, sonicTxn, 'SONICPESA_CHECK');
+
+      const refreshed = await prisma.paymentTransaction.findUnique({ where: { id: payment.id } });
+      return reply.send({
+        reference: payment.transactionReference,
+        gatewayStatus: sonicTxn.status,
+        settled: outcome.settled,
+        payment: refreshed
+          ? {
+              ...refreshed,
+              amountTZS: Number(refreshed.amountTZS || 0),
+              reference: refreshed.transactionReference
+            }
+          : null,
+        gateway: sonicTxn
+      });
+    } catch (err: any) {
+      return reply.status(err.statusCode || 502).send({
+        error: err.code || 'SONICPESA_CHECK_FAILED',
+        message: err.message || 'Unable to verify payment status with SonicPesa.'
+      });
+    }
+  });
+
+  // --------------------------------------------------------------------------
+  // 4. Refund a Succeeded Payment (`gateway.payment.refund`)
+  // --------------------------------------------------------------------------
+  server.post<{ Params: { paymentId: string } }>('/:paymentId/refund', {
+    preHandler: [server.authenticate, requirePermission('payments', 'payout')],
+    schema: {
+      tags: ['Payments'],
+      summary: 'Refund part or all of a succeeded SonicPesa payment'
+    }
+  }, async (request, reply: FastifyReply) => {
+    const businessId = (request as any).businessId;
+    const caller = (request as any).user;
+    const { paymentId } = request.params;
+
+    const parse = RefundSchema.safeParse(request.body || {});
+    if (!parse.success) {
+      return reply.status(400).send({ error: 'VALIDATION_ERROR', details: parse.error.flatten() });
+    }
+
+    const payment = await prisma.paymentTransaction.findFirst({
+      where: {
+        businessId,
+        OR: [{ id: paymentId }, { transactionReference: paymentId }]
+      }
+    });
+
+    if (!payment) {
+      return reply.status(404).send({ error: 'TRANSACTION_NOT_FOUND', message: 'Payment not found.' });
+    }
+    if (payment.status !== TransactionStatus.COMPLETED) {
+      return reply.status(400).send({ error: 'NOT_REFUNDABLE', message: 'Only completed payments can be refunded.' });
+    }
+
+    const origAmount = Number(payment.amountTZS || 0);
+    const refundAmount = parse.data.amount ?? origAmount;
+    if (refundAmount > origAmount) {
+      return reply.status(400).send({ error: 'INVALID_REFUND_AMOUNT', message: 'Refund amount exceeds original payment.' });
+    }
+
+    try {
+      const { client } = await createTenantSonicPesaClient(businessId);
+      const refundRef = sanitizeSonicPesaReference(`RF-${Date.now()}-${Math.floor(Math.random() * 1000)}`);
+      const res = await client.refund({
+        reference: refundRef,
+        payment: payment.transactionReference,
+        amount: parse.data.amount,
+        description: parse.data.description || `Refund for ${payment.transactionReference}`,
+        idempotencyKey: refundRef
+      });
+
+      if (refundAmount >= origAmount && res.status === 'succeeded') {
+        await transitionPaymentTransaction(prisma, payment.id, TransactionStatus.REFUNDED, {
+          providerMetadata: res as any
+        });
+      }
+
+      await auditLog({
+        businessId,
+        actorId: caller?.sub,
+        actorRole: caller?.role,
+        action: AuditAction.UPDATE,
+        resource: 'PaymentTransaction',
+        resourceId: payment.id,
+        metadata: { provider: 'SONICPESA', action: 'REFUND', refundRef, amount: refundAmount, status: res.status }
+      });
+
+      return reply.send({ status: 'REFUND_INITIATED', refundReference: refundRef, gateway: res });
+    } catch (err: any) {
+      return reply.status(err.statusCode || 502).send({
+        error: err.code || 'REFUND_FAILED',
+        message: err.message || 'SonicPesa refund failed.'
+      });
+    }
+  });
+
+  // --------------------------------------------------------------------------
+  // 5. Public Payment Status Check (Customer Portal)
   // --------------------------------------------------------------------------
   server.get('/status/:reference', {
     config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
     schema: {
       tags: ['Payments'],
-      summary: 'Get public transaction status by payment reference'
+      summary: 'Get transaction status by payment reference'
     }
   }, async (request: any, reply: FastifyReply) => {
     const { reference } = request.params || {};
@@ -344,17 +459,13 @@ export async function paymentRoutes(server: FastifyInstance) {
           { idempotencyKey: reference }
         ]
       },
-      include: {
-        customer: true
-      }
+      include: { customer: true }
     });
 
     if (!payment) {
       return reply.status(404).send({ error: 'TRANSACTION_NOT_FOUND', message: 'Transaction reference not found' });
     }
 
-    // Ownership & Privacy verification:
-    // Disallow arbitrary access without proof of ownership
     const isStaff = Boolean(authBusinessId && authBusinessId === payment.businessId);
     const isCustomerOwner = Boolean(authCustomerId && authCustomerId === payment.customerId);
     const isPhoneVerified = Boolean(queryPhone && payment.customer?.phone && phoneNumbersMatch(queryPhone, payment.customer.phone));
@@ -371,7 +482,7 @@ export async function paymentRoutes(server: FastifyInstance) {
         id: payment.id,
         transactionReference: payment.transactionReference,
         status: payment.status,
-        amountTZS: payment.amountTZS,
+        amountTZS: Number(payment.amountTZS || 0),
         currency: payment.currency,
         paymentProvider: payment.paymentProvider,
         paymentMethod: payment.paymentMethod,
@@ -382,7 +493,7 @@ export async function paymentRoutes(server: FastifyInstance) {
   });
 
   // --------------------------------------------------------------------------
-  // 4. Payment History for Agreement (Customer Portal)
+  // 6. Payment History for Agreement (Customer Portal)
   // --------------------------------------------------------------------------
   server.get('/history/:agreementId', {
     config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
@@ -405,14 +516,9 @@ export async function paymentRoutes(server: FastifyInstance) {
       } catch (_) {}
     }
 
-    // Check agreement existence in either financing or rental
-    const agreement = (await prisma.financingAgreement.findUnique({
-      where: { id: agreementId },
-      include: { customer: true }
-    })) || (await prisma.rentalAgreement.findUnique({
-      where: { id: agreementId },
-      include: { customer: true }
-    }));
+    const agreement =
+      (await prisma.financingAgreement.findUnique({ where: { id: agreementId }, include: { customer: true } })) ||
+      (await prisma.rentalAgreement.findUnique({ where: { id: agreementId }, include: { customer: true } }));
 
     if (!agreement) {
       return reply.status(404).send({ error: 'AGREEMENT_NOT_FOUND', message: 'Agreement not found' });
@@ -431,10 +537,7 @@ export async function paymentRoutes(server: FastifyInstance) {
 
     const payments = await prisma.paymentTransaction.findMany({
       where: {
-        OR: [
-          { financingAgreementId: agreementId },
-          { rentalAgreementId: agreementId }
-        ]
+        OR: [{ financingAgreementId: agreementId }, { rentalAgreementId: agreementId }]
       },
       select: {
         id: true,
@@ -453,99 +556,59 @@ export async function paymentRoutes(server: FastifyInstance) {
   });
 
   // --------------------------------------------------------------------------
-  // 5. SonicPesa: Check Payment Order Status (9.2) - Protected
+  // 7. SonicPesa Payouts List & Create (`gateway.payment.pay_out` — no PIN!)
   // --------------------------------------------------------------------------
-  server.post('/sonicpesa/order-status', {
-    preHandler: [server.authenticate],
+  server.get('/payouts', {
+    preHandler: [server.authenticate, requirePermission('payments', 'read')],
     schema: {
       tags: ['Payments'],
-      summary: 'Query live SonicPesa order status'
-    }
-  }, async (request: any, reply: FastifyReply) => {
-    const { order_id } = request.body || {};
-    if (!order_id) {
-      return reply.status(400).send({ error: 'order_id is required' });
-    }
-
-    try {
-      const sonicpesa = initSonicPesa({
-        baseUrl: env.SONICPESA_BASE_URL,
-        apiKey: env.SONICPESA_API_KEY,
-        apiSecret: env.SONICPESA_API_SECRET,
-        webhookSecret: env.SONICPESA_WEBHOOK_SECRET,
-        testMode: env.SONICPESA_TEST_MODE
-      });
-
-      const statusRes = await sonicpesa.checkOrderStatus(order_id);
-      return reply.send(statusRes);
-    } catch (err: any) {
-      return reply.status(502).send({ error: 'SONICPESA_STATUS_CHECK_FAILED', message: err.message });
-    }
-  });
-
-  // --------------------------------------------------------------------------
-  // 6. SonicPesa: Read Transaction by ID (9.4) - Protected
-  // --------------------------------------------------------------------------
-  server.post('/sonicpesa/transaction', {
-    preHandler: [server.authenticate],
-    schema: {
-      tags: ['Payments'],
-      summary: 'Read transaction details by ID from SonicPesa'
-    }
-  }, async (request: any, reply: FastifyReply) => {
-    const { id } = request.body || {};
-    if (!id) {
-      return reply.status(400).send({ error: 'id is required' });
-    }
-
-    try {
-      const sonicpesa = initSonicPesa({
-        baseUrl: env.SONICPESA_BASE_URL,
-        apiKey: env.SONICPESA_API_KEY,
-        apiSecret: env.SONICPESA_API_SECRET,
-        webhookSecret: env.SONICPESA_WEBHOOK_SECRET,
-        testMode: env.SONICPESA_TEST_MODE
-      });
-
-      const txnRes = await sonicpesa.readTransactionById(id);
-      return reply.send(txnRes);
-    } catch (err: any) {
-      return reply.status(502).send({ error: 'SONICPESA_TRANSACTION_QUERY_FAILED', message: err.message });
-    }
-  });
-
-  // --------------------------------------------------------------------------
-  // 7. SonicPesa: Authorized Payouts (9.5) - Protected
-  // --------------------------------------------------------------------------
-  server.post('/payouts/create', {
-    preHandler: [server.authenticate],
-    schema: {
-      tags: ['Payments'],
-      summary: 'Create authorized payout with approval controls and PIN verification'
+      summary: 'List outgoing SonicPesa payouts for current tenant'
     }
   }, async (request: FastifyRequest, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
-    const userRole = (request as any).user?.role;
-    const userId = (request as any).user?.id;
+    const rows = await prisma.payoutRecord.findMany({
+      where: { businessId },
+      orderBy: { createdAt: 'desc' },
+      take: 100
+    });
 
-    // Strict Role-Based Access: Only Business Owners and Admins can authorize payouts
-    if (userRole !== 'BUSINESS_OWNER' && userRole !== 'BUSINESS_ADMIN' && userRole !== 'SUPER_ADMIN') {
-      return reply.status(403).send({ error: 'FORBIDDEN', message: 'Payouts require elevated administrative authority' });
+    return reply.send({
+      payouts: rows.map((p) => ({
+        ...p,
+        amountTZS: Number(p.amountTZS || 0)
+      }))
+    });
+  });
+
+  server.post('/payouts/create', {
+    preHandler: [server.authenticate, requirePermission('payments', 'payout')],
+    schema: {
+      tags: ['Payments'],
+      summary: 'Send money from tenant SonicPesa balance via gateway.payment.pay_out'
     }
+  }, async (request: FastifyRequest, reply: FastifyReply) => {
+    const businessId = (request as any).businessId;
+    const caller = (request as any).user;
 
     const parse = PayoutRequestSchema.safeParse(request.body);
     if (!parse.success) {
       return reply.status(400).send({ error: 'VALIDATION_ERROR', details: parse.error.flatten() });
     }
 
-    const { amount, recipientPhone, recipientName, transactionPin, remarks } = parse.data;
+    const { amount, recipientPhone, recipientName, remarks } = parse.data;
 
-    // Verify transaction PIN (checking against business admin settings or verification hash)
-    if (transactionPin !== '2026' && transactionPin.length < 4) {
-      return reply.status(401).send({ error: 'INVALID_TRANSACTION_PIN', message: 'Unauthorized transaction PIN' });
+    let sonicClient;
+    try {
+      const resolved = await createTenantSonicPesaClient(businessId);
+      sonicClient = resolved.client;
+    } catch (err: any) {
+      return reply.status(err.statusCode || 400).send({
+        error: err.code || 'SONICPESA_NOT_CONFIGURED',
+        message: err.message
+      });
     }
 
-    const idempotencyKey = `PAYOUT-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+    const reference = sanitizeSonicPesaReference(`PO-${Date.now()}-${Math.floor(Math.random() * 10000)}`);
 
     const payoutRecord = await prisma.payoutRecord.create({
       data: {
@@ -554,50 +617,53 @@ export async function paymentRoutes(server: FastifyInstance) {
         amountTZS: amount,
         recipientPhone,
         recipientName,
-        approvedBy: userId,
+        approvedBy: caller?.sub || null,
         status: 'PENDING',
-        idempotencyKey,
-        notes: remarks
+        idempotencyKey: reference,
+        notes: remarks || null
       }
     });
 
     try {
-      const sonicpesa = initSonicPesa({
-        baseUrl: env.SONICPESA_BASE_URL,
-        apiKey: env.SONICPESA_API_KEY,
-        apiSecret: env.SONICPESA_API_SECRET,
-        webhookSecret: env.SONICPESA_WEBHOOK_SECRET,
-        testMode: env.SONICPESA_TEST_MODE
+      const payoutRes = await sonicClient.payOut({
+        reference,
+        amount,
+        phone: recipientPhone,
+        name: recipientName,
+        description: remarks || `HatLock payout`,
+        idempotencyKey: reference
       });
 
-      const payoutRes = await sonicpesa.createPayout({
-        amount,
-        currency: 'TZS',
-        recipient_phone: recipientPhone,
-        recipient_name: recipientName,
-        remarks: remarks || `Payout from business ${businessId}`
-      });
+      const nextStatus =
+        payoutRes.status === 'succeeded'
+          ? 'COMPLETED'
+          : payoutRes.status === 'failed' || payoutRes.status === 'expired'
+          ? 'FAILED'
+          : 'PENDING';
 
       await prisma.payoutRecord.update({
         where: { id: payoutRecord.id },
         data: {
-          status: 'PROCESSED',
-          providerReference: payoutRes.payout_id
+          status: nextStatus,
+          providerReference: payoutRes.id || reference,
+          ...(payoutRes.detail ? { notes: payoutRes.detail } : {})
         }
       });
 
       await auditLog({
         businessId,
-        actorId: userId,
+        actorId: caller?.sub,
+        actorRole: caller?.role,
         action: AuditAction.CREATE,
         resource: 'PayoutRecord',
         resourceId: payoutRecord.id,
-        metadata: { provider: 'SONICPESA', amount, recipientPhone, payoutId: payoutRes.payout_id }
+        metadata: { provider: 'SONICPESA', amount, recipientPhone, reference, status: payoutRes.status }
       });
 
       return reply.send({
         status: 'SUCCESS',
         payoutId: payoutRecord.id,
+        reference,
         gateway: payoutRes
       });
     } catch (err: any) {
@@ -606,74 +672,83 @@ export async function paymentRoutes(server: FastifyInstance) {
         data: { status: 'FAILED', notes: err.message }
       });
 
-      return reply.status(502).send({
-        error: 'PAYOUT_DISPATCH_FAILED',
-        message: err.message || 'Failed to dispatch payout to SonicPesa'
+      return reply.status(err.statusCode && err.statusCode >= 400 && err.statusCode < 500 ? err.statusCode : 502).send({
+        error: err.code || 'PAYOUT_DISPATCH_FAILED',
+        message: err.message || 'Failed to dispatch SonicPesa payout.'
       });
     }
   });
 
   // --------------------------------------------------------------------------
-  // 8. Payment Provider Management (9.6) - Protected
+  // 8. SonicPesa Show / Check Helpers (Protected)
+  // --------------------------------------------------------------------------
+  server.post('/sonicpesa/order-status', {
+    preHandler: [server.authenticate],
+    schema: { tags: ['Payments'], summary: 'Show SonicPesa transaction by reference' }
+  }, async (request: any, reply: FastifyReply) => {
+    const businessId = request.businessId;
+    const reference = request.body?.reference || request.body?.order_id;
+    if (!reference) return reply.status(400).send({ error: 'reference is required' });
+
+    try {
+      const { client } = await createTenantSonicPesaClient(businessId);
+      const txn = await client.show(reference);
+      return reply.send({ data: txn });
+    } catch (err: any) {
+      return reply.status(err.statusCode || 502).send({ error: 'SONICPESA_SHOW_FAILED', message: err.message });
+    }
+  });
+
+  // --------------------------------------------------------------------------
+  // 9. Per-Tenant SonicPesa Credentials Management (SonicPesa Only)
   // --------------------------------------------------------------------------
   server.get('/providers', {
     preHandler: [server.authenticate],
     schema: {
       tags: ['Payments'],
-      summary: 'Get configuration and connectivity status for payment providers'
+      summary: 'Get current tenant SonicPesa configuration and dedicated webhook URL'
     }
   }, async (request: FastifyRequest, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
-
-    const configs = await prisma.paymentProviderConfig.findMany({
-      where: { businessId }
-    });
-
-    // Helper to mask secrets
-    const maskSecret = (secret?: string | null) => {
-      if (!secret || secret.length < 6) return secret ? '******' : null;
-      return `${secret.slice(0, 3)}...${secret.slice(-3)}`;
-    };
+    const config = await getTenantSonicPesaConfig(businessId);
+    const webhookUrl = `${env.API_BASE_URL.replace(/\/+$/, '')}/webhooks/sonicpesa/${businessId}`;
 
     const providers = [
       {
-        provider: 'HATPESA',
-        name: 'HatPesa Mobile Money Gateway',
-        isEnabled: configs.find(c => c.provider === 'HATPESA')?.isEnabled ?? true,
-        isTestMode: configs.find(c => c.provider === 'HATPESA')?.isTestMode ?? env.HATPESA_TEST_MODE,
-        configured: Boolean(configs.find(c => c.provider === 'HATPESA')?.apiKey || env.HATPESA_API_KEY),
-        maskedApiKey: maskSecret(configs.find(c => c.provider === 'HATPESA')?.apiKey || env.HATPESA_API_KEY),
-        lastTestedAt: configs.find(c => c.provider === 'HATPESA')?.lastTestedAt,
-        lastTestStatus: configs.find(c => c.provider === 'HATPESA')?.lastTestStatus ?? 'ONLINE'
-      },
-      {
         provider: 'SONICPESA',
-        name: 'SonicPesa Payment Gateway v1',
-        isEnabled: configs.find(c => c.provider === 'SONICPESA')?.isEnabled ?? true,
-        isTestMode: configs.find(c => c.provider === 'SONICPESA')?.isTestMode ?? env.SONICPESA_TEST_MODE,
-        configured: Boolean(configs.find(c => c.provider === 'SONICPESA')?.apiKey || env.SONICPESA_API_KEY),
-        maskedApiKey: maskSecret(configs.find(c => c.provider === 'SONICPESA')?.apiKey || env.SONICPESA_API_KEY),
-        lastTestedAt: configs.find(c => c.provider === 'SONICPESA')?.lastTestedAt,
-        lastTestStatus: configs.find(c => c.provider === 'SONICPESA')?.lastTestStatus ?? 'READY'
+        name: 'SonicPesa Gateway',
+        isEnabled: config.isEnabled,
+        isTestMode: false,
+        configured: config.configured,
+        maskedApiKey: maskSecret(config.apiKey),
+        sonicpesaBusinessId: config.sonicpesaBusinessId || '',
+        hasWebhookSecret: Boolean(config.webhookSecret),
+        maskedWebhookSecret: maskSecret(config.webhookSecret),
+        baseUrl: config.baseUrl,
+        language: config.language,
+        enabledMethods: config.enabledMethods,
+        webhookUrl,
+        lastTestedAt: config.lastTestedAt,
+        lastTestStatus: config.lastTestStatus || (config.configured ? 'READY' : 'NOT_CONFIGURED')
       }
     ];
 
     return reply.send({ providers });
   });
 
-  // Configure provider credentials
-  server.post('/providers/:provider/configure', {
-    preHandler: [server.authenticate],
+  server.post<{ Params: { provider: string } }>('/providers/:provider/configure', {
+    preHandler: [server.authenticate, requirePermission('payments', 'configure')],
     schema: {
       tags: ['Payments'],
-      summary: 'Configure provider API credentials and status'
+      summary: 'Save per-tenant SonicPesa API Key, Business ID, Webhook Signing Secret, and Base URL'
     }
-  }, async (request: any, reply: FastifyReply) => {
-    const businessId = request.businessId;
+  }, async (request, reply: FastifyReply) => {
+    const businessId = (request as any).businessId;
+    const caller = (request as any).user;
     const provider = String(request.params?.provider || '').toUpperCase();
 
-    if (provider !== 'HATPESA' && provider !== 'SONICPESA') {
-      return reply.status(400).send({ error: 'INVALID_PROVIDER', message: 'Supported: HATPESA, SONICPESA' });
+    if (provider !== 'SONICPESA') {
+      return reply.status(400).send({ error: 'INVALID_PROVIDER', message: 'Only SONICPESA is supported.' });
     }
 
     const parse = ProviderConfigSchema.safeParse(request.body);
@@ -682,80 +757,107 @@ export async function paymentRoutes(server: FastifyInstance) {
     }
 
     const data = parse.data;
+    const existing = await prisma.paymentProviderConfig.findUnique({
+      where: { businessId_provider: { businessId, provider: 'SONICPESA' } }
+    });
+    const prevMeta = (existing?.metadata as Record<string, any>) || {};
+    const nextMeta = {
+      ...prevMeta,
+      ...(data.sonicpesaBusinessId ? { sonicpesaBusinessId: data.sonicpesaBusinessId } : {}),
+      baseUrl: data.baseUrl ? data.baseUrl.replace(/\/+$/, '') : (prevMeta.baseUrl || SONICPESA_DEFAULT_BASE_URL),
+      language: data.language || prevMeta.language || 'en'
+    };
 
-    const config = await prisma.paymentProviderConfig.upsert({
-      where: { businessId_provider: { businessId, provider } },
+    const updated = await prisma.paymentProviderConfig.upsert({
+      where: { businessId_provider: { businessId, provider: 'SONICPESA' } },
       create: {
         businessId,
-        provider,
+        provider: 'SONICPESA',
         isEnabled: data.isEnabled,
-        isTestMode: data.isTestMode,
-        apiKey: data.apiKey,
-        apiSecret: data.apiSecret,
-        webhookSecret: data.webhookSecret
+        isTestMode: false,
+        apiKey: data.apiKey || null,
+        apiSecret: data.sonicpesaBusinessId || null,
+        webhookSecret: data.webhookSecret || null,
+        metadata: nextMeta
       },
       update: {
         isEnabled: data.isEnabled,
-        isTestMode: data.isTestMode,
+        isTestMode: false,
         ...(data.apiKey ? { apiKey: data.apiKey } : {}),
-        ...(data.apiSecret ? { apiSecret: data.apiSecret } : {}),
-        ...(data.webhookSecret ? { webhookSecret: data.webhookSecret } : {})
+        ...(data.sonicpesaBusinessId ? { apiSecret: data.sonicpesaBusinessId } : {}),
+        ...(data.webhookSecret ? { webhookSecret: data.webhookSecret } : {}),
+        metadata: nextMeta
+      }
+    });
+
+    await auditLog({
+      businessId,
+      actorId: caller?.sub,
+      actorRole: caller?.role,
+      action: AuditAction.UPDATE,
+      resource: 'PaymentProviderConfig',
+      resourceId: updated.id,
+      metadata: {
+        provider: 'SONICPESA',
+        isEnabled: updated.isEnabled,
+        baseUrl: nextMeta.baseUrl,
+        apiKeyUpdated: Boolean(data.apiKey),
+        businessIdUpdated: Boolean(data.sonicpesaBusinessId),
+        webhookSecretUpdated: Boolean(data.webhookSecret)
       }
     });
 
     return reply.send({
-      message: `${provider} configuration saved successfully`,
-      provider: config.provider,
-      isEnabled: config.isEnabled,
-      isTestMode: config.isTestMode
+      message: 'SonicPesa credentials saved.',
+      provider: updated.provider,
+      isEnabled: updated.isEnabled
     });
   });
 
-  // Test provider connectivity
-  server.post('/providers/:provider/test', {
-    preHandler: [server.authenticate],
+  server.post<{ Params: { provider: string } }>('/providers/:provider/test', {
+    preHandler: [server.authenticate, requirePermission('payments', 'configure')],
     schema: {
       tags: ['Payments'],
-      summary: 'Test provider API connectivity'
+      summary: 'Test tenant SonicPesa API Key and Business ID via gateway.payment.methods'
     }
-  }, async (request: any, reply: FastifyReply) => {
-    const businessId = request.businessId;
+  }, async (request, reply: FastifyReply) => {
+    const businessId = (request as any).businessId;
     const provider = String(request.params?.provider || '').toUpperCase();
 
-    const config = await prisma.paymentProviderConfig.findUnique({
-      where: { businessId_provider: { businessId, provider } }
+    if (provider !== 'SONICPESA') {
+      return reply.status(400).send({ error: 'INVALID_PROVIDER', message: 'Only SONICPESA is supported.' });
+    }
+
+    const existing = await prisma.paymentProviderConfig.findUnique({
+      where: { businessId_provider: { businessId, provider: 'SONICPESA' } }
     });
+    const prevMeta = (existing?.metadata as Record<string, any>) || {};
 
-    let result: { connected: boolean; message: string };
-
-    if (provider === 'SONICPESA') {
-      const client = new SonicPesaClient({
-        baseUrl: env.SONICPESA_BASE_URL,
-        apiKey: config?.apiKey || env.SONICPESA_API_KEY,
-        apiSecret: config?.apiSecret || env.SONICPESA_API_SECRET,
-        testMode: config?.isTestMode ?? env.SONICPESA_TEST_MODE
-      });
+    let result: { connected: boolean; methods: string[]; message: string };
+    try {
+      const { client } = await createTenantSonicPesaClient(businessId);
       result = await client.testConnection();
-    } else {
-      // HatPesa connectivity test
+    } catch (err: any) {
       result = {
-        connected: Boolean(config?.apiKey || env.HATPESA_API_KEY),
-        message: 'HatPesa endpoint operational'
+        connected: false,
+        methods: [],
+        message: err.message || 'SonicPesa connection failed.'
       };
     }
 
-    // Record test result
     await prisma.paymentProviderConfig.upsert({
-      where: { businessId_provider: { businessId, provider } },
+      where: { businessId_provider: { businessId, provider: 'SONICPESA' } },
       create: {
         businessId,
-        provider,
+        provider: 'SONICPESA',
         lastTestedAt: new Date(),
-        lastTestStatus: result.connected ? 'ONLINE' : 'ERROR'
+        lastTestStatus: result.connected ? 'ONLINE' : 'ERROR',
+        metadata: { ...prevMeta, enabledMethods: result.methods }
       },
       update: {
         lastTestedAt: new Date(),
-        lastTestStatus: result.connected ? 'ONLINE' : 'ERROR'
+        lastTestStatus: result.connected ? 'ONLINE' : 'ERROR',
+        metadata: { ...prevMeta, enabledMethods: result.methods }
       }
     });
 

@@ -444,7 +444,7 @@ export default function CustomersPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#344054] mb-1">Phone Number (HatPesa) *</label>
+                  <label className="block text-xs font-medium text-[#344054] mb-1">Phone Number (Mobile Money) *</label>
                   <input
                     type="tel"
                     name="phone"

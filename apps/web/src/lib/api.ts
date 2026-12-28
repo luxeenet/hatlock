@@ -347,19 +347,38 @@ export const apiRentals = {
 };
 
 // ----------------------------------------------------------------------------
-// Payments (HatPesa)
-// ----------------------------------------------------------------------------
-// Payments (HatPesa & SonicPesa)
+// Payments (SonicPesa Gateway API v1 — Per-Tenant)
 // ----------------------------------------------------------------------------
 export interface PaymentProviderInfo {
-  provider: 'HATPESA' | 'SONICPESA';
+  provider: 'SONICPESA';
   name: string;
   isEnabled: boolean;
   isTestMode: boolean;
   configured: boolean;
   maskedApiKey?: string | null;
+  sonicpesaBusinessId?: string;
+  hasWebhookSecret?: boolean;
+  maskedWebhookSecret?: string | null;
+  baseUrl?: string;
+  language?: 'en' | 'sw';
+  enabledMethods?: string[];
+  webhookUrl?: string;
   lastTestedAt?: string | null;
   lastTestStatus?: string | null;
+}
+
+export interface PayoutRecordItem {
+  id: string;
+  businessId: string;
+  provider: string;
+  amountTZS: number;
+  recipientPhone: string;
+  recipientName?: string | null;
+  status: 'PENDING' | 'COMPLETED' | 'FAILED' | string;
+  providerReference?: string | null;
+  idempotencyKey: string;
+  notes?: string | null;
+  createdAt: string;
 }
 
 export interface PaymentTransaction {
@@ -371,10 +390,12 @@ export interface PaymentTransaction {
   amountTZS: number;
   currency: string;
   paymentProvider?: string;
+  paymentMethod?: string;
   method: string;
   reference: string;
-  externalTransactionId?: string;
-  status: 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED' | 'CANCELLED';
+  externalTransactionId?: string | null;
+  failReason?: string | null;
+  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'SUCCESS' | 'FAILED' | 'REFUNDED' | 'CANCELLED' | string;
   createdAt: string;
   financingAgreement?: { id: string; agreementNumber: string };
   rentalAgreement?: { id: string; agreementNumber: string };
@@ -392,27 +413,67 @@ export const apiPayments = {
     agreementType: 'HIRE_PURCHASE' | 'RENTAL';
     agreementId: string;
     amount: number;
-    phoneNumber: string;
-    provider?: 'HATPESA' | 'SONICPESA';
-    paymentMethod?: string;
-  }) => request<{ transactionId: string; reference: string; status: string; order_id?: string; provider?: string }>('/payments/initiate', {
-    method: 'POST',
-    body: JSON.stringify(data)
-  }),
+    phoneNumber?: string;
+    provider?: 'SONICPESA';
+    method?: 'mobile_money' | 'card';
+    email?: string;
+    returnUrl?: string;
+    description?: string;
+  }) =>
+    request<{
+      status: string;
+      provider: string;
+      method: 'mobile_money' | 'card';
+      reference: string;
+      order_id?: string;
+      gatewayStatus?: string;
+      nextUrl?: string | null;
+      payment?: PaymentTransaction;
+      gateway?: any;
+    }>('/payments/initiate', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    }),
+  checkStatus: (reference: string) =>
+    request<{
+      reference: string;
+      gatewayStatus: string;
+      settled: boolean;
+      payment?: PaymentTransaction | null;
+      gateway?: any;
+    }>(`/payments/check/${encodeURIComponent(reference)}`, {
+      method: 'POST'
+    }),
+  refund: (paymentId: string, data: { amount?: number; description?: string }) =>
+    request<{ status: string; refundReference: string; gateway?: any }>(`/payments/${encodeURIComponent(paymentId)}/refund`, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    }),
+  listPayouts: () => request<{ payouts: PayoutRecordItem[] }>('/payments/payouts'),
+  createPayout: (data: { amount: number; recipientPhone: string; recipientName: string; remarks?: string }) =>
+    request<{ status: string; payoutId: string; reference: string; gateway?: any }>('/payments/payouts/create', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    }),
   getProviders: () => request<{ providers: PaymentProviderInfo[] }>('/payments/providers'),
-  configureProvider: (provider: string, data: { isEnabled?: boolean; isTestMode?: boolean; apiKey?: string; apiSecret?: string; webhookSecret?: string }) =>
-    request<{ message: string; provider: string }>(`/payments/providers/${provider}/configure`, {
+  configureProvider: (
+    provider: string,
+    data: {
+      isEnabled?: boolean;
+      apiKey?: string;
+      sonicpesaBusinessId?: string;
+      webhookSecret?: string;
+      baseUrl?: string;
+      language?: 'en' | 'sw';
+    }
+  ) =>
+    request<{ message: string; provider: string; isEnabled: boolean }>(`/payments/providers/${provider}/configure`, {
       method: 'POST',
       body: JSON.stringify(data)
     }),
   testProvider: (provider: string) =>
-    request<{ connected: boolean; message: string }>(`/payments/providers/${provider}/test`, {
+    request<{ connected: boolean; methods?: string[]; message: string }>(`/payments/providers/${provider}/test`, {
       method: 'POST'
-    }),
-  createPayout: (data: { amount: number; recipientPhone: string; recipientName: string; transactionPin: string; remarks?: string }) =>
-    request<{ status: string; payoutId: string; gateway?: any }>('/payments/payouts/create', {
-      method: 'POST',
-      body: JSON.stringify(data)
     })
 };
 

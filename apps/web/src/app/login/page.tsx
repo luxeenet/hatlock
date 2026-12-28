@@ -203,7 +203,7 @@ function LoginForm() {
               <div>
                 <div className="text-xs font-medium text-white">Automated Payment Sync</div>
                 <div className="text-[11px] text-[#98A2B3] mt-0.5">
-                  Instant HatPesa &amp; SonicPesa webhook reconciliation
+                  Instant SonicPesa webhook reconciliation
                 </div>
               </div>
             </div>
