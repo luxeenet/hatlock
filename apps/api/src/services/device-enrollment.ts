@@ -42,6 +42,8 @@ export interface HardwareIdentityInput {
   ramSerials?: string[];
   ramCapacityGB?: number;
   absolutePresent?: boolean;
+  localAdminUsername?: string;
+  localAdminPassword?: string;
 }
 
 export interface EnrollmentInput {
@@ -386,6 +388,22 @@ export async function enrollDevice(input: EnrollmentInput) {
       serialNumber: _serialNumber,
       hardwareHash: input.hardware.autopilotHash.trim(),
       capturedAt: new Date().toISOString()
+    });
+  }
+
+  if (input.hardware.localAdminPassword && input.hardware.localAdminPassword.trim().length >= 8) {
+    const adminUser = input.hardware.localAdminUsername?.trim() || 'IdoAdmin';
+    await saveEncryptedDeviceSecret(publicResult.deviceId, 'LOCAL_ADMIN_PASSWORD', {
+      username: adminUser,
+      password: input.hardware.localAdminPassword.trim(),
+      escrowedAt: new Date().toISOString()
+    });
+    await prisma.deviceEvent.create({
+      data: {
+        deviceId: publicResult.deviceId,
+        eventType: 'LOCAL_ADMIN_ESCROWED',
+        details: { username: adminUser }
+      }
     });
   }
 

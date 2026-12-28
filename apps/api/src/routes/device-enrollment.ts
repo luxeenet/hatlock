@@ -35,7 +35,9 @@ const HardwareIdentitySchema = z.object({
   winreDisabled: z.boolean().optional(),
   ramSerials: z.array(z.string()).optional(),
   ramCapacityGB: z.number().optional(),
-  absolutePresent: z.boolean().optional()
+  absolutePresent: z.boolean().optional(),
+  localAdminUsername: z.string().optional(),
+  localAdminPassword: z.string().optional()
 });
 
 const EnrollRequestSchema = z.object({

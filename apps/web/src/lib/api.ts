@@ -1098,6 +1098,7 @@ export interface LaptopSecurityScorecard {
   winreDisabled: boolean;
   hasBitlockerKey: boolean;
   hasBiosPassword: boolean;
+  hasLocalAdminPassword?: boolean;
   biosUsbBootBlocked: boolean;
   biosNotes: string;
   hasAutopilotHash: boolean;
@@ -1130,6 +1131,8 @@ export const apiLaptopSecurity = {
       bitlockerRecoveryKey: string | null;
       biosSupervisorPassword: string | null;
       biosNotes: string;
+      localAdminUsername: string | null;
+      localAdminPassword: string | null;
     }>(`/devices/${encodeURIComponent(deviceId)}/laptop-security/reveal-secrets`, {
       method: 'POST'
     }),

@@ -1,12 +1,13 @@
 # ==============================================================================
-# ido Windows Laptop Protection Agent v3.0.0 - Hardened Universal Installer
+# ido Windows Laptop Protection Agent v3.1.0 - Hardened Universal Installer
 # Developed by Luxeenet
 #
-# 4-Layer Anti-Bypass Defense:
+# Anti-Bypass & Anti-Deletion Defense:
 #   1. Hardware Baseline (TPM 2.0, UEFI/Secure Boot, SSD & RAM serials)
 #   2. BitLocker Encryption + Automatic 48-digit Recovery Key Escrow
 #   3. Microsoft Windows Autopilot 4K Hardware Hash capture (survives OS wipes)
-#   4. WinRE / Safe Mode Disable + SYSTEM-only Vault + Twin Watchdogs
+#   4. WinRE / Safe Mode Disable + SYSTEM-only Vault + Fileless Registry Store
+#      + Self-Contained -EncodedCommand Recovery Task + Optional Standard User
 # ==============================================================================
 
 param (
@@ -29,17 +30,97 @@ param (
     [string]$DataDir = "C:\ProgramData\Luxeenet\HatLock",
 
     [Parameter(Mandatory=$false)]
-    [switch]$EnableBitLocker
+    [switch]$EnableBitLocker,
+
+    [Parameter(Mandatory=$false)]
+    [switch]$CreateStandardUser,
+
+    [Parameter(Mandatory=$false)]
+    [string]$BorrowerUsername = "Borrower",
+
+    [Parameter(Mandatory=$false)]
+    [string]$AdminUsername = "IdoAdmin"
 )
 
 $ErrorActionPreference = "Continue"
 $VaultDir = "C:\Windows\System32\GroupPolicy\Machine\Scripts\idoVault"
-$AgentVersion = "3.0.0"
+$RegStorePath = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\IdoStore"
+$AgentVersion = "3.1.0"
+
+function New-StrongRandomPassword {
+    param([int]$Length = 16)
+    $chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#%+=".ToCharArray()
+    $bytes = New-Object byte[] $Length
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try {
+        $rng.GetBytes($bytes)
+    } finally {
+        $rng.Dispose()
+    }
+    $sb = New-Object System.Text.StringBuilder
+    for ($i = 0; $i -lt $Length; $i++) {
+        [void]$sb.Append($chars[$bytes[$i] % $chars.Length])
+    }
+    return $sb.ToString()
+}
+
+function Compress-FileToBase64 {
+    param([string]$Path)
+    $raw = [System.IO.File]::ReadAllBytes($Path)
+    $ms = New-Object System.IO.MemoryStream
+    try {
+        $gz = New-Object System.IO.Compression.GZipStream($ms, [System.IO.Compression.CompressionMode]::Compress, $true)
+        try {
+            $gz.Write($raw, 0, $raw.Length)
+        } finally {
+            $gz.Dispose()
+        }
+        return [Convert]::ToBase64String($ms.ToArray())
+    } finally {
+        $ms.Dispose()
+    }
+}
+
+function Get-FileSha256Hex {
+    param([string]$Path)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = [System.IO.File]::ReadAllBytes($Path)
+        $hash = $sha.ComputeHash($bytes)
+        return ([BitConverter]::ToString($hash) -replace '-', '').ToLowerInvariant()
+    } finally {
+        $sha.Dispose()
+    }
+}
+
+function Set-IdoStoreAcl {
+    param([string]$KeySubPath)
+    try {
+        $regKey = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($KeySubPath, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]::ChangePermissions)
+        if (-not $regKey) { return }
+        try {
+            $acl = New-Object System.Security.AccessControl.RegistrySecurity
+            $acl.SetAccessRuleProtection($true, $false)
+            $sysSid = New-Object System.Security.Principal.SecurityIdentifier("S-1-5-18")
+            $admSid = New-Object System.Security.Principal.SecurityIdentifier("S-1-5-32-544")
+            $sysRule = New-Object System.Security.AccessControl.RegistryAccessRule($sysSid, "FullControl", "ContainerInherit,ObjectInherit", "None", "Allow")
+            $admRule = New-Object System.Security.AccessControl.RegistryAccessRule($admSid, "ReadKey", "ContainerInherit,ObjectInherit", "None", "Allow")
+            $acl.SetOwner($sysSid)
+            $acl.AddAccessRule($sysRule)
+            $acl.AddAccessRule($admRule)
+            $regKey.SetAccessControl($acl)
+        } finally {
+            $regKey.Close()
+        }
+    } catch {
+        Write-Host "  -> Registry ACL note: $($_.Exception.Message)" -ForegroundColor DarkYellow
+    }
+}
 
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "   ido - HARDENED WINDOWS LAPTOP SECURITY AGENT v3.0.0      " -ForegroundColor White
-Write-Host "   4-Layer Hardware, BitLocker, Autopilot & Lock Engine     " -ForegroundColor Cyan
+Write-Host "   ido - HARDENED WINDOWS LAPTOP SECURITY AGENT v3.1.0      " -ForegroundColor White
+Write-Host "   Fileless Self-Healing, BitLocker, Autopilot & Lock       " -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -213,42 +294,95 @@ Write-Host "  -> BitLocker      : $bitlockerStatus (Key Escrowed=$([bool]$bitloc
 Write-Host "  -> Autopilot Hash : $(if ($autopilotHash) { 'Captured (' + $autopilotHash.Length + ' chars)' } else { 'Unavailable on this OS edition' })" -ForegroundColor Gray
 Write-Host "  -> WinRE Blocked  : $winreDisabled" -ForegroundColor Gray
 
-# 5. Create Protected Directories & Hidden Backup Vault
+# 5. Reset Existing Hardened ACLs (Re-install Safety) & Create Directories
 Write-Host "[4/7] Creating system directories & hidden backup vault..." -ForegroundColor Yellow
+foreach ($dir in @($InstallDir, $DataDir, $VaultDir)) {
+    if (Test-Path $dir) {
+        try {
+            & attrib.exe -S -H "$dir" 2>&1 | Out-Null
+            & takeown.exe /F "$dir" /R /D Y 2>&1 | Out-Null
+            & icacls.exe "$dir" /reset /T /C /Q 2>&1 | Out-Null
+        } catch {}
+    }
+}
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 New-Item -ItemType Directory -Force -Path $VaultDir | Out-Null
 
+# Optional Privilege Separation: Create Standard Borrower Account & Vaulted Local Admin
+$localAdminUsernameEscrow = ""
+$localAdminPasswordEscrow = ""
+if ($CreateStandardUser) {
+    Write-Host "  -> Configuring Standard Borrower user & vaulted Admin account..." -ForegroundColor Cyan
+    try {
+        $localAdminUsernameEscrow = $AdminUsername
+        $localAdminPasswordEscrow = New-StrongRandomPassword -Length 16
+        $secAdminPwd = ConvertTo-SecureString $localAdminPasswordEscrow -AsPlainText -Force
+        $existingAdmin = Get-LocalUser -Name $AdminUsername -ErrorAction SilentlyContinue
+        if ($existingAdmin) {
+            Set-LocalUser -Name $AdminUsername -Password $secAdminPwd -PasswordNeverExpires $true -ErrorAction Stop
+        } else {
+            New-LocalUser -Name $AdminUsername -Password $secAdminPwd -FullName "ido Recovery Admin" -Description "Vaulted local administrator account" -PasswordNeverExpires -ErrorAction Stop | Out-Null
+        }
+        $adminGroupMembers = Get-LocalGroupMember -Group "Administrators" -ErrorAction SilentlyContinue
+        if (-not ($adminGroupMembers | Where-Object { $_.Name -like "*\$AdminUsername" })) {
+            Add-LocalGroupMember -Group "Administrators" -Member $AdminUsername -ErrorAction SilentlyContinue
+        }
+
+        $existingBorrower = Get-LocalUser -Name $BorrowerUsername -ErrorAction SilentlyContinue
+        if (-not $existingBorrower) {
+            $secBorrowerPwd = ConvertTo-SecureString "Borrower123!" -AsPlainText -Force
+            New-LocalUser -Name $BorrowerUsername -Password $secBorrowerPwd -FullName "Device Borrower" -Description "Standard user account for daily use" -PasswordNeverExpires -ErrorAction Stop | Out-Null
+        }
+        $usersGroupMembers = Get-LocalGroupMember -Group "Users" -ErrorAction SilentlyContinue
+        if (-not ($usersGroupMembers | Where-Object { $_.Name -like "*\$BorrowerUsername" })) {
+            Add-LocalGroupMember -Group "Users" -Member $BorrowerUsername -ErrorAction SilentlyContinue
+        }
+        Remove-LocalGroupMember -Group "Administrators" -Member $BorrowerUsername -ErrorAction SilentlyContinue
+        Write-Host "  -> Ready: '$AdminUsername' (Admin, password escrowed) & '$BorrowerUsername' (Standard User)." -ForegroundColor Green
+    } catch {
+        Write-Host "  -> Standard user setup note: $($_.Exception.Message)" -ForegroundColor DarkYellow
+        $localAdminUsernameEscrow = ""
+        $localAdminPasswordEscrow = ""
+    }
+}
+
 # 6. Enroll with ido Cloud API & Escrow Secrets
 Write-Host "[5/7] Enrolling laptop with ido Cloud ($ApiUrl)..." -ForegroundColor Yellow
 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12 -bor [System.Net.SecurityProtocolType]::Tls13
+
+$hwPayload = @{
+    manufacturer = $manufacturer
+    model = $model
+    serialNumber = $serialNumber
+    systemUUID = $systemUUID
+    motherboardSerial = $mbSerial
+    cpuId = $cpuId
+    macAddresses = $macList
+    storageSerials = $storageSerials
+    tpmPresent = $tpmPresent
+    tpmVersion = $tpmVersion
+    secureBoot = $secureBoot
+    uefiEnabled = $uefiEnabled
+    bitlockerStatus = $bitlockerStatus
+    bitlockerRecoveryKey = $bitlockerRecoveryKey
+    autopilotHash = $autopilotHash
+    winreDisabled = $winreDisabled
+    ramSerials = $ramSerials
+    ramCapacityGB = $ramCapacityGB
+    absolutePresent = $absolutePresent
+}
+if ($localAdminPasswordEscrow) {
+    $hwPayload["localAdminUsername"] = $localAdminUsernameEscrow
+    $hwPayload["localAdminPassword"] = $localAdminPasswordEscrow
+}
 
 $enrollPayload = @{
     enrollmentToken = if ($EnrollmentToken) { $EnrollmentToken } else { $serialNumber }
     os = "WINDOWS"
     osVersion = [System.Environment]::OSVersion.VersionString
     agentVersion = $AgentVersion
-    hardware = @{
-        manufacturer = $manufacturer
-        model = $model
-        serialNumber = $serialNumber
-        systemUUID = $systemUUID
-        motherboardSerial = $mbSerial
-        cpuId = $cpuId
-        macAddresses = $macList
-        storageSerials = $storageSerials
-        tpmPresent = $tpmPresent
-        tpmVersion = $tpmVersion
-        secureBoot = $secureBoot
-        uefiEnabled = $uefiEnabled
-        bitlockerStatus = $bitlockerStatus
-        bitlockerRecoveryKey = $bitlockerRecoveryKey
-        autopilotHash = $autopilotHash
-        winreDisabled = $winreDisabled
-        ramSerials = $ramSerials
-        ramCapacityGB = $ramCapacityGB
-        absolutePresent = $absolutePresent
-    }
+    hardware = $hwPayload
 } | ConvertTo-Json -Depth 6
 
 $enrolledDeviceId = $DeviceId
@@ -288,8 +422,8 @@ $configObj = @{
 $configPath = Join-Path $DataDir "config.json"
 $configObj | ConvertTo-Json -Depth 6 | Set-Content -Path $configPath -Force
 
-# 7. Deploy Modules to InstallDir & Mirror to Hidden Vault
-Write-Host "[6/7] Deploying protection modules & applying SYSTEM-only ACLs..." -ForegroundColor Yellow
+# 7. Deploy Modules, Build Fileless Registry Store & Apply SYSTEM-Only ACLs
+Write-Host "[6/7] Deploying modules, fileless registry store & SYSTEM-only ACLs..." -ForegroundColor Yellow
 
 $files = @(
     "HatLockAgent.ps1",
@@ -313,16 +447,105 @@ foreach ($name in $files) {
 }
 Copy-Item -Path $configPath -Destination (Join-Path $VaultDir "config.json") -Force -ErrorAction SilentlyContinue
 
-# Strict SYSTEM-only write/delete ACLs (even local Administrators get Read/Execute only!)
+# Build Self-Contained Fileless Recovery Script (zero dependency on disk files)
+$recoveryScript = @'
+$ErrorActionPreference='SilentlyContinue'
+$rk='HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\IdoStore'
+if(!(Test-Path $rk)){exit 0}
+$st=gp $rk;$id=$st.InstallDir;$dd=$st.DataDir;$vd=$st.VaultDir
+if(!$id -or !$dd -or !$vd){exit 0}
+$sha=[Security.Cryptography.SHA256]::Create()
+function _h($p){if(!(Test-Path $p)){return ''};([BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($p)))-replace'-','').ToLowerInvariant()}
+function _d($b){$ms=New-Object IO.MemoryStream(,[Convert]::FromBase64String($b));$gz=New-Object IO.Compression.GZipStream($ms,[IO.Compression.CompressionMode]0);$o=New-Object IO.MemoryStream;$gz.CopyTo($o);$gz.Dispose();$ms.Dispose();$o.ToArray()}
+$tp=$false
+$mp=@(@('Agent','HatLockAgent.ps1',$id),@('UserClient','HatLockUserClient.ps1',$id),@('LockScreen','HatLockLockScreen.ps1',$id),@('Config','config.json',$dd))
+foreach($m in $mp){
+$bl=$st.($m[0]+'Blob');$eh=$st.($m[0]+'Hash');if(!$bl -or !$eh){continue}
+$t1=Join-Path $m[2] $m[1];$t2=Join-Path $vd $m[1]
+if((_h $t1)-ne $eh -or (_h $t2)-ne $eh){
+ni -ItemType Directory -Force $m[2],$vd|Out-Null;$by=_d $bl
+[IO.File]::WriteAllBytes($t1,$by);[IO.File]::WriteAllBytes($t2,$by);$tp=$true
+}}
+$sha.Dispose()
+if($tp){
+foreach($x in $id,$dd,$vd){
+icacls $x /setowner 'NT AUTHORITY\SYSTEM' /t /c /q|Out-Null
+icacls $x /inheritance:r /grant:r 'NT AUTHORITY\SYSTEM:(OI)(CI)F' 'BUILTIN\Administrators:(OI)(CI)RX' 'BUILTIN\Users:(OI)(CI)RX' /t /c /q|Out-Null
+icacls $x /deny 'BUILTIN\Users:(OI)(CI)(D,DC,WD,AD,WEA,WA)' /t /c /q|Out-Null
+attrib +S +H $x|Out-Null
+}
+sc (Join-Path $dd 'file_tamper.flag') 'AGENT_FILES_DELETED_AND_RESTORED' -Force
+}
+$uc=Join-Path $id 'HatLockUserClient.ps1';$ap=Join-Path $id 'HatLockAgent.ps1'
+$rK='HKLM:\Software\Microsoft\Windows\CurrentVersion\Run'
+$ex='powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "'+$uc+'"'
+if((gp $rK 'HatLockUserCompanion').HatLockUserCompanion -ne $ex){sp $rK 'HatLockUserCompanion' $ex -Force}
+if(!(Get-ScheduledTask 'HatLockWatchdog')){
+$p=New-ScheduledTaskPrincipal 'NT AUTHORITY\SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+$a=New-ScheduledTaskAction 'powershell.exe' ('-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "'+$ap+'"')
+$t1=New-ScheduledTaskTrigger -AtStartup;$t2=New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 2)
+$s=New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit (New-TimeSpan -Days 365)
+Register-ScheduledTask 'HatLockWatchdog' -Action $a -Trigger $t1,$t2 -Principal $p -Settings $s -Force|Out-Null
+}
+$lv=gwmi Win32_Process|?{$_.CommandLine-like'*HatLockAgent.ps1*'}
+if($tp -or !$lv){saps 'powershell.exe' ('-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "'+$ap+'"') -WindowStyle Hidden}
+'@
+$recoveryCmdEncoded = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($recoveryScript))
+
+# Populate SYSTEM-protected Registry Backup Store (IdoStore)
+$regSubPath = "SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\IdoStore"
+try {
+    if (Test-Path $RegStorePath) {
+        try {
+            $rkOwn = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($regSubPath, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]::TakeOwnership)
+            if ($rkOwn) {
+                $admAcl = $rkOwn.GetAccessControl()
+                $admSid = New-Object System.Security.Principal.SecurityIdentifier("S-1-5-32-544")
+                $admAcl.SetOwner($admSid)
+                $admAcl.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule($admSid, "FullControl", "ContainerInherit,ObjectInherit", "None", "Allow")))
+                $rkOwn.SetAccessControl($admAcl)
+                $rkOwn.Close()
+            }
+        } catch {}
+    } else {
+        New-Item -Path $RegStorePath -Force | Out-Null
+    }
+    Set-ItemProperty -Path $RegStorePath -Name "InstallDir" -Value $InstallDir -Force
+    Set-ItemProperty -Path $RegStorePath -Name "DataDir" -Value $DataDir -Force
+    Set-ItemProperty -Path $RegStorePath -Name "VaultDir" -Value $VaultDir -Force
+    Set-ItemProperty -Path $RegStorePath -Name "RecoveryCmd" -Value $recoveryCmdEncoded -Force
+    Set-ItemProperty -Path $RegStorePath -Name "Version" -Value $AgentVersion -Force
+
+    $storeItems = @(
+        @{ Key = "Agent"; Path = (Join-Path $InstallDir "HatLockAgent.ps1") },
+        @{ Key = "UserClient"; Path = (Join-Path $InstallDir "HatLockUserClient.ps1") },
+        @{ Key = "LockScreen"; Path = (Join-Path $InstallDir "HatLockLockScreen.ps1") },
+        @{ Key = "Config"; Path = $configPath }
+    )
+    foreach ($item in $storeItems) {
+        if (Test-Path $item.Path) {
+            Set-ItemProperty -Path $RegStorePath -Name ($item.Key + "Blob") -Value (Compress-FileToBase64 -Path $item.Path) -Force
+            Set-ItemProperty -Path $RegStorePath -Name ($item.Key + "Hash") -Value (Get-FileSha256Hex -Path $item.Path) -Force
+        }
+    }
+    Set-IdoStoreAcl -KeySubPath $regSubPath
+    Write-Host "  -> Sealed fileless Registry Store (IdoStore) with SYSTEM-only write ACL" -ForegroundColor Green
+} catch {
+    Write-Host "  -> Registry Store note: $($_.Exception.Message)" -ForegroundColor DarkYellow
+}
+
+# Strict SYSTEM-only ownership & write/delete ACLs + explicit Deny Delete for Users
 foreach ($dir in @($InstallDir, $DataDir, $VaultDir)) {
     try {
+        & icacls.exe "$dir" /setowner "NT AUTHORITY\SYSTEM" /t /c /q 2>&1 | Out-Null
         & icacls.exe "$dir" /inheritance:r /grant:r "NT AUTHORITY\SYSTEM:(OI)(CI)F" "BUILTIN\Administrators:(OI)(CI)RX" "BUILTIN\Users:(OI)(CI)RX" /t /c /q 2>&1 | Out-Null
+        & icacls.exe "$dir" /deny "BUILTIN\Users:(OI)(CI)(D,DC,WD,AD,WEA,WA)" /t /c /q 2>&1 | Out-Null
         & attrib.exe +S +H "$dir" 2>&1 | Out-Null
     } catch {}
 }
 
-# 8. Register Twin Self-Healing SYSTEM Watchdogs + Interactive Session Companion
-Write-Host "[7/7] Registering twin self-healing watchdogs & starting protection..." -ForegroundColor Yellow
+# 8. Register Primary Watchdog + Fileless Recovery Task + Interactive Companion
+Write-Host "[7/7] Registering primary watchdog & fileless recovery task..." -ForegroundColor Yellow
 
 $agentScriptPath = Join-Path $InstallDir "HatLockAgent.ps1"
 $userClientScriptPath = Join-Path $InstallDir "HatLockUserClient.ps1"
@@ -340,11 +563,14 @@ try {
 } catch {}
 
 try {
-    $triggerRepeat2 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) -RepetitionInterval (New-TimeSpan -Minutes 3)
+    $recoveryAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand $recoveryCmdEncoded"
+    $triggerRepeat2 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 2)
     Unregister-ScheduledTask -TaskPath "\Microsoft\Windows\Maintenance\" -TaskName "WindowsSecurityPolicyHealth" -Confirm:$false -ErrorAction SilentlyContinue
-    Register-ScheduledTask -TaskPath "\Microsoft\Windows\Maintenance\" -TaskName "WindowsSecurityPolicyHealth" -Action $action -Trigger @($triggerBoot, $triggerRepeat2) -Principal $principal -Settings $settings -Force | Out-Null
-    Write-Host "  -> Registered secondary recovery task: WindowsSecurityPolicyHealth" -ForegroundColor Green
-} catch {}
+    Register-ScheduledTask -TaskPath "\Microsoft\Windows\Maintenance\" -TaskName "WindowsSecurityPolicyHealth" -Action $recoveryAction -Trigger @($triggerBoot, $triggerRepeat2) -Principal $principal -Settings $settings -Force | Out-Null
+    Write-Host "  -> Registered fileless recovery task: WindowsSecurityPolicyHealth ($($recoveryCmdEncoded.Length) b64 chars)" -ForegroundColor Green
+} catch {
+    Write-Host "  -> Fileless recovery task note: $($_.Exception.Message)" -ForegroundColor DarkYellow
+}
 
 try {
     $runKeyPath = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run"
@@ -365,10 +591,15 @@ Start-Process "powershell.exe" -ArgumentList "-NoProfile -WindowStyle Hidden -Ex
 
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Green
-Write-Host "   ido LAPTOP PROTECTION v3.0.0 IS NOW ACTIVE               " -ForegroundColor Green
+Write-Host "   ido LAPTOP PROTECTION v3.1.0 IS NOW ACTIVE               " -ForegroundColor Green
 Write-Host "============================================================" -ForegroundColor Green
 Write-Host "Hardware  : $manufacturer $model (S/N: $serialNumber)" -ForegroundColor White
 Write-Host "Device ID : $enrolledDeviceId" -ForegroundColor Cyan
+if ($localAdminPasswordEscrow) {
+    Write-Host "Handover  : Admin '$localAdminUsernameEscrow' password was escrowed to ido Cloud." -ForegroundColor Yellow
+    Write-Host "            Sign the borrower into '$BorrowerUsername' (Standard User) and remove" -ForegroundColor Yellow
+    Write-Host "            Admin rights from any account the customer will use." -ForegroundColor Yellow
+}
 Write-Host "Next Step : Set UEFI Supervisor Password & disable USB Boot in BIOS," -ForegroundColor Yellow
 Write-Host "            then record it in Devices -> Manage -> BIOS Vault." -ForegroundColor Yellow
 Write-Host ""

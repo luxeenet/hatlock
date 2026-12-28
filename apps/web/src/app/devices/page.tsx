@@ -126,6 +126,7 @@ export default function DevicesPage() {
   const [laptopScorecard, setLaptopScorecard] = useState<LaptopSecurityScorecard | null>(null);
   const [loadingLaptopScorecard, setLoadingLaptopScorecard] = useState(false);
   const [enableBitLockerFlag, setEnableBitLockerFlag] = useState(true);
+  const [createStandardUserFlag, setCreateStandardUserFlag] = useState(true);
   const [biosPasswordInput, setBiosPasswordInput] = useState('');
   const [biosUsbBlockedInput, setBiosUsbBlockedInput] = useState(false);
   const [biosNotesInput, setBiosNotesInput] = useState('');
@@ -134,6 +135,8 @@ export default function DevicesPage() {
     bitlockerRecoveryKey: string | null;
     biosSupervisorPassword: string | null;
     biosNotes: string;
+    localAdminUsername?: string | null;
+    localAdminPassword?: string | null;
   } | null>(null);
   const [revealingSecrets, setRevealingSecrets] = useState(false);
   const [releasingLaptop, setReleasingLaptop] = useState(false);
@@ -1824,10 +1827,22 @@ export default function DevicesPage() {
               )}
 
               {/* ----------------- WINDOWS ONBOARDING & 4-LAYER SECURITY ----------------- */}
-              {provisioningDevice.currentOS === 'WINDOWS' && (
+              {provisioningDevice.currentOS === 'WINDOWS' && (() => {
+                const psFlags = [
+                  enableBitLockerFlag ? '-EnableBitLocker' : '',
+                  createStandardUserFlag ? '-CreateStandardUser' : ''
+                ].filter(Boolean).join(' ');
+                const psBaseUrl = `${API_BASE}/downloads/windows/install.ps1?deviceId=${provisioningDevice.id}`;
+                const psCommand = psFlags
+                  ? `powershell -ExecutionPolicy Bypass -Command "$s=irm '${psBaseUrl}'; & ([scriptblock]::Create($s)) ${psFlags}"`
+                  : `powershell -ExecutionPolicy Bypass -Command "irm '${psBaseUrl}' | iex"`;
+                const tamperEvents = (laptopScorecard?.recentEvents || []).filter(
+                  (e) => e.eventType === 'HARDWARE_TAMPER_DETECTED' || e.eventType === 'SSD_CHANGE_DETECTED'
+                );
+                return (
                 <div className="space-y-3.5">
                   <div className="text-[#344054] leading-relaxed text-[11.5px]">
-                    Deploy the hardened <strong>ido v3.0.0</strong> laptop agent with TPM 2.0, BitLocker key escrow, Autopilot 4K hash capture, WinRE reset blocking, and twin SYSTEM watchdogs:
+                    Deploy the hardened <strong>ido v3.1.0</strong> laptop agent with fileless registry self-healing, standard-user lockdown, BitLocker key escrow, Autopilot 4K hash capture, and WinRE reset blocking:
                   </div>
 
                   {/* Installer Command Box */}
@@ -1840,11 +1855,7 @@ export default function DevicesPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          const base = `irm "${API_BASE}/downloads/windows/install.ps1?deviceId=${provisioningDevice.id}"`;
-                          const cmd = enableBitLockerFlag
-                            ? `powershell -ExecutionPolicy Bypass -Command "$s=${base}; & ([scriptblock]::Create($s)) -EnableBitLocker"`
-                            : `powershell -ExecutionPolicy Bypass -Command "${base} | iex"`;
-                          navigator.clipboard.writeText(cmd);
+                          navigator.clipboard.writeText(psCommand);
                           setCopiedScript(true);
                           setTimeout(() => setCopiedScript(false), 3000);
                         }}
@@ -1863,10 +1874,17 @@ export default function DevicesPage() {
                       />
                       Auto-enable BitLocker &amp; escrow 48-digit recovery key
                     </label>
+                    <label className="flex items-center gap-2 text-[11px] text-[#344054] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={createStandardUserFlag}
+                        onChange={(e) => setCreateStandardUserFlag(e.target.checked)}
+                        className="rounded border-[#D0D5DD]"
+                      />
+                      Create Standard Borrower account &amp; vault Local Admin password (blocks file deletion)
+                    </label>
                     <pre className="p-3 bg-[#0C111D] rounded-lg text-emerald-400 font-mono text-[10.5px] overflow-x-auto select-all leading-relaxed border border-[#1D2939]">
-{enableBitLockerFlag
-  ? `powershell -ExecutionPolicy Bypass -Command "$s=irm '${API_BASE}/downloads/windows/install.ps1?deviceId=${provisioningDevice.id}'; & ([scriptblock]::Create($s)) -EnableBitLocker"`
-  : `powershell -ExecutionPolicy Bypass -Command "irm '${API_BASE}/downloads/windows/install.ps1?deviceId=${provisioningDevice.id}' | iex"`}
+{psCommand}
                     </pre>
                   </div>
 
@@ -1924,6 +1942,23 @@ export default function DevicesPage() {
                     )}
                   </div>
 
+                  {tamperEvents.length > 0 && (
+                    <div className="p-3 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] text-[11px] text-[#B42318] space-y-1">
+                      <div className="font-semibold flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        <span>Tamper Alert Detected</span>
+                      </div>
+                      <div className="font-mono text-[10.5px] break-words">
+                        {Array.isArray(tamperEvents[0].details?.reasons)
+                          ? tamperEvents[0].details.reasons.join(', ')
+                          : tamperEvents[0].eventType}
+                      </div>
+                      <div className="text-[10px] opacity-85">
+                        {new Date(tamperEvents[0].createdAt).toLocaleString()}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Autopilot CSV + Reveal Recovery Keys */}
                   <div className="flex flex-wrap items-center gap-2">
                     <button
@@ -1939,7 +1974,12 @@ export default function DevicesPage() {
                     <button
                       type="button"
                       onClick={handleRevealSecrets}
-                      disabled={revealingSecrets || (!laptopScorecard?.hasBitlockerKey && !laptopScorecard?.hasBiosPassword)}
+                      disabled={
+                        revealingSecrets ||
+                        (!laptopScorecard?.hasBitlockerKey &&
+                          !laptopScorecard?.hasBiosPassword &&
+                          !laptopScorecard?.hasLocalAdminPassword)
+                      }
                       className="btn-secondary disabled:opacity-50"
                     >
                       <Key className="w-3.5 h-3.5" />
@@ -1955,6 +1995,14 @@ export default function DevicesPage() {
                       </div>
                       <div className="font-mono break-all">
                         BIOS Supervisor: <strong>{revealedSecrets.biosSupervisorPassword || 'Not vaulted'}</strong>
+                      </div>
+                      <div className="font-mono break-all">
+                        Local Admin:{' '}
+                        <strong>
+                          {revealedSecrets.localAdminUsername && revealedSecrets.localAdminPassword
+                            ? `${revealedSecrets.localAdminUsername} / ${revealedSecrets.localAdminPassword}`
+                            : 'Not escrowed'}
+                        </strong>
                       </div>
                     </div>
                   )}
@@ -2074,7 +2122,8 @@ export default function DevicesPage() {
                     </button>
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
               {/* ----------------- LINUX ONBOARDING ----------------- */}
               {provisioningDevice.currentOS === 'LINUX' && (

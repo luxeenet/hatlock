@@ -463,7 +463,7 @@ export async function deviceRoutes(server: FastifyInstance) {
         identity: true,
         heartbeats: { orderBy: { receivedAt: 'desc' }, take: 1 },
         events: {
-          where: { eventType: { in: ['HARDWARE_TAMPER_DETECTED', 'SSD_CHANGE_DETECTED', 'OS_CHANGED', 'BITLOCKER_ESCROWED'] } },
+          where: { eventType: { in: ['HARDWARE_TAMPER_DETECTED', 'SSD_CHANGE_DETECTED', 'OS_CHANGED', 'BITLOCKER_ESCROWED', 'LOCAL_ADMIN_ESCROWED'] } },
           orderBy: { occurredAt: 'desc' },
           take: 10
         }
@@ -479,9 +479,10 @@ export async function deviceRoutes(server: FastifyInstance) {
     const bitlockerEncrypted = /encrypt|on|protected|active|full/i.test(bitlockerStatus);
     const winreDisabled = Boolean(latestHbMeta.winreDisabled);
 
-    const [hasBitlockerKey, hasAutopilotHash, biosMeta] = await Promise.all([
+    const [hasBitlockerKey, hasAutopilotHash, hasLocalAdminPassword, biosMeta] = await Promise.all([
       hasActiveDeviceSecret(device.id, 'BITLOCKER_RECOVERY_KEY'),
       hasActiveDeviceSecret(device.id, 'AUTOPILOT_HARDWARE_HASH'),
+      hasActiveDeviceSecret(device.id, 'LOCAL_ADMIN_PASSWORD'),
       readEncryptedDeviceSecret<{ supervisorPassword?: string; biosUsbBootBlocked?: boolean; notes?: string }>(
         device.id,
         'BIOS_SUPERVISOR_PASSWORD'
@@ -511,6 +512,7 @@ export async function deviceRoutes(server: FastifyInstance) {
       winreDisabled,
       hasBitlockerKey,
       hasBiosPassword,
+      hasLocalAdminPassword,
       biosUsbBootBlocked,
       biosNotes: biosMeta?.notes || '',
       hasAutopilotHash,
@@ -598,9 +600,10 @@ export async function deviceRoutes(server: FastifyInstance) {
       return reply.status(404).send({ error: 'DEVICE_NOT_FOUND', message: 'Device not found' });
     }
 
-    const [bl, bios] = await Promise.all([
+    const [bl, bios, localAdmin] = await Promise.all([
       readEncryptedDeviceSecret<{ recoveryKey?: string }>(device.id, 'BITLOCKER_RECOVERY_KEY'),
-      readEncryptedDeviceSecret<{ supervisorPassword?: string; notes?: string }>(device.id, 'BIOS_SUPERVISOR_PASSWORD')
+      readEncryptedDeviceSecret<{ supervisorPassword?: string; notes?: string }>(device.id, 'BIOS_SUPERVISOR_PASSWORD'),
+      readEncryptedDeviceSecret<{ username?: string; password?: string }>(device.id, 'LOCAL_ADMIN_PASSWORD')
     ]);
 
     await auditLog({
@@ -616,7 +619,9 @@ export async function deviceRoutes(server: FastifyInstance) {
     return reply.send({
       bitlockerRecoveryKey: bl?.recoveryKey || null,
       biosSupervisorPassword: bios?.supervisorPassword || null,
-      biosNotes: bios?.notes || ''
+      biosNotes: bios?.notes || '',
+      localAdminUsername: localAdmin?.username || null,
+      localAdminPassword: localAdmin?.password || null
     });
   });
 

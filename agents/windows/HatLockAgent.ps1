@@ -1,11 +1,12 @@
-# ==============================================================================
-# ido Windows Security & Anti-Bypass Watchdog Daemon v3.0.0
+﻿# ==============================================================================
+# ido Windows Security & Anti-Bypass Watchdog Daemon v3.1.0
 # Developed by Luxeenet
 #
 # Runs as NT AUTHORITY\SYSTEM:
 #   - Self-heals deleted scripts/config/tasks from hidden SYSTEM-only idoVault
+#     and mutually maintains the fileless IdoStore recovery task
 #   - Keeps Windows Factory Reset (WinRE) disabled while financed
-#   - Detects SSD / RAM swap tampering and reports to ido Cloud
+#   - Detects SSD / RAM swap & deleted-file tampering and reports to ido Cloud
 #   - Verifies ECDSA P-256 signed commands & signed policy leases
 #   - Enforces offline grace-period auto-lock & supports Permanent release
 # ==============================================================================
@@ -28,11 +29,13 @@ public static extern bool LockWorkStation();
     } catch {}
 }
 
-$AgentVersion = "3.0.0"
+$AgentVersion = "3.1.0"
 $InstallDir = "C:\Program Files\Luxeenet\HatLock"
 $DataDir = "C:\ProgramData\Luxeenet\HatLock"
 $VaultDir = "C:\Windows\System32\GroupPolicy\Machine\Scripts\idoVault"
+$RegStorePath = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\IdoStore"
 $FlagPath = Join-Path $DataDir "restricted.flag"
+$TamperFlagPath = Join-Path $DataDir "file_tamper.flag"
 $RestrictionJsonPath = Join-Path $DataDir "restriction.json"
 $OfflineStatePath = Join-Path $DataDir "offline_state.json"
 $NoncesLogPath = Join-Path $DataDir "executed_nonces.log"
@@ -86,6 +89,20 @@ function Restore-FromVault {
             $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit (New-TimeSpan -Days 365)
             Register-ScheduledTask -TaskName "HatLockWatchdog" -Action $action -Trigger @($t1, $t2) -Principal $principal -Settings $settings -Force | Out-Null
             Write-AgentLog "Self-healed HatLockWatchdog scheduled task" "WARN"
+        }
+
+        # Mutually re-register fileless secondary recovery task if deleted
+        if (-not (Get-ScheduledTask -TaskPath "\Microsoft\Windows\Maintenance\" -TaskName "WindowsSecurityPolicyHealth" -ErrorAction SilentlyContinue)) {
+            $recCmd = (Get-ItemProperty -Path $RegStorePath -Name "RecoveryCmd" -ErrorAction SilentlyContinue).RecoveryCmd
+            if ($recCmd) {
+                $principal = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+                $recAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand $recCmd"
+                $t1 = New-ScheduledTaskTrigger -AtStartup
+                $t2 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 2)
+                $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit (New-TimeSpan -Days 365)
+                Register-ScheduledTask -TaskPath "\Microsoft\Windows\Maintenance\" -TaskName "WindowsSecurityPolicyHealth" -Action $recAction -Trigger @($t1, $t2) -Principal $principal -Settings $settings -Force | Out-Null
+                Write-AgentLog "Self-healed fileless WindowsSecurityPolicyHealth recovery task" "WARN"
+            }
         }
     } catch {}
 }
@@ -228,15 +245,22 @@ function Complete-OwnershipRelease {
     Write-AgentLog "Ownership released — restoring Windows recovery settings and cleaning up agent." "INFO"
     Set-UserShellRestrictions -Lock $false
     if (Test-Path $FlagPath) { Remove-Item -Path $FlagPath -Force -ErrorAction SilentlyContinue }
+    if (Test-Path $TamperFlagPath) { Remove-Item -Path $TamperFlagPath -Force -ErrorAction SilentlyContinue }
     if (Test-Path $RestrictionJsonPath) { Remove-Item -Path $RestrictionJsonPath -Force -ErrorAction SilentlyContinue }
     try {
+        if (Test-Path $RegStorePath) { Remove-Item -Path $RegStorePath -Recurse -Force -ErrorAction SilentlyContinue }
         & reagentc.exe /enable 2>&1 | Out-Null
         & bcdedit.exe /set "{current}" recoveryenabled yes 2>&1 | Out-Null
         Unregister-ScheduledTask -TaskName "HatLockWatchdog" -Confirm:$false -ErrorAction SilentlyContinue
         Unregister-ScheduledTask -TaskPath "\Microsoft\Windows\Maintenance\" -TaskName "WindowsSecurityPolicyHealth" -Confirm:$false -ErrorAction SilentlyContinue
         Remove-ItemProperty -Path "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "HatLockUserCompanion" -ErrorAction SilentlyContinue
+        foreach ($dir in @($InstallDir, $DataDir, $VaultDir)) {
+            if (Test-Path $dir) {
+                & attrib.exe -S -H "$dir" 2>&1 | Out-Null
+                & icacls.exe "$dir" /reset /t /c /q 2>&1 | Out-Null
+            }
+        }
         if (Test-Path $VaultDir) {
-            & attrib.exe -S -H "$VaultDir" 2>&1 | Out-Null
             Remove-Item -Recurse -Force $VaultDir -ErrorAction SilentlyContinue
         }
     } catch {}
@@ -291,6 +315,9 @@ function Get-HardwarePosture {
         if ([math]::Abs($ramGB - [double]$Config.ramCapacityGB) -ge 1) {
             $reasons += "RAM_CAPACITY_CHANGED"
         }
+    }
+    if (Test-Path $TamperFlagPath) {
+        $reasons += "AGENT_FILES_DELETED_AND_RESTORED"
     }
 
     return @{
@@ -368,6 +395,9 @@ while ($true) {
         $hbResponse = $null
         try {
             $hbResponse = Invoke-RestMethod -Uri "$apiUrl/api/v1/agent/heartbeat" -Method POST -Headers $authHeaders -Body $hbBody -ContentType "application/json" -TimeoutSec 10
+            if ($hbResponse -and $hbResponse.status -eq "OK" -and (Test-Path $TamperFlagPath)) {
+                Remove-Item -Path $TamperFlagPath -Force -ErrorAction SilentlyContinue
+            }
         } catch {
             Write-AgentLog "Heartbeat sync note: $_" "DEBUG"
         }

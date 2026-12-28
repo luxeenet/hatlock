@@ -8,7 +8,8 @@ import { encryptOfflineSecret, decryptOfflineSecret } from './offline-unlock.js'
 export type LaptopSecretType =
   | 'BITLOCKER_RECOVERY_KEY'
   | 'BIOS_SUPERVISOR_PASSWORD'
-  | 'AUTOPILOT_HARDWARE_HASH';
+  | 'AUTOPILOT_HARDWARE_HASH'
+  | 'LOCAL_ADMIN_PASSWORD';
 
 export interface AutopilotCsvRow {
   serialNumber: string;
