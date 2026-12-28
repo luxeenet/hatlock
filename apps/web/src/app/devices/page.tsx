@@ -46,6 +46,12 @@ import {
   AndroidProvisioningProfile,
   API_BASE
 } from '../../lib/api';
+import {
+  OTHER_BRAND_VALUE,
+  POPULAR_FILTER_BRANDS,
+  getBrandsForSelection,
+  getModelsForBrand
+} from '../../lib/device-catalog';
 
 export default function DevicesPage() {
   const [devices, setDevices] = useState<Device[]>([]);
@@ -74,6 +80,7 @@ export default function DevicesPage() {
     condition: 'EXCELLENT',
     notes: ''
   });
+  const [customManufacturer, setCustomManufacturer] = useState('');
 
   // Edit Device Modal
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -344,17 +351,26 @@ export default function DevicesPage() {
     setError(null);
 
     try {
-      if (!deviceForm.serialNumber || !deviceForm.manufacturer || !deviceForm.model) {
-        throw new Error('Please fill in serial number, manufacturer and model.');
+      const resolvedManufacturer =
+        deviceForm.manufacturer === OTHER_BRAND_VALUE
+          ? customManufacturer.trim()
+          : deviceForm.manufacturer.trim();
+
+      if (!deviceForm.serialNumber.trim() || !resolvedManufacturer || !deviceForm.model.trim()) {
+        throw new Error('Please fill in serial number/IMEI, manufacturer, and model.');
       }
 
       const res = await apiDevices.create({
         ...deviceForm,
+        serialNumber: deviceForm.serialNumber.trim(),
+        manufacturer: resolvedManufacturer,
+        model: deviceForm.model.trim(),
         purchasePrice: Number(deviceForm.purchasePrice) || undefined
       });
 
-      setActionSuccess(`Device ${res.device.model} (${res.device.serialNumber}) registered in inventory.`);
+      setActionSuccess(`Device ${res.device.manufacturer} ${res.device.model} (${res.device.serialNumber}) registered in inventory.`);
       setIsRegisterModalOpen(false);
+      setCustomManufacturer('');
       setDeviceForm({
         serialNumber: '',
         manufacturer: 'HP',
@@ -569,17 +585,18 @@ export default function DevicesPage() {
               className="bg-[#F9FAFB] border border-[#D0D5DD] rounded-lg px-2.5 py-1 text-[#344054] focus:outline-none focus:border-[#059669]"
             >
               <option value="ALL">All Manufacturers</option>
-              <option value="HP">HP</option>
-              <option value="Dell">Dell</option>
-              <option value="Lenovo">Lenovo</option>
-              <option value="Samsung">Samsung</option>
-              <option value="Tecno">Tecno</option>
-              <option value="Infinix">Infinix</option>
-              <option value="Apple">Apple</option>
-              <option value="Xiaomi">Xiaomi</option>
-              <option value="OPPO">OPPO</option>
-              <option value="Asus">Asus</option>
-              <option value="Acer">Acer</option>
+              {Array.from(
+                new Set([
+                  ...POPULAR_FILTER_BRANDS,
+                  ...devices.map(d => d.manufacturer).filter(Boolean)
+                ])
+              )
+                .sort((a, b) => a.localeCompare(b))
+                .map(brand => (
+                  <option key={brand} value={brand}>
+                    {brand}
+                  </option>
+                ))}
             </select>
           </div>
 
@@ -1122,10 +1139,21 @@ export default function DevicesPage() {
                     value={deviceForm.deviceType}
                     onChange={e => {
                       const t = e.target.value;
+                      const nextOS =
+                        t === 'SMARTPHONE' || t === 'TABLET'
+                          ? deviceForm.operatingSystem === 'IOS' ? 'IOS' : 'ANDROID'
+                          : deviceForm.operatingSystem === 'LINUX' ? 'LINUX' : 'WINDOWS';
+                      const allowed = getBrandsForSelection(t, nextOS);
+                      const nextBrand =
+                        deviceForm.manufacturer === OTHER_BRAND_VALUE || allowed.includes(deviceForm.manufacturer)
+                          ? deviceForm.manufacturer
+                          : allowed[0];
                       setDeviceForm({
                         ...deviceForm,
                         deviceType: t,
-                        operatingSystem: t === 'SMARTPHONE' || t === 'TABLET' ? 'ANDROID' : 'WINDOWS'
+                        operatingSystem: nextOS,
+                        manufacturer: nextBrand,
+                        model: nextBrand === deviceForm.manufacturer ? deviceForm.model : ''
                       });
                     }}
                     className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
@@ -1141,7 +1169,25 @@ export default function DevicesPage() {
                   <label className="block text-xs font-medium text-[#344054] mb-1">Operating System *</label>
                   <select
                     value={deviceForm.operatingSystem}
-                    onChange={e => setDeviceForm({ ...deviceForm, operatingSystem: e.target.value })}
+                    onChange={e => {
+                      const nextOS = e.target.value;
+                      const nextType =
+                        nextOS === 'ANDROID' || nextOS === 'IOS'
+                          ? (deviceForm.deviceType === 'TABLET' ? 'TABLET' : 'SMARTPHONE')
+                          : (deviceForm.deviceType === 'DESKTOP' ? 'DESKTOP' : 'LAPTOP');
+                      const allowed = getBrandsForSelection(nextType, nextOS);
+                      const nextBrand =
+                        deviceForm.manufacturer === OTHER_BRAND_VALUE || allowed.includes(deviceForm.manufacturer)
+                          ? deviceForm.manufacturer
+                          : allowed[0];
+                      setDeviceForm({
+                        ...deviceForm,
+                        deviceType: nextType,
+                        operatingSystem: nextOS,
+                        manufacturer: nextBrand,
+                        model: nextBrand === deviceForm.manufacturer ? deviceForm.model : ''
+                      });
+                    }}
                     className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
                   >
                     <option value="WINDOWS">Windows (10 / 11)</option>
@@ -1152,46 +1198,96 @@ export default function DevicesPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#344054] mb-1">Manufacturer *</label>
-                  <select
-                    value={deviceForm.manufacturer}
-                    onChange={e => setDeviceForm({ ...deviceForm, manufacturer: e.target.value })}
-                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
-                  >
-                    <optgroup label="Computers">
-                      <option value="HP">HP</option>
-                      <option value="Dell">Dell</option>
-                      <option value="Lenovo">Lenovo</option>
-                      <option value="Asus">Asus</option>
-                      <option value="Acer">Acer</option>
-                    </optgroup>
-                    <optgroup label="Smartphones & Mobile">
-                      <option value="Samsung">Samsung</option>
-                      <option value="Tecno">Tecno</option>
-                      <option value="Infinix">Infinix</option>
-                      <option value="Apple">Apple</option>
-                      <option value="Xiaomi">Xiaomi</option>
-                      <option value="OPPO">OPPO</option>
-                      <option value="Google">Google Pixel</option>
-                      <option value="OnePlus">OnePlus</option>
-                      <option value="Motorola">Motorola</option>
-                    </optgroup>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#344054] mb-1">Model Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={deviceForm.model}
-                    onChange={e => setDeviceForm({ ...deviceForm, model: e.target.value })}
-                    placeholder="e.g. Camon 30 Pro or EliteBook 840"
-                    className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
-                  />
-                </div>
-              </div>
+              {(() => {
+                const brandOptions = getBrandsForSelection(deviceForm.deviceType, deviceForm.operatingSystem);
+                const isCustom = deviceForm.manufacturer === OTHER_BRAND_VALUE;
+                const activeBrand = isCustom ? customManufacturer.trim() : deviceForm.manufacturer;
+                const modelSuggestions = getModelsForBrand(activeBrand);
+
+                return (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-[#344054] mb-1">
+                          Manufacturer * ({brandOptions.length}+ brands)
+                        </label>
+                        <select
+                          value={deviceForm.manufacturer}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setDeviceForm({ ...deviceForm, manufacturer: val, model: '' });
+                            if (val !== OTHER_BRAND_VALUE) setCustomManufacturer('');
+                          }}
+                          className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
+                        >
+                          {brandOptions.map(brand => (
+                            <option key={brand} value={brand}>
+                              {brand}
+                            </option>
+                          ))}
+                          <option value={OTHER_BRAND_VALUE}>Other / Custom Brand…</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#344054] mb-1">Model Name *</label>
+                        <input
+                          type="text"
+                          required
+                          list="device-model-suggestions"
+                          value={deviceForm.model}
+                          onChange={e => setDeviceForm({ ...deviceForm, model: e.target.value })}
+                          placeholder={
+                            modelSuggestions[0]
+                              ? `e.g. ${modelSuggestions[0]}`
+                              : 'e.g. Spark 30 Pro or Galaxy A16'
+                          }
+                          className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
+                        />
+                        <datalist id="device-model-suggestions">
+                          {modelSuggestions.map(m => (
+                            <option key={m} value={m} />
+                          ))}
+                        </datalist>
+                      </div>
+                    </div>
+
+                    {isCustom && (
+                      <div>
+                        <label className="block text-xs font-medium text-[#344054] mb-1">
+                          Custom Manufacturer Name *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={customManufacturer}
+                          onChange={e => setCustomManufacturer(e.target.value)}
+                          placeholder="Enter any phone or laptop brand worldwide"
+                          className="w-full bg-[#F9FAFB] border border-[#EAECF0] rounded-xl px-3 py-2 text-sm text-[#101828] focus:outline-none focus:border-[#059669]"
+                        />
+                      </div>
+                    )}
+
+                    {modelSuggestions.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {modelSuggestions.slice(0, 8).map(model => (
+                          <button
+                            key={model}
+                            type="button"
+                            onClick={() => setDeviceForm({ ...deviceForm, model })}
+                            className={`px-2 py-1 rounded-md text-[11px] font-medium border transition-colors ${
+                              deviceForm.model === model
+                                ? 'bg-[#101828] text-white border-[#101828]'
+                                : 'bg-[#F9FAFB] text-[#475467] border-[#EAECF0] hover:bg-[#F2F4F7]'
+                            }`}
+                          >
+                            {model}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

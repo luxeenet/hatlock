@@ -173,7 +173,7 @@ export async function deviceRoutes(server: FastifyInstance) {
     }
 
     const existing = await prisma.device.findFirst({
-      where: { serialNumber: parse.data.serialNumber, businessId: targetBusinessId }
+      where: { serialNumber: parse.data.serialNumber.trim(), businessId: targetBusinessId }
     });
 
     if (existing) {
@@ -184,14 +184,40 @@ export async function deviceRoutes(server: FastifyInstance) {
     }
 
     const { condition, deviceType, operatingSystem, ...devRest } = parse.data;
+    const cleanSerial = devRest.serialNumber.trim();
+    const cleanManufacturer = devRest.manufacturer.trim();
+    const cleanModel = devRest.model.trim();
+    const effectiveType = (deviceType || 'LAPTOP') as any;
+    const effectiveOS = (operatingSystem || DeviceOS.UNKNOWN) as DeviceOS;
+    const isImeiLike =
+      (effectiveType === 'SMARTPHONE' || effectiveType === 'TABLET' || effectiveOS === DeviceOS.ANDROID) &&
+      /^\d{14,16}$/.test(cleanSerial);
+
     const device = await prisma.device.create({
       data: {
         ...devRest,
+        serialNumber: cleanSerial,
+        manufacturer: cleanManufacturer,
+        model: cleanModel,
         physicalCondition: condition,
-        deviceType: (deviceType || 'LAPTOP') as any,
+        deviceType: effectiveType,
         businessId: targetBusinessId,
         status: DeviceStatus.AVAILABLE,
-        currentOS: (operatingSystem || DeviceOS.UNKNOWN) as DeviceOS
+        currentOS: effectiveOS,
+        ...(isImeiLike
+          ? {
+              identity: {
+                create: {
+                  imei1: cleanSerial,
+                  macAddresses: [],
+                  storageSerials: []
+                }
+              }
+            }
+          : {})
+      },
+      include: {
+        identity: true
       }
     });
 
