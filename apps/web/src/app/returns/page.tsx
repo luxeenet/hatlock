@@ -17,8 +17,13 @@ import {
   ChevronRight
 } from '../../components/SolarIcons';
 import { apiReturns, apiRentals, DeviceReturn, RentalAgreement } from '../../lib/api';
+import { usePermissions } from '../../lib/permissions';
 
 export default function ReturnsPage() {
+  const { hasPermission } = usePermissions();
+  const canCreateReturn = hasPermission('returns:create');
+  const canInspectReturn = hasPermission('returns:inspect');
+
   const [returns, setReturns] = useState<DeviceReturn[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -155,13 +160,15 @@ export default function ReturnsPage() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            onClick={handleOpenInitiateModal}
-            className="btn-danger"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Initiate Return
-          </button>
+          {canCreateReturn && (
+            <button
+              onClick={handleOpenInitiateModal}
+              className="btn-danger"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Initiate Return
+            </button>
+          )}
         </div>
       </div>
 
@@ -237,16 +244,20 @@ export default function ReturnsPage() {
 
                   <div>
                     {ret.status !== 'COMPLETED' ? (
-                      <button
-                        onClick={() => {
-                          setInspectingReturn(ret);
-                          setRefundAmount('250000');
-                        }}
-                        className="btn-primary"
-                      >
-                        <PackageCheck className="w-4 h-4" />
-                        Inspect & Reconcile
-                      </button>
+                      canInspectReturn ? (
+                        <button
+                          onClick={() => {
+                            setInspectingReturn(ret);
+                            setRefundAmount('250000');
+                          }}
+                          className="btn-primary"
+                        >
+                          <PackageCheck className="w-4 h-4" />
+                          Inspect & Reconcile
+                        </button>
+                      ) : (
+                        <span className="badge-warn">Pending Inspection</span>
+                      )
                     ) : (
                       <div className="p-3 rounded-xl bg-[#F9FAFB] border border-[#EAECF0] text-xs font-mono text-[#059669] text-right">
                         Deposit Refunded: TZS {ret.inspection?.refundSecurityDepositTZS?.toLocaleString() || '0'}

@@ -52,8 +52,18 @@ import {
   getBrandsForSelection,
   getModelsForBrand
 } from '../../lib/device-catalog';
+import { usePermissions } from '../../lib/permissions';
 
 export default function DevicesPage() {
+  const { hasPermission } = usePermissions();
+  const canCreateDevice = hasPermission('devices:create');
+  const canUpdateDevice = hasPermission('devices:update');
+  const canDeleteDevice = hasPermission('devices:delete');
+  const canLockDevice = hasPermission('devices:lock');
+  const canUnlockDevice = hasPermission('devices:unlock');
+  const canOfflineCode = hasPermission('devices:offline_code');
+  const canReleaseDevice = hasPermission('devices:release');
+
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -522,13 +532,15 @@ export default function DevicesPage() {
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Scan Devices
           </button>
-          <button
-            onClick={() => setIsRegisterModalOpen(true)}
-            className="btn-primary"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Register Device
-          </button>
+          {canCreateDevice && (
+            <button
+              onClick={() => setIsRegisterModalOpen(true)}
+              className="btn-primary"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Register Device
+            </button>
+          )}
         </div>
       </div>
 
@@ -788,13 +800,15 @@ export default function DevicesPage() {
                           </button>
 
                           {/* Edit device */}
-                          <button
-                            onClick={() => handleOpenEdit(device)}
-                            title="Edit Device Information"
-                            className="p-1.5 rounded-lg bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] border border-[#D0D5DD] transition-colors"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
+                          {canUpdateDevice && (
+                            <button
+                              onClick={() => handleOpenEdit(device)}
+                              title="Edit Device Information"
+                              className="p-1.5 rounded-lg bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] border border-[#D0D5DD] transition-colors"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                          )}
 
                           {/* Provisioning / Setup Guide for Any Device Type */}
                           <button
@@ -809,39 +823,45 @@ export default function DevicesPage() {
                           </button>
 
                           {device.status === 'RESTRICTED' ? (
-                            <button
-                              onClick={() => {
-                                setSelectedDevice(device);
-                                setCommandType('RESTORE');
-                                setCommandModalOpen(true);
-                              }}
-                              className="px-3 py-1.5 rounded-lg bg-[#ECFDF3] hover:bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6] text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                            >
-                              <Unlock className="w-3.5 h-3.5" />
-                              Restore Access
-                            </button>
+                            canUnlockDevice && (
+                              <button
+                                onClick={() => {
+                                  setSelectedDevice(device);
+                                  setCommandType('RESTORE');
+                                  setCommandModalOpen(true);
+                                }}
+                                className="px-3 py-1.5 rounded-lg bg-[#ECFDF3] hover:bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6] text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                              >
+                                <Unlock className="w-3.5 h-3.5" />
+                                Restore Access
+                              </button>
+                            )
                           ) : (
-                            <button
-                              onClick={() => {
-                                setSelectedDevice(device);
-                                setCommandType('RESTRICT');
-                                setCommandModalOpen(true);
-                              }}
-                              className="px-3 py-1.5 rounded-lg bg-[#FEF3F2] hover:bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                            >
-                              <Lock className="w-3.5 h-3.5" />
-                              Lock Device
-                            </button>
+                            canLockDevice && (
+                              <button
+                                onClick={() => {
+                                  setSelectedDevice(device);
+                                  setCommandType('RESTRICT');
+                                  setCommandModalOpen(true);
+                                }}
+                                className="px-3 py-1.5 rounded-lg bg-[#FEF3F2] hover:bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                              >
+                                <Lock className="w-3.5 h-3.5" />
+                                Lock Device
+                              </button>
+                            )
                           )}
 
                           {/* Retire / Delete */}
-                          <button
-                            onClick={() => setRetiringDevice(device)}
-                            title="Retire Device"
-                            className="p-1.5 rounded-lg text-[#667085] hover:text-[#B42318] hover:bg-[#FEF3F2] transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {canDeleteDevice && (
+                            <button
+                              onClick={() => setRetiringDevice(device)}
+                              title="Retire Device"
+                              className="p-1.5 rounded-lg text-[#667085] hover:text-[#B42318] hover:bg-[#FEF3F2] transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -1721,6 +1741,7 @@ export default function DevicesPage() {
                   )}
 
                   {/* Offline Unlock Voucher Generator (Watu / PayGo Feature) */}
+                  {canOfflineCode && (
                   <div className="p-3 bg-[#EFF8FF] border border-[#B2DDFF] rounded-xl space-y-2">
                     <div className="flex items-center gap-1.5 font-semibold text-[#175CD3] text-xs">
                       <Key className="w-3.5 h-3.5" />
@@ -1775,8 +1796,10 @@ export default function DevicesPage() {
                       </div>
                     )}
                   </div>
+                  )}
 
                   {/* Release Device Ownership (Clear Device Owner) */}
+                  {canReleaseDevice && (
                   <div className="p-3 bg-[#FEF3F2] border border-[#FECDCA] rounded-xl flex items-center justify-between gap-2">
                     <div>
                       <div className="font-semibold text-[#B42318] text-xs">Release Ownership</div>
@@ -1791,6 +1814,7 @@ export default function DevicesPage() {
                       {releasingAndroid ? 'Releasing...' : 'Release Device'}
                     </button>
                   </div>
+                  )}
                 </div>
               )}
 
@@ -1960,34 +1984,40 @@ export default function DevicesPage() {
                   )}
 
                   {/* Autopilot CSV + Reveal Recovery Keys */}
+                  {(canUpdateDevice || canReleaseDevice) && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleExportAutopilotCsv}
-                      disabled={!laptopScorecard?.hasAutopilotHash}
-                      className="btn-secondary disabled:opacity-50"
-                      title="Export Intune Windows Autopilot 4K Hardware Hash CSV"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Export Autopilot CSV
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleRevealSecrets}
-                      disabled={
-                        revealingSecrets ||
-                        (!laptopScorecard?.hasBitlockerKey &&
-                          !laptopScorecard?.hasBiosPassword &&
-                          !laptopScorecard?.hasLocalAdminPassword)
-                      }
-                      className="btn-secondary disabled:opacity-50"
-                    >
-                      <Key className="w-3.5 h-3.5" />
-                      {revealingSecrets ? 'Decrypting...' : 'Reveal Recovery Keys'}
-                    </button>
+                    {canUpdateDevice && (
+                      <button
+                        type="button"
+                        onClick={handleExportAutopilotCsv}
+                        disabled={!laptopScorecard?.hasAutopilotHash}
+                        className="btn-secondary disabled:opacity-50"
+                        title="Export Intune Windows Autopilot 4K Hardware Hash CSV"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Export Autopilot CSV
+                      </button>
+                    )}
+                    {canReleaseDevice && (
+                      <button
+                        type="button"
+                        onClick={handleRevealSecrets}
+                        disabled={
+                          revealingSecrets ||
+                          (!laptopScorecard?.hasBitlockerKey &&
+                            !laptopScorecard?.hasBiosPassword &&
+                            !laptopScorecard?.hasLocalAdminPassword)
+                        }
+                        className="btn-secondary disabled:opacity-50"
+                      >
+                        <Key className="w-3.5 h-3.5" />
+                        {revealingSecrets ? 'Decrypting...' : 'Reveal Recovery Keys'}
+                      </button>
+                    )}
                   </div>
+                  )}
 
-                  {revealedSecrets && (
+                  {canReleaseDevice && revealedSecrets && (
                     <div className="p-3 rounded-xl bg-[#FFFAEB] border border-[#FEDF89] space-y-1.5 text-[11px] text-[#B54708]">
                       <div className="font-semibold">Escrowed Recovery Keys (Audited Access)</div>
                       <div className="font-mono break-all">
@@ -2008,6 +2038,7 @@ export default function DevicesPage() {
                   )}
 
                   {/* BIOS Supervisor Password Vault */}
+                  {canUpdateDevice && (
                   <div className="p-3 bg-[#F9FAFB] rounded-xl border border-[#EAECF0] space-y-2">
                     <div className="font-semibold text-[#101828] text-xs flex items-center gap-1.5">
                       <Lock className="w-3.5 h-3.5 text-[#344054]" />
@@ -2052,8 +2083,10 @@ export default function DevicesPage() {
                       </button>
                     </div>
                   </div>
+                  )}
 
                   {/* Offline 12-Digit Unlock Voucher Generator */}
+                  {canOfflineCode && (
                   <div className="p-3 bg-[#EFF8FF] border border-[#B2DDFF] rounded-xl space-y-2">
                     <div className="flex items-center gap-1.5 font-semibold text-[#175CD3] text-xs">
                       <Key className="w-3.5 h-3.5" />
@@ -2105,8 +2138,10 @@ export default function DevicesPage() {
                       </div>
                     )}
                   </div>
+                  )}
 
                   {/* Release Laptop Ownership */}
+                  {canReleaseDevice && (
                   <div className="p-3 bg-[#FEF3F2] border border-[#FECDCA] rounded-xl flex items-center justify-between gap-2">
                     <div>
                       <div className="font-semibold text-[#B42318] text-xs">Release Laptop Ownership</div>
@@ -2121,6 +2156,7 @@ export default function DevicesPage() {
                       {releasingLaptop ? 'Releasing...' : 'Release Laptop'}
                     </button>
                   </div>
+                  )}
                 </div>
                 );
               })()}

@@ -16,8 +16,13 @@ import {
   ChevronRight
 } from '../../components/SolarIcons';
 import { apiRentals, apiCustomers, apiDevices, apiFieldAgents, RentalAgreement, Customer, Device, FieldAgent } from '../../lib/api';
+import { usePermissions } from '../../lib/permissions';
 
 export default function RentalsPage() {
+  const { hasPermission } = usePermissions();
+  const canCreateRental = hasPermission('rentals:create');
+  const canReadAgents = hasPermission('agents:read');
+
   const [rentals, setRentals] = useState<RentalAgreement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +77,7 @@ export default function RentalsPage() {
       const [cRes, dRes, aRes] = await Promise.all([
         apiCustomers.list(),
         apiDevices.list({ status: 'AVAILABLE' }),
-        apiFieldAgents.list({ status: 'ACTIVE' }).catch(() => ({ agents: [] }))
+        canReadAgents ? apiFieldAgents.list({ status: 'ACTIVE' }).catch(() => ({ agents: [] })) : Promise.resolve({ agents: [] })
       ]);
       setCustomers(cRes.customers || []);
       setDevices(dRes.devices || []);
@@ -163,13 +168,15 @@ export default function RentalsPage() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            onClick={handleOpenCreateModal}
-            className="btn-primary"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Create Rental Agreement
-          </button>
+          {canCreateRental && (
+            <button
+              onClick={handleOpenCreateModal}
+              className="btn-primary"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Create Rental Agreement
+            </button>
+          )}
         </div>
       </div>
 
@@ -566,6 +573,7 @@ export default function RentalsPage() {
                 />
               </div>
 
+              {canReadAgents && (
               <div>
                 <label className="block font-medium text-[#344054] mb-1">Attributed Agent (Optional — auto-accrues commission)</label>
                 <select
@@ -581,6 +589,7 @@ export default function RentalsPage() {
                   ))}
                 </select>
               </div>
+              )}
 
               <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-3">
                 <button

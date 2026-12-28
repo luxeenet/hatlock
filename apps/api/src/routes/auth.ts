@@ -294,6 +294,7 @@ export async function authRoutes(server: FastifyInstance) {
         mfaEnabled: user.mfaEnabled,
         businessId,
         permissions: effective.permissions,
+        isWildcardAccess: effective.isWildcard,
         customRoles: effective.customRoles
       },
       businessId,

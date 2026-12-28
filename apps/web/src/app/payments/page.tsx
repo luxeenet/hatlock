@@ -35,6 +35,7 @@ import {
   FinancingAgreement,
   RentalAgreement
 } from '../../lib/api';
+import { usePermissions } from '../../lib/permissions';
 
 const DEFAULT_BASE_URL = 'https://api.sonicpesa.com/api/v1';
 const TRANSITION_BASE_URL = 'https://sysc.sonicpesa.com/api/v1';
@@ -60,6 +61,11 @@ function formatMethodLabel(method?: string, paymentMethod?: string) {
 }
 
 export default function PaymentsPage() {
+  const { hasPermission } = usePermissions();
+  const canInitiate = hasPermission('payments:initiate');
+  const canPayout = hasPermission('payments:payout');
+  const canConfigure = hasPermission('payments:configure');
+
   const [payments, setPayments] = useState<PaymentTransaction[]>([]);
   const [payouts, setPayouts] = useState<PayoutRecordItem[]>([]);
   const [sonicProvider, setSonicProvider] = useState<PaymentProviderInfo | null>(null);
@@ -125,8 +131,8 @@ export default function PaymentsPage() {
     try {
       const [payData, provData, payoutData] = await Promise.all([
         apiPayments.list(),
-        apiPayments.getProviders().catch(() => ({ providers: [] })),
-        apiPayments.listPayouts().catch(() => ({ payouts: [] }))
+        canConfigure ? apiPayments.getProviders().catch(() => ({ providers: [] })) : Promise.resolve({ providers: [] }),
+        canPayout ? apiPayments.listPayouts().catch(() => ({ payouts: [] })) : Promise.resolve({ payouts: [] })
       ]);
       setPayments(payData.payments || []);
       setPayouts(payoutData.payouts || []);
@@ -170,7 +176,13 @@ export default function PaymentsPage() {
 
   useEffect(() => {
     loadData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canConfigure, canPayout]);
+
+  useEffect(() => {
+    if (activeTab === 'SETUP' && !canConfigure) setActiveTab('LEDGER');
+    if (activeTab === 'PAYOUTS' && !canPayout) setActiveTab('LEDGER');
+  }, [activeTab, canConfigure, canPayout]);
 
   const stats = useMemo(() => {
     let settledTotal = 0;
@@ -364,7 +376,9 @@ export default function PaymentsPage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#101828]">Payments</h1>
           <p className="text-[13px] text-[#667085] mt-0.5">
-            SonicPesa mobile money &amp; card collections, payouts, refunds, and gateway credentials.
+            {canConfigure
+              ? 'SonicPesa mobile money & card collections, payouts, refunds, and gateway credentials.'
+              : 'SonicPesa payment ledger and collection records.'}
           </p>
         </div>
 
@@ -378,29 +392,33 @@ export default function PaymentsPage() {
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
-          <button
-            onClick={() => setPayoutModal(true)}
-            className="btn-secondary"
-          >
-            <Send className="w-3.5 h-3.5" />
-            Send Payout
-          </button>
-          <button
-            onClick={() => {
-              setCollectModal(true);
-              setCardCheckoutUrl(null);
-              loadAgreements();
-            }}
-            className="btn-primary"
-          >
-            <CreditCard className="w-3.5 h-3.5" />
-            Collect Payment
-          </button>
+          {canPayout && (
+            <button
+              onClick={() => setPayoutModal(true)}
+              className="btn-secondary"
+            >
+              <Send className="w-3.5 h-3.5" />
+              Send Payout
+            </button>
+          )}
+          {canInitiate && (
+            <button
+              onClick={() => {
+                setCollectModal(true);
+                setCardCheckoutUrl(null);
+                loadAgreements();
+              }}
+              className="btn-primary"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              Collect Payment
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Unconfigured Banner */}
-      {!loading && sonicProvider && !sonicProvider.configured && (
+      {/* Unconfigured Banner (Admins only) */}
+      {canConfigure && !loading && sonicProvider && !sonicProvider.configured && (
         <div className="surface-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-[#FEDF89] bg-[#FFFAEB]">
           <div className="flex items-center gap-2.5 text-[12.5px] text-[#B54708]">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -470,8 +488,8 @@ export default function PaymentsPage() {
       <div className="border-b border-[#EAECF0] flex items-center gap-6">
         {[
           { key: 'LEDGER' as const, label: 'Ledger', count: payments.length, icon: CreditCard },
-          { key: 'PAYOUTS' as const, label: 'Payouts', count: payouts.length, icon: Send },
-          { key: 'SETUP' as const, label: 'SonicPesa Setup', icon: Sliders }
+          ...(canPayout ? [{ key: 'PAYOUTS' as const, label: 'Payouts', count: payouts.length, icon: Send }] : []),
+          ...(canConfigure ? [{ key: 'SETUP' as const, label: 'SonicPesa Setup', icon: Sliders }] : [])
         ].map((tab) => {
           const IconComp = tab.icon;
           const active = activeTab === tab.key;
@@ -623,7 +641,7 @@ export default function PaymentsPage() {
                                   Check
                                 </button>
                               )}
-                              {isRefundable && (
+                              {canPayout && isRefundable && (
                                 <button
                                   onClick={() => {
                                     setRefundTarget(payment);
@@ -677,7 +695,7 @@ export default function PaymentsPage() {
       )}
 
       {/* TAB 2: PAYOUTS */}
-      {activeTab === 'PAYOUTS' && (
+      {canPayout && activeTab === 'PAYOUTS' && (
         <div className="surface-card overflow-hidden">
           <div className="p-4 border-b border-[#EAECF0] flex items-center justify-between gap-3">
             <div>
@@ -753,7 +771,7 @@ export default function PaymentsPage() {
       )}
 
       {/* TAB 3: SONICPESA SETUP (PER-TENANT CREDENTIALS) */}
-      {activeTab === 'SETUP' && (
+      {canConfigure && activeTab === 'SETUP' && (
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
           {/* Left: Credentials Form */}
           <form onSubmit={handleSaveSetup} className="lg:col-span-3 surface-card p-5 space-y-4">

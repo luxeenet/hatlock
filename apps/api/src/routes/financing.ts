@@ -8,6 +8,7 @@ import { PaymentFrequency, DeviceStatus, HirePurchaseStatus, CommissionStatus } 
 import { calculateInstalmentDates, generateAgreementNumber } from '../services/financing.js';
 import { generateOwnershipCertificate } from '../services/pdf.js';
 import { calculateAgentCommission } from '../services/field-agents.js';
+import { requirePermission } from '../middleware/permissions.js';
 
 const CreateFinancingSchema = z.object({
   customerId: z.string().uuid(),
@@ -28,12 +29,13 @@ export async function financingRoutes(server: FastifyInstance) {
   server.addHook('preHandler', server.authenticate);
 
   // List financing agreements
-  server.get('/', {
+  server.get<{ Querystring: { status?: string; customerId?: string } }>('/', {
+    preHandler: [requirePermission('financing', 'read')],
     schema: {
       tags: ['Financing'],
       summary: 'List hire purchase financing agreements'
     }
-  }, async (request: FastifyRequest<{ Querystring: { status?: string; customerId?: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { status, customerId } = request.query;
 
@@ -56,6 +58,7 @@ export async function financingRoutes(server: FastifyInstance) {
 
   // Create hire purchase agreement
   server.post('/', {
+    preHandler: [requirePermission('financing', 'create')],
     schema: {
       tags: ['Financing'],
       summary: 'Create a new hire purchase agreement with payment schedules'
@@ -91,9 +94,15 @@ export async function financingRoutes(server: FastifyInstance) {
     const startDate = new Date(data.startDate);
     const instalmentDates = calculateInstalmentDates(startDate, data.paymentFrequency as PaymentFrequency, data.instalmentCount);
 
+    const callerSub = (request as any).user?.sub || (request as any).user?.id;
     const agent = data.fieldAgentId
       ? await prisma.fieldAgent.findFirst({
           where: { id: data.fieldAgentId, businessId },
+          select: { id: true, branchId: true, commissionType: true, commissionRate: true }
+        })
+      : callerSub
+      ? await prisma.fieldAgent.findFirst({
+          where: { businessId, employee: { userId: callerSub } },
           select: { id: true, branchId: true, commissionType: true, commissionRate: true }
         })
       : null;
@@ -190,12 +199,13 @@ export async function financingRoutes(server: FastifyInstance) {
   });
 
   // Get agreement details + schedules
-  server.get('/:agreementId', {
+  server.get<{ Params: { agreementId: string } }>('/:agreementId', {
+    preHandler: [requirePermission('financing', 'read')],
     schema: {
       tags: ['Financing'],
       summary: 'Get hire purchase agreement by ID'
     }
-  }, async (request: FastifyRequest<{ Params: { agreementId: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { agreementId } = request.params;
 
@@ -218,12 +228,13 @@ export async function financingRoutes(server: FastifyInstance) {
   });
 
   // Download Ownership Certificate PDF
-  server.get('/:agreementId/certificate', {
+  server.get<{ Params: { agreementId: string } }>('/:agreementId/certificate', {
+    preHandler: [requirePermission('financing', 'manage')],
     schema: {
       tags: ['Financing'],
       summary: 'Download Official Certificate of Ownership Transfer'
     }
-  }, async (request: FastifyRequest<{ Params: { agreementId: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { agreementId } = request.params;
 

@@ -17,8 +17,11 @@ import {
   Save
 } from '../../components/SolarIcons';
 import { apiBranches, Branch } from '../../lib/api';
+import { usePermissions } from '../../lib/permissions';
 
 export default function BranchesPage() {
+  const { hasPermission } = usePermissions();
+  const canManageBranches = hasPermission('branches:manage');
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -146,10 +149,12 @@ export default function BranchesPage() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button type="button" onClick={openAddModal} className="btn-primary">
-            <Plus className="w-3.5 h-3.5" />
-            Add Branch
-          </button>
+          {canManageBranches && (
+            <button type="button" onClick={openAddModal} className="btn-primary">
+              <Plus className="w-3.5 h-3.5" />
+              Add Branch
+            </button>
+          )}
         </div>
       </div>
 
@@ -206,24 +211,26 @@ export default function BranchesPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(branch)}
-                        title="Edit branch"
-                        className="p-1.5 rounded-md text-[#667085] hover:text-[#101828] hover:bg-[#F2F4F7] transition-colors"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteBranch(branch)}
-                        title="Delete branch"
-                        className="p-1.5 rounded-md text-[#667085] hover:text-[#B42318] hover:bg-[#FEF3F2] transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    {canManageBranches && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(branch)}
+                          title="Edit branch"
+                          className="p-1.5 rounded-md text-[#667085] hover:text-[#101828] hover:bg-[#F2F4F7] transition-colors"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteBranch(branch)}
+                          title="Delete branch"
+                          className="p-1.5 rounded-md text-[#667085] hover:text-[#B42318] hover:bg-[#FEF3F2] transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-1.5 mt-3 text-xs text-[#344054]">

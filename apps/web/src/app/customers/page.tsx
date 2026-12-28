@@ -23,8 +23,15 @@ import {
   Eye
 } from '../../components/SolarIcons';
 import { apiCustomers, apiFieldAgents, Customer, FieldAgent } from '../../lib/api';
+import { usePermissions } from '../../lib/permissions';
 
 export default function CustomersPage() {
+  const { hasPermission } = usePermissions();
+  const canCreateCustomer = hasPermission('customers:create');
+  const canUpdateCustomer = hasPermission('customers:update');
+  const canDeleteCustomer = hasPermission('customers:delete');
+  const canReadAgents = hasPermission('agents:read');
+
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -88,8 +95,11 @@ export default function CustomersPage() {
 
   useEffect(() => {
     loadCustomers();
-    apiFieldAgents.list({ status: 'ACTIVE' }).then(r => setAgents(r.agents || [])).catch(() => {});
-  }, []);
+    if (canReadAgents) {
+      apiFieldAgents.list({ status: 'ACTIVE' }).then(r => setAgents(r.agents || [])).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canReadAgents]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -231,13 +241,15 @@ export default function CustomersPage() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="btn-primary"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add Customer
-          </button>
+          {canCreateCustomer && (
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="btn-primary"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add Customer
+            </button>
+          )}
         </div>
       </div>
 
@@ -310,13 +322,15 @@ export default function CustomersPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={e => handleOpenEdit(customer, e)}
-                        title="Edit Customer"
-                        className="p-1 rounded-lg bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] border border-[#D0D5DD] transition-colors"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
+                      {canUpdateCustomer && (
+                        <button
+                          onClick={e => handleOpenEdit(customer, e)}
+                          title="Edit Customer"
+                          className="p-1 rounded-lg bg-[#F2F4F7] hover:bg-[#EAECF0] text-[#344054] border border-[#D0D5DD] transition-colors"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#ECFDF3] text-[#059669] border border-[#ABEFC6]">
                         Verified
                       </span>
@@ -495,6 +509,7 @@ export default function CustomersPage() {
                 </div>
               </div>
 
+              {canReadAgents && (
               <div>
                 <label className="block text-xs font-medium text-[#344054] mb-1">Attributed Agent (Optional)</label>
                 <select
@@ -510,6 +525,7 @@ export default function CustomersPage() {
                   ))}
                 </select>
               </div>
+              )}
 
               <div>
                 <label className="block text-xs font-medium text-[#344054] mb-1">Notes / KYC Verification References</label>
@@ -802,13 +818,15 @@ export default function CustomersPage() {
                 </div>
 
                 <div className="pt-4 border-t border-[#EAECF0] flex items-center justify-between">
-                  <button
-                    onClick={() => handleDeleteCustomer(customerDetail.id, `${customerDetail.firstName} ${customerDetail.lastName}`)}
-                    className="px-3 py-1.5 rounded-lg bg-[#FEF3F2] text-[#B42318] hover:bg-[#FEF3F2] text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    Deactivate Customer
-                  </button>
+                  {canDeleteCustomer ? (
+                    <button
+                      onClick={() => handleDeleteCustomer(customerDetail.id, `${customerDetail.firstName} ${customerDetail.lastName}`)}
+                      className="px-3 py-1.5 rounded-lg bg-[#FEF3F2] text-[#B42318] hover:bg-[#FEF3F2] text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Deactivate Customer
+                    </button>
+                  ) : <span />}
 
                   <button
                     onClick={() => {

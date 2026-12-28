@@ -11,7 +11,7 @@ import { AgreementType, TransactionStatus, AuditAction } from '@prisma/client';
 import { auditLog } from '../services/audit.js';
 import { phoneNumbersMatch } from '../lib/phone.js';
 import { transitionPaymentTransaction } from '../services/payment-state-machine.js';
-import { requirePermission } from '../middleware/permissions.js';
+import { requirePermission, checkRequestPermission } from '../middleware/permissions.js';
 import {
   createTenantSonicPesaClient,
   getTenantSonicPesaConfig,
@@ -57,7 +57,7 @@ export async function paymentRoutes(server: FastifyInstance) {
   // 1. List Payment Transactions (Protected - Business Staff)
   // --------------------------------------------------------------------------
   server.get('/', {
-    preHandler: [server.authenticate],
+    preHandler: [server.authenticate, requirePermission('payments', 'read')],
     schema: {
       tags: ['Payments'],
       summary: 'List SonicPesa payment transactions for current tenant'
@@ -108,7 +108,14 @@ export async function paymentRoutes(server: FastifyInstance) {
         const payload: any = await request.jwtVerify();
         authBusinessId = payload.businessId || null;
         authCustomerId = payload.customerId || null;
+        (request as any).user = payload;
+        if (payload.businessId) (request as any).businessId = payload.businessId;
       } catch (_) {}
+    }
+
+    if (authBusinessId && !authCustomerId) {
+      const allowed = await checkRequestPermission(request, reply, 'payments', 'initiate');
+      if (!allowed) return;
     }
 
     const parse = InitiatePaymentSchema.safeParse(request.body);
@@ -559,7 +566,7 @@ export async function paymentRoutes(server: FastifyInstance) {
   // 7. SonicPesa Payouts List & Create (`gateway.payment.pay_out` — no PIN!)
   // --------------------------------------------------------------------------
   server.get('/payouts', {
-    preHandler: [server.authenticate, requirePermission('payments', 'read')],
+    preHandler: [server.authenticate, requirePermission('payments', 'payout')],
     schema: {
       tags: ['Payments'],
       summary: 'List outgoing SonicPesa payouts for current tenant'
@@ -683,7 +690,7 @@ export async function paymentRoutes(server: FastifyInstance) {
   // 8. SonicPesa Show / Check Helpers (Protected)
   // --------------------------------------------------------------------------
   server.post('/sonicpesa/order-status', {
-    preHandler: [server.authenticate],
+    preHandler: [server.authenticate, requirePermission('payments', 'read')],
     schema: { tags: ['Payments'], summary: 'Show SonicPesa transaction by reference' }
   }, async (request: any, reply: FastifyReply) => {
     const businessId = request.businessId;
@@ -703,7 +710,7 @@ export async function paymentRoutes(server: FastifyInstance) {
   // 9. Per-Tenant SonicPesa Credentials Management (SonicPesa Only)
   // --------------------------------------------------------------------------
   server.get('/providers', {
-    preHandler: [server.authenticate],
+    preHandler: [server.authenticate, requirePermission('payments', 'configure')],
     schema: {
       tags: ['Payments'],
       summary: 'Get current tenant SonicPesa configuration and dedicated webhook URL'

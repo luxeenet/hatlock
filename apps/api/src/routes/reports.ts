@@ -3,12 +3,14 @@
 
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { prisma } from '../lib/prisma.js';
+import { requirePermission } from '../middleware/permissions.js';
 
 export async function reportRoutes(server: FastifyInstance) {
   server.addHook('preHandler', server.authenticate);
 
   // Device Inventory CSV
   server.get('/devices/csv', {
+    preHandler: [requirePermission('devices', 'read')],
     schema: {
       tags: ['Reports'],
       summary: 'Export device inventory CSV'
@@ -43,6 +45,7 @@ export async function reportRoutes(server: FastifyInstance) {
 
   // Revenue & Collections CSV
   server.get('/payments/csv', {
+    preHandler: [requirePermission('payments', 'read')],
     schema: {
       tags: ['Reports'],
       summary: 'Export collections and payments CSV'

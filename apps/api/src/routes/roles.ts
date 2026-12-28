@@ -32,6 +32,7 @@ export async function roleRoutes(server: FastifyInstance) {
 
   // Return full grouped permission catalog
   server.get('/permissions', {
+    preHandler: [requirePermission('roles', 'read')],
     schema: {
       tags: ['Roles & Permissions'],
       summary: 'List full canonical permission catalog grouped by module'
@@ -45,6 +46,7 @@ export async function roleRoutes(server: FastifyInstance) {
 
   // List custom roles for current tenant (seeds 5 useful templates if none exist)
   server.get('/', {
+    preHandler: [requirePermission('roles', 'read')],
     schema: {
       tags: ['Roles & Permissions'],
       summary: 'List custom roles and their assigned permissions for the current tenant'

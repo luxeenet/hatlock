@@ -5,6 +5,7 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { DeviceStatus, ReturnStatus, InspectionResult, AgreementType, RentalStatus } from '@prisma/client';
+import { requirePermission } from '../middleware/permissions.js';
 
 const InitiateReturnSchema = z.object({
   agreementId: z.string().uuid(),
@@ -26,6 +27,7 @@ export async function returnRoutes(server: FastifyInstance) {
 
   // List all return requests
   server.get('/', {
+    preHandler: [requirePermission('returns', 'read')],
     schema: {
       tags: ['Returns'],
       summary: 'List device return and inspection workflows'
@@ -48,6 +50,7 @@ export async function returnRoutes(server: FastifyInstance) {
 
   // Initiate Return
   server.post('/', {
+    preHandler: [requirePermission('returns', 'create')],
     schema: {
       tags: ['Returns'],
       summary: 'Initiate a device return request'
@@ -94,12 +97,13 @@ export async function returnRoutes(server: FastifyInstance) {
   });
 
   // Complete Inspection
-  server.post('/:returnId/inspect', {
+  server.post<{ Params: { returnId: string } }>('/:returnId/inspect', {
+    preHandler: [requirePermission('returns', 'inspect')],
     schema: {
       tags: ['Returns'],
       summary: 'Record condition inspection and complete device return'
     }
-  }, async (request: FastifyRequest<{ Params: { returnId: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { returnId } = request.params;
 

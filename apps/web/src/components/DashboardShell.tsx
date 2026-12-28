@@ -30,15 +30,17 @@ import {
   Minimize2
 } from './SolarIcons';
 import { apiAudit, apiAuth } from '../lib/api';
+import {
+  AuthUserInfo,
+  AuthPermissionsContext,
+  AccessRestricted,
+  canAccessRoute,
+  checkAnyPermission,
+  checkPermission,
+  hasWildcardAccess
+} from '../lib/permissions';
 import { ThemeSwitcherPopover } from './ThemeSwitcher';
 import { IdoLogo } from './IdoLogo';
-
-interface UserInfo {
-  id?: string;
-  email?: string;
-  role?: string;
-  businessName?: string;
-}
 
 interface NotificationItem {
   id: string;
@@ -60,7 +62,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/employees': 'Team & Roles',
   '/branches': 'Branches',
   '/audit-logs': 'Audit Logs',
-  '/profile': 'Settings',
+  '/profile': 'My Account',
   '/guide': 'Operations Guide',
   '/super-admin': 'Platform Admin'
 };
@@ -68,8 +70,9 @@ const PAGE_TITLES: Record<string, string> = {
 export default function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState<UserInfo | null>(null);
+  const [user, setUser] = useState<AuthUserInfo | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const [permsReady, setPermsReady] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -135,7 +138,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     }
 
     try {
-      const parsedUser = JSON.parse(storedUser);
+      const parsedUser: AuthUserInfo = JSON.parse(storedUser);
       setUser(parsedUser);
 
       if (pathname === '/super-admin' && parsedUser.role !== 'SUPER_ADMIN') {
@@ -144,6 +147,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
       }
     } catch {
       localStorage.removeItem('hatlock_token');
+      localStorage.removeItem('hatlock_refresh_token');
       localStorage.removeItem('hatlock_user');
       setUser(null);
       router.replace('/login');
@@ -152,46 +156,71 @@ export default function DashboardShell({ children }: { children: React.ReactNode
 
     setAuthChecked(true);
 
+    let active = true;
     apiAuth
       .getProfile()
       .then((profile) => {
+        if (!active) return;
         const bizName = profile.employee?.business?.name;
-        if (bizName) {
-          setUser((prev) => (prev ? { ...prev, businessName: bizName } : prev));
+        const syncedUser: AuthUserInfo = {
+          id: profile.id,
+          email: profile.email,
+          role: profile.role,
+          businessId: profile.businessId || profile.employee?.businessId,
+          businessName: bizName,
+          permissions: profile.permissions || [],
+          isWildcardAccess: Boolean(profile.isWildcardAccess),
+          customRoles: profile.customRoles || []
+        };
+        setUser(syncedUser);
+        setPermsReady(true);
+        try {
+          localStorage.setItem('hatlock_user', JSON.stringify(syncedUser));
+        } catch {}
+
+        if (checkPermission(syncedUser, 'audit:read')) {
+          apiAudit
+            .list({ limit: 8 })
+            .then((res) => {
+              if (!active) return;
+              const items: NotificationItem[] = (res.logs || []).slice(0, 8).map((log) => {
+                const action = log.action || 'EVENT';
+                const isDanger = action === 'RESTRICT' || action === 'SUSPEND' || action === 'DELETE';
+                const isSuccess =
+                  action === 'UNRESTRICT' || action === 'RESTORE' || action === 'CREATE' || action === 'APPROVE';
+                const isWarn = action === 'ISSUE_COMMAND' || action === 'UPDATE';
+                const ts = log.createdAt
+                  ? new Date(log.createdAt).toLocaleString([], {
+                      month: 'short',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })
+                  : '';
+                return {
+                  id: log.id,
+                  title: action.replace(/_/g, ' '),
+                  desc: `${log.resource}${log.resourceId ? ` (${log.resourceId.slice(0, 8)})` : ''} · ${
+                    log.actor?.email || log.actorRole || 'System'
+                  }`,
+                  time: ts,
+                  type: isDanger ? 'danger' : isSuccess ? 'success' : isWarn ? 'warning' : 'info'
+                };
+              });
+              setNotifications(items);
+            })
+            .catch(() => {});
+        } else {
+          setNotifications([]);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setPermsReady(true);
+      });
 
-    apiAudit
-      .list({ limit: 8 })
-      .then((res) => {
-        const items: NotificationItem[] = (res.logs || []).slice(0, 8).map((log) => {
-          const action = log.action || 'EVENT';
-          const isDanger = action === 'RESTRICT' || action === 'SUSPEND' || action === 'DELETE';
-          const isSuccess =
-            action === 'UNRESTRICT' || action === 'RESTORE' || action === 'CREATE' || action === 'APPROVE';
-          const isWarn = action === 'ISSUE_COMMAND' || action === 'UPDATE';
-          const ts = log.createdAt
-            ? new Date(log.createdAt).toLocaleString([], {
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-              })
-            : '';
-          return {
-            id: log.id,
-            title: action.replace(/_/g, ' '),
-            desc: `${log.resource}${log.resourceId ? ` (${log.resourceId.slice(0, 8)})` : ''} · ${
-              log.actor?.email || log.actorRole || 'System'
-            }`,
-            time: ts,
-            type: isDanger ? 'danger' : isSuccess ? 'success' : isWarn ? 'warning' : 'info'
-          };
-        });
-        setNotifications(items);
-      })
-      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [pathname, router]);
 
   useEffect(() => {
@@ -237,6 +266,10 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     );
   }
 
+  const canReadAudit = checkPermission(user, 'audit:read');
+  const canViewWorkspaceSettings = checkAnyPermission(user, ['settings:read', 'settings:manage']);
+  const routeAllowed = canAccessRoute(user, pathname);
+
   const coreNav = [
     { href: '/', label: 'Overview', icon: BarChart3 },
     { href: '/devices', label: 'Devices', icon: Laptop },
@@ -245,16 +278,16 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     { href: '/rentals', label: 'Rentals', icon: Repeat },
     { href: '/payments', label: 'Payments', icon: CreditCard },
     { href: '/returns', label: 'Returns', icon: RotateCcw }
-  ];
+  ].filter((item) => canAccessRoute(user, item.href));
 
   const orgNav = [
     { href: '/agents', label: 'Agents', icon: UserCheck },
     { href: '/employees', label: 'Team & Roles', icon: UserPlus },
     { href: '/branches', label: 'Branches', icon: Building },
     { href: '/audit-logs', label: 'Audit Logs', icon: Lock },
-    { href: '/profile', label: 'Settings', icon: User },
+    { href: '/profile', label: 'My Account', icon: User },
     { href: '/guide', label: 'User Guide', icon: Info }
-  ];
+  ].filter((item) => canAccessRoute(user, item.href));
 
   const searchableRoutes = [
     { href: '/', title: 'Overview', category: 'Core', icon: BarChart3, keywords: 'dashboard revenue metrics charts' },
@@ -268,12 +301,10 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     { href: '/employees', title: 'Team, Agents & Roles', category: 'Org', icon: UserPlus, keywords: 'staff agents permissions rbac workspace' },
     { href: '/branches', title: 'Branches', category: 'Org', icon: Building, keywords: 'offices stores locations' },
     { href: '/audit-logs', title: 'Audit Logs', category: 'Org', icon: Lock, keywords: 'security compliance trail' },
-    { href: '/profile', title: 'Account & 2FA Settings', category: 'Org', icon: User, keywords: 'password mfa profile' },
-    { href: '/guide', title: 'User Guide & Documentation', category: 'Org', icon: Info, keywords: 'docs guide help manual setup sonicpesa android offline voucher windows agents roles tutorial' },
-    ...(user?.role === 'SUPER_ADMIN'
-      ? [{ href: '/super-admin', title: 'Platform Admin', category: 'Platform', icon: ShieldAlert, keywords: 'organizations businesses quotas governance' }]
-      : [])
-  ];
+    { href: '/profile', title: 'My Account & 2FA', category: 'Account', icon: User, keywords: 'password mfa profile' },
+    { href: '/guide', title: 'User Guide & Documentation', category: 'Help', icon: Info, keywords: 'docs guide help manual setup sonicpesa android offline voucher windows agents roles tutorial' },
+    { href: '/super-admin', title: 'Platform Admin', category: 'Platform', icon: ShieldAlert, keywords: 'organizations businesses quotas governance' }
+  ].filter((item) => canAccessRoute(user, item.href));
 
   const filteredRoutes = searchableRoutes.filter((item) => {
     if (!searchQuery.trim()) return true;
@@ -289,7 +320,17 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   const initials = user?.email ? user.email.slice(0, 2).toUpperCase() : 'AD';
   const roleLabel = user?.role ? user.role.replace(/_/g, ' ') : 'ADMIN';
 
+  const permsContextValue = {
+    user,
+    ready: permsReady || Boolean(user && Array.isArray(user.permissions)),
+    isWildcard: hasWildcardAccess(user),
+    hasPermission: (key: string) => checkPermission(user, key),
+    hasAnyPermission: (keys: string[]) => checkAnyPermission(user, keys),
+    canAccess: (p: string) => canAccessRoute(user, p)
+  };
+
   return (
+    <AuthPermissionsContext.Provider value={permsContextValue}>
     <div className="min-h-screen bg-[#F7F8FA] text-[#101828] flex">
       {/* Mobile Backdrop */}
       {isMobileMenuOpen && (
@@ -352,9 +393,10 @@ export default function DashboardShell({ children }: { children: React.ReactNode
             })}
           </div>
 
+          {orgNav.length > 0 && (
           <div className="space-y-0.5">
             <div className="px-2.5 pb-1 text-[10.5px] font-medium text-[#98A2B3] uppercase tracking-wider">
-              Organization
+              {canViewWorkspaceSettings || canReadAudit || canAccessRoute(user, '/employees') ? 'Organization' : 'Account'}
             </div>
             {orgNav.map((item) => {
               const Icon = item.icon;
@@ -380,6 +422,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
               );
             })}
           </div>
+          )}
 
           {user?.role === 'SUPER_ADMIN' && (
             <div className="space-y-0.5">
@@ -533,7 +576,8 @@ export default function DashboardShell({ children }: { children: React.ReactNode
               {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
 
-            {/* Activity / Audit Bell */}
+            {/* Activity / Audit Bell (only for authorized audit readers) */}
+            {canReadAudit && (
             <div className="relative" ref={notifRef}>
               <button
                 type="button"
@@ -602,6 +646,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                 </div>
               )}
             </div>
+            )}
 
             {/* Profile Menu */}
             <div className="relative" ref={profileDropdownRef}>
@@ -639,22 +684,26 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                       <User className="w-3.5 h-3.5 text-[#667085]" />
                       Account &amp; 2FA
                     </Link>
-                    <Link
-                      href="/employees?tab=workspace"
-                      onClick={() => setIsProfileMenuOpen(false)}
-                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[#344054] hover:bg-[#F9FAFB]"
-                    >
-                      <Building className="w-3.5 h-3.5 text-[#667085]" />
-                      Workspace Settings
-                    </Link>
-                    <Link
-                      href="/audit-logs"
-                      onClick={() => setIsProfileMenuOpen(false)}
-                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[#344054] hover:bg-[#F9FAFB]"
-                    >
-                      <Lock className="w-3.5 h-3.5 text-[#667085]" />
-                      Audit Trail
-                    </Link>
+                    {canViewWorkspaceSettings && (
+                      <Link
+                        href="/employees?tab=workspace"
+                        onClick={() => setIsProfileMenuOpen(false)}
+                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[#344054] hover:bg-[#F9FAFB]"
+                      >
+                        <Building className="w-3.5 h-3.5 text-[#667085]" />
+                        Workspace Settings
+                      </Link>
+                    )}
+                    {canReadAudit && (
+                      <Link
+                        href="/audit-logs"
+                        onClick={() => setIsProfileMenuOpen(false)}
+                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[#344054] hover:bg-[#F9FAFB]"
+                      >
+                        <Lock className="w-3.5 h-3.5 text-[#667085]" />
+                        Audit Trail
+                      </Link>
+                    )}
                   </div>
 
                   <div className="p-1">
@@ -678,9 +727,10 @@ export default function DashboardShell({ children }: { children: React.ReactNode
 
         {/* Main Canvas */}
         <main className="flex-1 p-4 sm:p-6 min-w-0 max-w-full">
-          {children}
+          {routeAllowed ? children : <AccessRestricted />}
         </main>
       </div>
     </div>
+    </AuthPermissionsContext.Provider>
   );
 }

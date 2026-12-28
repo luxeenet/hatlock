@@ -3,17 +3,19 @@
 
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { prisma } from '../lib/prisma.js';
+import { requirePermission } from '../middleware/permissions.js';
 
 export async function auditRoutes(server: FastifyInstance) {
   server.addHook('preHandler', server.authenticate);
 
   // List audit logs
-  server.get('/', {
+  server.get<{ Querystring: { resource?: string; limit?: number } }>('/', {
+    preHandler: [requirePermission('audit', 'read')],
     schema: {
       tags: ['Audit'],
       summary: 'List tenant audit logs'
     }
-  }, async (request: FastifyRequest<{ Querystring: { resource?: string; limit?: number } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { resource, limit = 50 } = request.query;
 

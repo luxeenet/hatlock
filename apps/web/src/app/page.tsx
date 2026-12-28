@@ -11,6 +11,7 @@ import {
 } from '../components/SolarIcons';
 import { CollectionsAreaChart, FleetDonutChart } from '../components/Charts';
 import { apiDashboard, apiDevices, apiPayments, Device, PaymentTransaction } from '../lib/api';
+import { usePermissions } from '../lib/permissions';
 
 function getDeviceStatusBadge(status: string) {
   switch (status) {
@@ -43,6 +44,12 @@ function getPaymentStatusBadge(status: string) {
 }
 
 export default function DashboardOverview() {
+  const { hasPermission } = usePermissions();
+  const canReadDevices = hasPermission('devices:read');
+  const canCreateDevices = hasPermission('devices:create');
+  const canCreateFinancing = hasPermission('financing:create');
+  const canReadPayments = hasPermission('payments:read');
+
   const [loading, setLoading] = useState(true);
   const [recentDevices, setRecentDevices] = useState<Device[]>([]);
   const [allPayments, setAllPayments] = useState<PaymentTransaction[]>([]);
@@ -66,8 +73,8 @@ export default function DashboardOverview() {
     try {
       const [kpiRes, devRes, payRes] = await Promise.allSettled([
         apiDashboard.getMetrics(),
-        apiDevices.list(),
-        apiPayments.list()
+        canReadDevices ? apiDevices.list() : Promise.resolve({ devices: [] }),
+        canReadPayments ? apiPayments.list() : Promise.resolve({ payments: [] })
       ]);
 
       if (kpiRes.status === 'fulfilled' && kpiRes.value?.kpis) {
@@ -102,7 +109,8 @@ export default function DashboardOverview() {
 
   useEffect(() => {
     loadDashboardData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canReadDevices, canReadPayments]);
 
   const activeContracts = metrics.activeFinancingCount + metrics.activeRentalCount;
   const attentionCount = metrics.restrictedDevices + metrics.gracePeriodDevices;
@@ -146,18 +154,23 @@ export default function DashboardOverview() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <Link href="/financing" className="btn-secondary">
-            New Agreement
-          </Link>
-          <Link href="/devices" className="btn-primary">
-            <Plus className="w-3.5 h-3.5" />
-            Add Device
-          </Link>
+          {canCreateFinancing && (
+            <Link href="/financing" className="btn-secondary">
+              New Agreement
+            </Link>
+          )}
+          {canCreateDevices && (
+            <Link href="/devices" className="btn-primary">
+              <Plus className="w-3.5 h-3.5" />
+              Add Device
+            </Link>
+          )}
         </div>
       </div>
 
       {/* Unified 4-Metric Hairline KPI Strip */}
       <div className="surface-card grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#EAECF0] overflow-hidden">
+        {canReadPayments && (
         <div className="p-5">
           <div className="text-xs font-medium text-[#667085]">Total Collections</div>
           <div className="text-2xl font-semibold text-[#101828] mt-1.5 tabular-nums tracking-[-0.02em]">
@@ -174,6 +187,7 @@ export default function DashboardOverview() {
             {settledPaymentsCount} reconciled {settledPaymentsCount === 1 ? 'transaction' : 'transactions'}
           </div>
         </div>
+        )}
 
         <div className="p-5">
           <div className="text-xs font-medium text-[#667085]">Enrolled Fleet</div>
@@ -226,10 +240,12 @@ export default function DashboardOverview() {
 
       {/* Charts Bento Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8">
-          <CollectionsAreaChart payments={allPayments} />
-        </div>
-        <div className="lg:col-span-4">
+        {canReadPayments && (
+          <div className="lg:col-span-8">
+            <CollectionsAreaChart payments={allPayments} />
+          </div>
+        )}
+        <div className={canReadPayments ? 'lg:col-span-4' : 'lg:col-span-12'}>
           <FleetDonutChart
             available={metrics.availableDevices}
             active={activeFleetCount}
@@ -245,6 +261,7 @@ export default function DashboardOverview() {
       {/* Bottom 2-Column Activity Tables */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Recent Devices */}
+        {canReadDevices && (
         <div className="surface-card overflow-hidden">
           <div className="px-5 py-3.5 border-b border-[#EAECF0] flex items-center justify-between">
             <h2 className="text-[14px] font-semibold text-[#101828]">Recent Devices</h2>
@@ -311,8 +328,10 @@ export default function DashboardOverview() {
             </div>
           )}
         </div>
+        )}
 
         {/* Recent Settlements */}
+        {canReadPayments && (
         <div className="surface-card overflow-hidden">
           <div className="px-5 py-3.5 border-b border-[#EAECF0] flex items-center justify-between">
             <h2 className="text-[14px] font-semibold text-[#101828]">Recent Settlements</h2>
@@ -376,6 +395,7 @@ export default function DashboardOverview() {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

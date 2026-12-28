@@ -3,6 +3,8 @@
 
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { prisma } from '../lib/prisma.js';
+import { getRequestPermissions } from '../middleware/permissions.js';
+import { hasPermissionInSet } from '../services/permissions.js';
 
 export async function dashboardRoutes(server: FastifyInstance) {
   server.addHook('preHandler', server.authenticate);
@@ -14,6 +16,9 @@ export async function dashboardRoutes(server: FastifyInstance) {
     }
   }, async (request: FastifyRequest, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
+    const perms = await getRequestPermissions(request);
+    const canReadPayments = Boolean(perms && hasPermissionInSet(perms.permissions, 'payments', 'read', perms.isWildcard));
+    const canReadDevices = Boolean(perms && hasPermissionInSet(perms.permissions, 'devices', 'read', perms.isWildcard));
 
     const [
       totalDevices,
@@ -38,17 +43,21 @@ export async function dashboardRoutes(server: FastifyInstance) {
       prisma.device.count({ where: { businessId, status: 'GRACE_PERIOD' } }),
       prisma.device.count({ where: { businessId, status: 'CUSTOMER_OWNED' } }),
       prisma.customer.count({ where: { businessId } }),
-      prisma.paymentTransaction.aggregate({
-        where: { businessId, status: 'COMPLETED' },
-        _sum: { amountTZS: true }
-      }),
-      prisma.deviceCommand.count({ where: { device: { businessId }, status: 'PENDING' } }),
+      canReadPayments
+        ? prisma.paymentTransaction.aggregate({
+            where: { businessId, status: 'COMPLETED' },
+            _sum: { amountTZS: true }
+          })
+        : Promise.resolve({ _sum: { amountTZS: 0 } }),
+      canReadDevices
+        ? prisma.deviceCommand.count({ where: { device: { businessId }, status: 'PENDING' } })
+        : Promise.resolve(0),
       prisma.device.count({ where: { businessId, currentOS: 'WINDOWS' } }),
       prisma.device.count({ where: { businessId, currentOS: 'LINUX' } }),
       prisma.deviceIdentity.count({ where: { device: { businessId }, tpmPresent: true } })
     ]);
 
-    const totalRevenue = totalPaymentsAgg._sum?.amountTZS || 0;
+    const totalRevenue = canReadPayments ? (totalPaymentsAgg._sum?.amountTZS || 0) : 0;
 
     return reply.send({
       kpis: {

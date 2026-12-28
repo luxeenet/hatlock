@@ -25,6 +25,7 @@ export async function businessRoutes(server: FastifyInstance) {
 
   // Get current business profile + subscription quota & usage counts
   server.get('/me', {
+    preHandler: [requirePermission('settings', 'read')],
     schema: {
       tags: ['Business'],
       summary: 'Get current tenant business profile, subscription plan, and usage counts'

@@ -6,6 +6,7 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { DeviceStatus, HirePurchaseStatus, CommandType, CommandStatus, AgreementType } from '@prisma/client';
+import { requirePermission } from '../middleware/permissions.js';
 
 const TransferOwnershipSchema = z.object({
   agreementId: z.string().uuid(),
@@ -17,6 +18,7 @@ export async function ownershipRoutes(server: FastifyInstance) {
 
   // List all ownership transfer events
   server.get('/', {
+    preHandler: [requirePermission('financing', 'read')],
     schema: {
       tags: ['Ownership'],
       summary: 'List verified ownership transfer records'
@@ -39,6 +41,7 @@ export async function ownershipRoutes(server: FastifyInstance) {
 
   // Execute ownership transfer
   server.post('/transfer', {
+    preHandler: [requirePermission('devices', 'release')],
     schema: {
       tags: ['Ownership'],
       summary: 'Transfer full ownership of laptop to customer upon verified zero balance'

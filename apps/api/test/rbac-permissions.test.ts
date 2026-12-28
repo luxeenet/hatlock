@@ -76,4 +76,33 @@ describe('Granular RBAC Permission Engine', () => {
     expect(hasPermissionInSet(result.permissions, 'devices', 'lock')).toBe(false);
     expect(hasPermissionInSet(result.permissions, 'settings', 'manage')).toBe(false);
   });
+
+  it('denies organization-critical settings and sensitive actions to Field Agents and baseline employees', () => {
+    const fieldAgent = DEFAULT_TENANT_ROLE_TEMPLATES.find((r) => r.name === 'Field Agent')!;
+    const evalAgent = evaluatePermissions('BUSINESS_EMPLOYEE', fieldAgent.permissions);
+    const evalBaseline = evaluatePermissions('BUSINESS_EMPLOYEE', []);
+
+    const forbiddenForAgents: Array<[string, string]> = [
+      ['settings', 'read'],
+      ['settings', 'manage'],
+      ['payments', 'configure'],
+      ['payments', 'payout'],
+      ['audit', 'read'],
+      ['roles', 'read'],
+      ['roles', 'manage'],
+      ['employees', 'read'],
+      ['employees', 'manage'],
+      ['agents', 'read'],
+      ['agents', 'manage'],
+      ['agents', 'commissions'],
+      ['devices', 'lock'],
+      ['devices', 'unlock'],
+      ['devices', 'release']
+    ];
+
+    for (const [resource, action] of forbiddenForAgents) {
+      expect(hasPermissionInSet(evalAgent.permissions, resource, action, evalAgent.isWildcard)).toBe(false);
+      expect(hasPermissionInSet(evalBaseline.permissions, resource, action, evalBaseline.isWildcard)).toBe(false);
+    }
+  });
 });

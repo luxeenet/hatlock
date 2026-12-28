@@ -4,6 +4,7 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { requirePermission } from '../middleware/permissions.js';
 
 const CustomerCreateSchema = z.object({
   firstName: z.string().min(1),
@@ -23,6 +24,7 @@ export async function customerRoutes(server: FastifyInstance) {
 
   // List customers for tenant
   server.get('/', {
+    preHandler: [requirePermission('customers', 'read')],
     schema: {
       tags: ['Customers'],
       summary: 'List customers for current business'
@@ -50,6 +52,7 @@ export async function customerRoutes(server: FastifyInstance) {
 
   // Create customer
   server.post('/', {
+    preHandler: [requirePermission('customers', 'create')],
     schema: {
       tags: ['Customers'],
       summary: 'Register a new customer'
@@ -98,6 +101,15 @@ export async function customerRoutes(server: FastifyInstance) {
         select: { id: true }
       });
       if (ag) verifiedAgentId = ag.id;
+    } else {
+      const callerSub = (request as any).user?.sub || (request as any).user?.id;
+      if (callerSub) {
+        const linkedAgent = await prisma.fieldAgent.findFirst({
+          where: { businessId: targetBusinessId, employee: { userId: callerSub } },
+          select: { id: true }
+        });
+        if (linkedAgent) verifiedAgentId = linkedAgent.id;
+      }
     }
 
     const customer = await prisma.customer.create({
@@ -113,12 +125,13 @@ export async function customerRoutes(server: FastifyInstance) {
   });
 
   // Get customer detail
-  server.get('/:customerId', {
+  server.get<{ Params: { customerId: string } }>('/:customerId', {
+    preHandler: [requirePermission('customers', 'read')],
     schema: {
       tags: ['Customers'],
       summary: 'Get customer profile with active agreements and devices'
     }
-  }, async (request: FastifyRequest<{ Params: { customerId: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { customerId } = request.params;
 
@@ -155,12 +168,13 @@ export async function customerRoutes(server: FastifyInstance) {
   });
 
   // Update customer
-  server.patch('/:customerId', {
+  server.patch<{ Params: { customerId: string } }>('/:customerId', {
+    preHandler: [requirePermission('customers', 'update')],
     schema: {
       tags: ['Customers'],
       summary: 'Update customer profile'
     }
-  }, async (request: FastifyRequest<{ Params: { customerId: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { customerId } = request.params;
     const body = request.body as any;
@@ -194,12 +208,13 @@ export async function customerRoutes(server: FastifyInstance) {
   });
 
   // Delete/Deactivate customer
-  server.delete('/:customerId', {
+  server.delete<{ Params: { customerId: string } }>('/:customerId', {
+    preHandler: [requirePermission('customers', 'delete')],
     schema: {
       tags: ['Customers'],
       summary: 'Deactivate customer account'
     }
-  }, async (request: FastifyRequest<{ Params: { customerId: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { customerId } = request.params;
 

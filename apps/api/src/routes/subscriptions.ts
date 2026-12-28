@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
 import { SUBSCRIPTION_PLANS } from '@hatlock/shared';
+import { requirePermission } from '../middleware/permissions.js';
 
 const UpgradeSchema = z.object({
   plan: z.enum(['STARTER', 'BUSINESS', 'ENTERPRISE'])
@@ -16,6 +17,7 @@ export async function subscriptionRoutes(server: FastifyInstance) {
 
   // Get current subscription status and device quota
   server.get('/', {
+    preHandler: [requirePermission('settings', 'read')],
     schema: {
       tags: ['Subscriptions'],
       summary: 'Get SaaS subscription plan and usage'
@@ -48,6 +50,7 @@ export async function subscriptionRoutes(server: FastifyInstance) {
 
   // Upgrade subscription plan
   server.post('/upgrade', {
+    preHandler: [requirePermission('settings', 'manage')],
     schema: {
       tags: ['Subscriptions'],
       summary: 'Upgrade or change SaaS subscription tier'

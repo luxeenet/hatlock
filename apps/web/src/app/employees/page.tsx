@@ -36,6 +36,7 @@ import {
   Branch,
   BusinessProfile
 } from '../../lib/api';
+import { usePermissions } from '../../lib/permissions';
 
 type TabKey = 'team' | 'roles' | 'workspace';
 
@@ -49,10 +50,27 @@ const POSITION_PRESETS = [
 ];
 
 function TeamAndAccessContent() {
+  const { hasPermission, hasAnyPermission } = usePermissions();
+  const canReadTeam = hasPermission('employees:read');
+  const canManageTeam = hasPermission('employees:manage');
+  const canReadRoles = hasPermission('roles:read');
+  const canManageRoles = hasPermission('roles:manage');
+  const canReadBranches = hasPermission('branches:read');
+  const canReadWorkspace = hasAnyPermission(['settings:read', 'settings:manage']);
+  const canManageWorkspace = hasPermission('settings:manage');
+
   const searchParams = useSearchParams();
   const initialTabParam = searchParams.get('tab');
   const initialTab: TabKey =
-    initialTabParam === 'roles' || initialTabParam === 'workspace' ? initialTabParam : 'team';
+    initialTabParam === 'roles' && canReadRoles
+      ? 'roles'
+      : initialTabParam === 'workspace' && canReadWorkspace
+      ? 'workspace'
+      : canReadTeam
+      ? 'team'
+      : canReadRoles
+      ? 'roles'
+      : 'workspace';
 
   const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
   const [loading, setLoading] = useState(true);
@@ -116,10 +134,12 @@ function TeamAndAccessContent() {
 
   useEffect(() => {
     const t = searchParams.get('tab');
-    if (t === 'team' || t === 'roles' || t === 'workspace') {
-      setActiveTab(t);
-    }
-  }, [searchParams]);
+    if (t === 'team' && canReadTeam) setActiveTab('team');
+    else if (t === 'roles' && canReadRoles) setActiveTab('roles');
+    else if (t === 'workspace' && canReadWorkspace) setActiveTab('workspace');
+    else if (!canReadTeam && canReadRoles) setActiveTab('roles');
+    else if (!canReadTeam && !canReadRoles && canReadWorkspace) setActiveTab('workspace');
+  }, [searchParams, canReadTeam, canReadRoles, canReadWorkspace]);
 
   const showToast = (msg: string) => {
     setSuccess(msg);
@@ -132,11 +152,11 @@ function TeamAndAccessContent() {
     setError(null);
     try {
       const [empRes, rolesRes, permRes, branchRes, bizRes] = await Promise.all([
-        apiEmployees.list().catch(() => ({ employees: [] })),
-        apiRoles.list().catch(() => ({ roles: [] })),
-        apiRoles.getPermissions().catch(() => ({ catalog: [], groups: [] })),
-        apiBranches.list().catch(() => ({ branches: [] })),
-        apiBusiness.get().catch(() => ({ business: null }))
+        canReadTeam ? apiEmployees.list().catch(() => ({ employees: [] })) : Promise.resolve({ employees: [] }),
+        canReadRoles ? apiRoles.list().catch(() => ({ roles: [] })) : Promise.resolve({ roles: [] }),
+        canReadRoles ? apiRoles.getPermissions().catch(() => ({ catalog: [], groups: [] })) : Promise.resolve({ catalog: [], groups: [] }),
+        canReadBranches ? apiBranches.list().catch(() => ({ branches: [] })) : Promise.resolve({ branches: [] }),
+        canReadWorkspace ? apiBusiness.get().catch(() => ({ business: null })) : Promise.resolve({ business: null })
       ]);
 
       const loadedEmployees = empRes.employees || [];
@@ -185,7 +205,7 @@ function TeamAndAccessContent() {
   useEffect(() => {
     loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [canReadTeam, canReadRoles, canReadBranches, canReadWorkspace]);
 
   const allPermissionKeys = useMemo(() => {
     return permissionGroups.flatMap((g) => g.permissions.map((p) => p.key));
@@ -503,13 +523,13 @@ function TeamAndAccessContent() {
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
 
-          {activeTab === 'team' && (
+          {activeTab === 'team' && canManageTeam && (
             <button type="button" onClick={openCreateMember} className="btn-primary">
               <UserPlus className="w-3.5 h-3.5" />
               Add Member
             </button>
           )}
-          {activeTab === 'roles' && (
+          {activeTab === 'roles' && canManageRoles && (
             <button type="button" onClick={startNewRole} className="btn-primary">
               <Plus className="w-3.5 h-3.5" />
               New Role
@@ -534,6 +554,7 @@ function TeamAndAccessContent() {
 
       {/* Compact Tab Bar */}
       <div className="flex items-center gap-1 border-b border-[#EAECF0] overflow-x-auto">
+        {canReadTeam && (
         <button
           type="button"
           onClick={() => setActiveTab('team')}
@@ -549,7 +570,9 @@ function TeamAndAccessContent() {
             {activeCount}/{employees.length}
           </span>
         </button>
+        )}
 
+        {canReadRoles && (
         <button
           type="button"
           onClick={() => setActiveTab('roles')}
@@ -565,7 +588,9 @@ function TeamAndAccessContent() {
             {roles.length}
           </span>
         </button>
+        )}
 
+        {canReadWorkspace && (
         <button
           type="button"
           onClick={() => setActiveTab('workspace')}
@@ -578,10 +603,11 @@ function TeamAndAccessContent() {
           <Sliders className="w-3.5 h-3.5" />
           Workspace Settings
         </button>
+        )}
       </div>
 
       {/* ===================== TAB 1: EMPLOYEES & FIELD AGENTS ===================== */}
-      {activeTab === 'team' && (
+      {canReadTeam && activeTab === 'team' && (
         <div className="space-y-4">
           {/* Filters */}
           <div className="metis-card p-3 flex flex-col lg:flex-row lg:items-center gap-2.5">
@@ -754,6 +780,7 @@ function TeamAndAccessContent() {
                           </td>
 
                           <td className="py-3 px-4 text-right">
+                            {canManageTeam ? (
                             <div className="inline-flex items-center gap-1.5">
                               <button
                                 type="button"
@@ -789,6 +816,9 @@ function TeamAndAccessContent() {
                                 </button>
                               )}
                             </div>
+                            ) : (
+                              <span className="text-[11px] text-[#98A2B3]">View only</span>
+                            )}
                           </td>
                         </tr>
                       );
@@ -802,7 +832,7 @@ function TeamAndAccessContent() {
       )}
 
       {/* ===================== TAB 2: ROLES & PERMISSIONS MATRIX ===================== */}
-      {activeTab === 'roles' && (
+      {canReadRoles && activeTab === 'roles' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Left Role List */}
           <div className="lg:col-span-4 space-y-2">
@@ -810,14 +840,16 @@ function TeamAndAccessContent() {
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
                 Custom Roles ({roles.length})
               </span>
-              <button
-                type="button"
-                onClick={startNewRole}
-                className="text-xs text-[#059669] hover:text-[#027A48] inline-flex items-center gap-1 font-medium"
-              >
-                <Plus className="w-3 h-3" />
-                Create
-              </button>
+              {canManageRoles && (
+                <button
+                  type="button"
+                  onClick={startNewRole}
+                  className="text-xs text-[#059669] hover:text-[#027A48] inline-flex items-center gap-1 font-medium"
+                >
+                  <Plus className="w-3 h-3" />
+                  Create
+                </button>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -847,6 +879,7 @@ function TeamAndAccessContent() {
                           {r.description || 'Custom workspace role'}
                         </p>
                       </div>
+                      {canManageRoles && (
                       <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
@@ -867,6 +900,7 @@ function TeamAndAccessContent() {
                           </button>
                         )}
                       </div>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-3 mt-2 pt-2 border-t border-[#EAECF0] text-[10.5px] text-[#667085] tabular-nums">
@@ -1020,9 +1054,9 @@ function TeamAndAccessContent() {
               <span className="text-[11px] text-[#667085] tabular-nums">
                 {roleForm.permissions.length} / {allPermissionKeys.length} permissions selected
               </span>
-              <button type="submit" disabled={savingRole} className="btn-primary">
+              <button type="submit" disabled={savingRole || !canManageRoles} className="btn-primary disabled:opacity-50">
                 <Save className="w-3.5 h-3.5" />
-                {savingRole ? 'Saving...' : isCreatingRole ? 'Create Role' : 'Save Role Changes'}
+                {!canManageRoles ? 'Read Only' : savingRole ? 'Saving...' : isCreatingRole ? 'Create Role' : 'Save Role Changes'}
               </button>
             </div>
           </form>
@@ -1030,7 +1064,7 @@ function TeamAndAccessContent() {
       )}
 
       {/* ===================== TAB 3: WORKSPACE SETTINGS ===================== */}
-      {activeTab === 'workspace' && (
+      {canReadWorkspace && activeTab === 'workspace' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <form onSubmit={handleSaveWorkspace} className="lg:col-span-2 metis-card p-5 space-y-4">
             <div className="pb-3 border-b border-[#EAECF0]">
@@ -1137,9 +1171,9 @@ function TeamAndAccessContent() {
             </div>
 
             <div className="pt-3 border-t border-[#EAECF0] flex justify-end">
-              <button type="submit" disabled={savingWorkspace} className="btn-primary">
+              <button type="submit" disabled={savingWorkspace || !canManageWorkspace} className="btn-primary disabled:opacity-50">
                 <Save className="w-3.5 h-3.5" />
-                {savingWorkspace ? 'Saving...' : 'Save Workspace Settings'}
+                {!canManageWorkspace ? 'Read Only' : savingWorkspace ? 'Saving...' : 'Save Workspace Settings'}
               </button>
             </div>
           </form>

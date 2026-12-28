@@ -20,8 +20,14 @@ import {
   DollarSign
 } from '../../components/SolarIcons';
 import { apiFinancing, apiCustomers, apiDevices, apiFieldAgents, FinancingAgreement, Customer, Device, FieldAgent } from '../../lib/api';
+import { usePermissions } from '../../lib/permissions';
 
 export default function FinancingPage() {
+  const { hasPermission } = usePermissions();
+  const canCreateFinancing = hasPermission('financing:create');
+  const canManageFinancing = hasPermission('financing:manage');
+  const canReadAgents = hasPermission('agents:read');
+
   const [agreements, setAgreements] = useState<FinancingAgreement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +85,7 @@ export default function FinancingPage() {
       const [cRes, dRes, aRes] = await Promise.all([
         apiCustomers.list(),
         apiDevices.list({ status: 'AVAILABLE' }),
-        apiFieldAgents.list({ status: 'ACTIVE' }).catch(() => ({ agents: [] }))
+        canReadAgents ? apiFieldAgents.list({ status: 'ACTIVE' }).catch(() => ({ agents: [] })) : Promise.resolve({ agents: [] })
       ]);
       setCustomers(cRes.customers || []);
       setDevices(dRes.devices || []);
@@ -188,13 +194,15 @@ export default function FinancingPage() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            onClick={handleOpenCreateModal}
-            className="btn-primary"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Create HP Agreement
-          </button>
+          {canCreateFinancing && (
+            <button
+              onClick={handleOpenCreateModal}
+              className="btn-primary"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Create HP Agreement
+            </button>
+          )}
         </div>
       </div>
 
@@ -329,13 +337,17 @@ export default function FinancingPage() {
                     </button>
 
                     {agr.status === 'OWNERSHIP_TRANSFERRED' ? (
-                      <button
-                        onClick={() => handleDownloadCertificate(agr)}
-                        className="px-3 py-1.5 rounded-xl bg-[#ECFDF3] hover:bg-[#D1FADF] text-[#027A48] border border-[#ABEFC6] text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        Certificate
-                      </button>
+                      canManageFinancing ? (
+                        <button
+                          onClick={() => handleDownloadCertificate(agr)}
+                          className="px-3 py-1.5 rounded-xl bg-[#ECFDF3] hover:bg-[#D1FADF] text-[#027A48] border border-[#ABEFC6] text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          Certificate
+                        </button>
+                      ) : (
+                        <span className="badge-ok">Transferred</span>
+                      )
                     ) : (
                       <div className="px-2.5 py-1 rounded-lg bg-[#F2F4F7] text-[11px] font-mono text-[#667085] border border-[#D0D5DD]">
                         Title Retained
@@ -497,7 +509,7 @@ export default function FinancingPage() {
                 </div>
 
                 <div className="pt-4 border-t border-[#EAECF0] flex items-center justify-between">
-                  {agreementDetail.status === 'OWNERSHIP_TRANSFERRED' && (
+                  {agreementDetail.status === 'OWNERSHIP_TRANSFERRED' && canManageFinancing && (
                     <button
                       onClick={() => handleDownloadCertificate(agreementDetail)}
                       className="px-3 py-1.5 rounded-xl bg-[#ECFDF3] text-[#027A48] text-xs font-semibold flex items-center gap-1.5"
@@ -658,6 +670,7 @@ export default function FinancingPage() {
                 </div>
               </div>
 
+              {canReadAgents && (
               <div>
                 <label className="block font-medium text-[#344054] mb-1">Attributed Agent (Optional — auto-accrues commission)</label>
                 <select
@@ -673,6 +686,7 @@ export default function FinancingPage() {
                   ))}
                 </select>
               </div>
+              )}
 
               <div className="pt-3 border-t border-[#EAECF0] flex items-center justify-end gap-3">
                 <button

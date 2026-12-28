@@ -36,6 +36,7 @@ import {
   Customer,
   Device
 } from '../../lib/api';
+import { usePermissions } from '../../lib/permissions';
 
 type AgentsTab = 'network' | 'commissions' | 'onboard';
 
@@ -73,6 +74,11 @@ function getCommissionBadge(status: string) {
 }
 
 export default function AgentsPage() {
+  const { hasPermission } = usePermissions();
+  const canManageAgents = hasPermission('agents:manage');
+  const canManageCommissions = hasPermission('agents:commissions');
+  const canQuickOnboard = hasPermission('financing:create');
+
   const [activeTab, setActiveTab] = useState<AgentsTab>('network');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -215,6 +221,10 @@ export default function AgentsPage() {
   useEffect(() => {
     loadAll();
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'onboard' && !canQuickOnboard) setActiveTab('network');
+  }, [activeTab, canQuickOnboard]);
 
   const filteredAgents = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -501,18 +511,22 @@ export default function AgentsPage() {
           <button type="button" onClick={loadAll} title="Refresh" className="btn-icon">
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('onboard')}
-            className="btn-secondary"
-          >
-            <Laptop className="w-3.5 h-3.5" />
-            Field Sale
-          </button>
-          <button type="button" onClick={openAddAgent} className="btn-primary">
-            <Plus className="w-3.5 h-3.5" />
-            Add Agent
-          </button>
+          {canQuickOnboard && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('onboard')}
+              className="btn-secondary"
+            >
+              <Laptop className="w-3.5 h-3.5" />
+              Field Sale
+            </button>
+          )}
+          {canManageAgents && (
+            <button type="button" onClick={openAddAgent} className="btn-primary">
+              <Plus className="w-3.5 h-3.5" />
+              Add Agent
+            </button>
+          )}
         </div>
       </div>
 
@@ -585,7 +599,9 @@ export default function AgentsPage() {
         {[
           { key: 'network' as const, label: 'Agent Network', count: agents.length, icon: UserCheck },
           { key: 'commissions' as const, label: 'Commissions & Payouts', count: commissions.length, icon: CreditCard },
-          { key: 'onboard' as const, label: 'Field Onboarding Desk', icon: Laptop }
+          ...(canQuickOnboard
+            ? [{ key: 'onboard' as const, label: 'Field Onboarding Desk', icon: Laptop }]
+            : [])
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.key;
@@ -790,26 +806,30 @@ export default function AgentsPage() {
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => openEditAgent(a)}
-                                title="Edit agent"
-                                className="btn-ghost h-7 w-7 p-0"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleToggleAgentStatus(a)}
-                                title={a.status === 'ACTIVE' ? 'Suspend agent' : 'Activate agent'}
-                                className="btn-ghost h-7 w-7 p-0"
-                              >
-                                {a.status === 'ACTIVE' ? (
-                                  <Lock className="w-3.5 h-3.5 text-[#B42318]" />
-                                ) : (
-                                  <Unlock className="w-3.5 h-3.5 text-[#059669]" />
-                                )}
-                              </button>
+                              {canManageAgents && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditAgent(a)}
+                                    title="Edit agent"
+                                    className="btn-ghost h-7 w-7 p-0"
+                                  >
+                                    <Edit2 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleAgentStatus(a)}
+                                    title={a.status === 'ACTIVE' ? 'Suspend agent' : 'Activate agent'}
+                                    className="btn-ghost h-7 w-7 p-0"
+                                  >
+                                    {a.status === 'ACTIVE' ? (
+                                      <Lock className="w-3.5 h-3.5 text-[#B42318]" />
+                                    ) : (
+                                      <Unlock className="w-3.5 h-3.5 text-[#059669]" />
+                                    )}
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -858,15 +878,17 @@ export default function AgentsPage() {
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setManualCommModal(true)}
-              disabled={agents.length === 0}
-              className="btn-primary shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Bonus / Clawback
-            </button>
+            {canManageCommissions && (
+              <button
+                type="button"
+                onClick={() => setManualCommModal(true)}
+                disabled={agents.length === 0}
+                className="btn-primary shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Bonus / Clawback
+              </button>
+            )}
           </div>
 
           <div className="surface-card overflow-hidden">
@@ -936,6 +958,7 @@ export default function AgentsPage() {
                             )}
                           </td>
                           <td className="py-3 px-4 text-right">
+                            {canManageCommissions ? (
                             <div className="inline-flex items-center gap-1.5">
                               {c.status === 'PENDING' && (
                                 <button
@@ -959,6 +982,9 @@ export default function AgentsPage() {
                                 </button>
                               )}
                             </div>
+                            ) : (
+                              <span className="text-[11px] text-[#98A2B3]">View only</span>
+                            )}
                           </td>
                         </tr>
                       );
@@ -972,7 +998,7 @@ export default function AgentsPage() {
       )}
 
       {/* ===================== TAB 3: WATU QUICK FIELD ONBOARDING DESK ===================== */}
-      {activeTab === 'onboard' && (
+      {canQuickOnboard && activeTab === 'onboard' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <form onSubmit={handleQuickOnboard} className="lg:col-span-8 surface-card p-5 space-y-5">
             <div className="pb-3 border-b border-[#EAECF0]">

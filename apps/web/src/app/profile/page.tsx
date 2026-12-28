@@ -26,11 +26,18 @@ import {
   Sliders
 } from '../../components/SolarIcons';
 import { apiAuth, apiBusiness, UserProfile, BusinessProfile } from '../../lib/api';
+import { usePermissions } from '../../lib/permissions';
 import { ThemeGalleryGrid } from '../../components/ThemeSwitcher';
 
 function ProfileContent() {
+  const { hasAnyPermission } = usePermissions();
+  const canViewWorkspace = hasAnyPermission(['settings:read', 'settings:manage']);
   const searchParams = useSearchParams();
-  const initialTab = (searchParams.get('tab') as 'profile' | 'security' | 'business' | 'hardware') || 'profile';
+  const rawTab = searchParams.get('tab');
+  const initialTab =
+    rawTab === 'security' || ((rawTab === 'business' || rawTab === 'hardware') && canViewWorkspace)
+      ? (rawTab as 'profile' | 'security' | 'business' | 'hardware')
+      : 'profile';
 
   const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'business' | 'hardware'>(initialTab);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -73,17 +80,21 @@ function ProfileContent() {
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam && ['profile', 'security', 'business', 'hardware'].includes(tabParam)) {
-      setActiveTab(tabParam as any);
+    if (tabParam === 'profile' || tabParam === 'security') {
+      setActiveTab(tabParam);
+    } else if ((tabParam === 'business' || tabParam === 'hardware') && canViewWorkspace) {
+      setActiveTab(tabParam);
+    } else if ((tabParam === 'business' || tabParam === 'hardware') && !canViewWorkspace) {
+      setActiveTab('profile');
     }
-  }, [searchParams]);
+  }, [searchParams, canViewWorkspace]);
 
   const loadProfile = async () => {
     setLoading(true);
     try {
       const [data, bizRes] = await Promise.all([
         apiAuth.getProfile(),
-        apiBusiness.get().catch(() => ({ business: null }))
+        canViewWorkspace ? apiBusiness.get().catch(() => ({ business: null })) : Promise.resolve({ business: null })
       ]);
       setProfile(data);
       setBusiness(bizRes?.business || null);
@@ -103,7 +114,14 @@ function ProfileContent() {
 
   useEffect(() => {
     loadProfile();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canViewWorkspace]);
+
+  useEffect(() => {
+    if (!canViewWorkspace && (activeTab === 'business' || activeTab === 'hardware')) {
+      setActiveTab('profile');
+    }
+  }, [canViewWorkspace, activeTab]);
 
   const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -294,10 +312,12 @@ function ProfileContent() {
             </div>
           </div>
 
-          <Link href="/employees?tab=workspace" className="btn-secondary shrink-0">
-            <Sliders className="w-3.5 h-3.5" />
-            Workspace Settings
-          </Link>
+          {canViewWorkspace && (
+            <Link href="/employees?tab=workspace" className="btn-secondary shrink-0">
+              <Sliders className="w-3.5 h-3.5" />
+              Workspace Settings
+            </Link>
+          )}
         </div>
       </div>
 
@@ -324,8 +344,12 @@ function ProfileContent() {
         {[
           { key: 'profile', label: 'Personal Details', icon: User },
           { key: 'security', label: 'Security & 2FA', icon: Lock },
-          { key: 'business', label: 'Workspace Info', icon: Building },
-          { key: 'hardware', label: 'Cryptography', icon: Cpu }
+          ...(canViewWorkspace
+            ? [
+                { key: 'business', label: 'Workspace Info', icon: Building },
+                { key: 'hardware', label: 'Cryptography', icon: Cpu }
+              ]
+            : [])
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.key;
@@ -673,7 +697,7 @@ function ProfileContent() {
       )}
 
       {/* TAB 3: WORKSPACE INFO */}
-      {activeTab === 'business' && (
+      {canViewWorkspace && activeTab === 'business' && (
         <div className="metis-card p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#EAECF0]">
             <div>
@@ -748,7 +772,7 @@ function ProfileContent() {
       )}
 
       {/* TAB 4: CRYPTOGRAPHY */}
-      {activeTab === 'hardware' && (
+      {canViewWorkspace && activeTab === 'hardware' && (
         <div className="metis-card p-5 space-y-3">
           <div className="pb-3 border-b border-[#EAECF0]">
             <h2 className="text-sm font-semibold text-[#101828]">Security &amp; Signing Subsystem</h2>

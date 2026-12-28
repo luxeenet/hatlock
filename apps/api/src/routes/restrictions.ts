@@ -3,17 +3,19 @@
 
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { prisma } from '../lib/prisma.js';
+import { requirePermission } from '../middleware/permissions.js';
 
 export async function restrictionRoutes(server: FastifyInstance) {
   server.addHook('preHandler', server.authenticate);
 
   // List all restriction records
-  server.get('/', {
+  server.get<{ Querystring: { activeOnly?: boolean; deviceId?: string } }>('/', {
+    preHandler: [requirePermission('devices', 'read')],
     schema: {
       tags: ['Restrictions'],
       summary: 'List device restriction and lockout history'
     }
-  }, async (request: FastifyRequest<{ Querystring: { activeOnly?: boolean; deviceId?: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { activeOnly, deviceId } = request.query;
 

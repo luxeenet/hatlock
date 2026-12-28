@@ -9,6 +9,7 @@ import { PaymentFrequency, DeviceStatus, RentalStatus, CommissionStatus } from '
 import { calculateInstalmentDates, generateAgreementNumber } from '../services/financing.js';
 import { generateRentalContractPdf } from '../services/pdf.js';
 import { calculateAgentCommission } from '../services/field-agents.js';
+import { requirePermission } from '../middleware/permissions.js';
 
 const CreateRentalSchema = z.object({
   customerId: z.string().uuid(),
@@ -28,12 +29,13 @@ export async function rentalRoutes(server: FastifyInstance) {
   server.addHook('preHandler', server.authenticate);
 
   // List rental agreements
-  server.get('/', {
+  server.get<{ Querystring: { status?: string; customerId?: string } }>('/', {
+    preHandler: [requirePermission('rentals', 'read')],
     schema: {
       tags: ['Rentals'],
       summary: 'List equipment rental agreements'
     }
-  }, async (request: FastifyRequest<{ Querystring: { status?: string; customerId?: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { status, customerId } = request.query;
 
@@ -56,6 +58,7 @@ export async function rentalRoutes(server: FastifyInstance) {
 
   // Create rental agreement
   server.post('/', {
+    preHandler: [requirePermission('rentals', 'create')],
     schema: {
       tags: ['Rentals'],
       summary: 'Create a new rental agreement'
@@ -91,9 +94,15 @@ export async function rentalRoutes(server: FastifyInstance) {
     const endDate = instalmentDates[instalmentDates.length - 1];
     const totalRentalAmount = data.rentalRatePerPeriodTZS * data.durationPeriods;
 
+    const callerSub = (request as any).user?.sub || (request as any).user?.id;
     const agent = data.fieldAgentId
       ? await prisma.fieldAgent.findFirst({
           where: { id: data.fieldAgentId, businessId },
+          select: { id: true, branchId: true, commissionType: true, commissionRate: true }
+        })
+      : callerSub
+      ? await prisma.fieldAgent.findFirst({
+          where: { businessId, employee: { userId: callerSub } },
           select: { id: true, branchId: true, commissionType: true, commissionRate: true }
         })
       : null;
@@ -177,12 +186,13 @@ export async function rentalRoutes(server: FastifyInstance) {
   });
 
   // Get rental details
-  server.get('/:rentalId', {
+  server.get<{ Params: { rentalId: string } }>('/:rentalId', {
+    preHandler: [requirePermission('rentals', 'read')],
     schema: {
       tags: ['Rentals'],
       summary: 'Get rental agreement details'
     }
-  }, async (request: FastifyRequest<{ Params: { rentalId: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { rentalId } = request.params;
 
@@ -205,12 +215,13 @@ export async function rentalRoutes(server: FastifyInstance) {
   });
 
   // Download Rental Agreement Contract PDF
-  server.get('/:rentalId/contract', {
+  server.get<{ Params: { rentalId: string } }>('/:rentalId/contract', {
+    preHandler: [requirePermission('rentals', 'read')],
     schema: {
       tags: ['Rentals'],
       summary: 'Download Rental Contract PDF'
     }
-  }, async (request: FastifyRequest<{ Params: { rentalId: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { rentalId } = request.params;
 

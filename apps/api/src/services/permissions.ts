@@ -105,8 +105,7 @@ export const BASELINE_EMPLOYEE_PERMISSIONS: string[] = [
   'rentals:read',
   'payments:read',
   'returns:read',
-  'branches:read',
-  'settings:read'
+  'branches:read'
 ];
 
 export const DEFAULT_TENANT_ROLE_TEMPLATES: RoleTemplate[] = [

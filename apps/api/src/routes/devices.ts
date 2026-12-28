@@ -45,12 +45,7 @@ export async function deviceRoutes(server: FastifyInstance) {
 
   // List devices for current business
   // List devices
-  server.get('/', {
-    schema: {
-      tags: ['Devices'],
-      summary: 'List device inventory with universal multi-brand and platform filters'
-    }
-  }, async (request: FastifyRequest<{
+  server.get<{
     Querystring: {
       status?: string;
       branchId?: string;
@@ -63,7 +58,13 @@ export async function deviceRoutes(server: FastifyInstance) {
       customerId?: string;
       agreementId?: string;
     }
-  }>, reply: FastifyReply) => {
+  }>('/', {
+    preHandler: [requirePermission('devices', 'read')],
+    schema: {
+      tags: ['Devices'],
+      summary: 'List device inventory with universal multi-brand and platform filters'
+    }
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { status, branchId, search, manufacturer, platform, os, complianceStatus, deviceType, customerId, agreementId } = request.query;
 
@@ -225,12 +226,13 @@ export async function deviceRoutes(server: FastifyInstance) {
   });
 
   // Get device details
-  server.get('/:deviceId', {
+  server.get<{ Params: { deviceId: string } }>('/:deviceId', {
+    preHandler: [requirePermission('devices', 'read')],
     schema: {
       tags: ['Devices'],
       summary: 'Get full device specification, hardware identity, and history'
     }
-  }, async (request: FastifyRequest<{ Params: { deviceId: string } }>, reply: FastifyReply) => {
+  }, async (request, reply: FastifyReply) => {
     const businessId = (request as any).businessId;
     const { deviceId } = request.params;
     const where: any = { id: deviceId };
@@ -626,7 +628,7 @@ export async function deviceRoutes(server: FastifyInstance) {
   });
 
   server.get<{ Params: { deviceId: string } }>('/:deviceId/laptop-security/autopilot-csv', {
-    preHandler: [requirePermission('devices', 'read')],
+    preHandler: [requirePermission('devices', 'update')],
     schema: {
       tags: ['Devices'],
       summary: 'Export Microsoft Intune Windows Autopilot 4K Hardware Hash CSV'
